@@ -1,0 +1,203 @@
+{
+  "about": "The handle (PROTOCOL.md § 5). The relay's clock is `now`. In the push route, `newer_version` answers `again` and every other refusal answers `gone` (each case's `pushAnswer`).",
+  "now": 1796151700,
+  "listedAppIds": [
+    "ABCDE12345.com.example.pushapp"
+  ],
+  "ring": {
+    "current": {
+      "keyId": 2,
+      "secretHex": "87dcd659190a19d27994680d5314c8753bf141a0bce0905fa8ac49362f67da6d"
+    },
+    "previous": {
+      "keyId": 1,
+      "secretHex": "8efa58656ec4590a9a3a95e58c3abcd5b51a34e8b86474ec4409698105ecb076"
+    }
+  },
+  "valid": {
+    "fields": {
+      "expiresAt": 1798743700,
+      "apnsEnvironment": "production",
+      "appId": "ABCDE12345.com.example.pushapp",
+      "tokenHex": "d58b60a4aff8e64b532400d91ebdf12435e21287e3d1b7d55e6856752304e633"
+    },
+    "layoutHex": "016b36a694011e414243444531323334352e636f6d2e6578616d706c652e7075736861707020d58b60a4aff8e64b532400d91ebdf12435e21287e3d1b7d55e6856752304e633",
+    "keyId": 2,
+    "ivHex": "c9b7c60a762a4fc40eb2d2d4",
+    "sealedHex": "0102c9b7c60a762a4fc40eb2d2d469676deefaba01f94a430e0c0f8cd0a18a5cb1da5ced27485dcd7f0e65acc301bb52fa8fc9eed975f2ec5d48c363fc5fd1d631bde64252dd4206d7bb1577f2e9abb247fef10a38dfa3ac3f8290d9b0ab91ae85f09a64",
+    "sealedB64url": "AQLJt8YKdipPxA6y0tRpZ23u-roB-UpDDgwPjNChilyx2lztJ0hdzX8OZazDAbtS-o_J7tl18uxdSMNj_F_R1jG95kJS3UIG17sVd_Lpq7JH_vEKON-jrD-CkNmwq5GuhfCaZA",
+    "sealedBytes": 100,
+    "sealedChars": 134
+  },
+  "previousKey": {
+    "fields": {
+      "expiresAt": 1798743700,
+      "apnsEnvironment": "development",
+      "appId": "ABCDE12345.com.example.pushapp",
+      "tokenHex": "7294e4339f29925c6429d7509fa68d2edd8a42644ea070ce11a68d4abe52f628"
+    },
+    "layoutHex": "016b36a694001e414243444531323334352e636f6d2e6578616d706c652e70757368617070207294e4339f29925c6429d7509fa68d2edd8a42644ea070ce11a68d4abe52f628",
+    "keyId": 1,
+    "ivHex": "84e3087342144333b03c5d30",
+    "sealedB64url": "AQGE4whzQhRDM7A8XTCJqhYPLaWqvZjkXS6EwDAoGa3SfFJ917ExRQ6Xek1pcQqzQusLWiYfQ95gDkaKrgY72JyCLFu4PZz-EucrTUBztTP9xc2Y3DJv8YMs6UhbejwY1cjXPQ"
+  },
+  "cases": [
+    {
+      "name": "valid, current key",
+      "sealedB64url": "AQLJt8YKdipPxA6y0tRpZ23u-roB-UpDDgwPjNChilyx2lztJ0hdzX8OZazDAbtS-o_J7tl18uxdSMNj_F_R1jG95kJS3UIG17sVd_Lpq7JH_vEKON-jrD-CkNmwq5GuhfCaZA",
+      "ring": "current and previous",
+      "expect": "opens",
+      "pushAnswer": "opens",
+      "note": "Answers by its fields below."
+    },
+    {
+      "name": "valid, previous key",
+      "sealedB64url": "AQGE4whzQhRDM7A8XTCJqhYPLaWqvZjkXS6EwDAoGa3SfFJ917ExRQ6Xek1pcQqzQusLWiYfQ95gDkaKrgY72JyCLFu4PZz-EucrTUBztTP9xc2Y3DJv8YMs6UhbejwY1cjXPQ",
+      "ring": "current and previous",
+      "expect": "opens",
+      "pushAnswer": "opens",
+      "note": "A handle sealed before the rotation opens while the previous secret is held."
+    },
+    {
+      "name": "previous key after it is dropped",
+      "sealedB64url": "AQGE4whzQhRDM7A8XTCJqhYPLaWqvZjkXS6EwDAoGa3SfFJ917ExRQ6Xek1pcQqzQusLWiYfQ95gDkaKrgY72JyCLFu4PZz-EucrTUBztTP9xc2Y3DJv8YMs6UhbejwY1cjXPQ",
+      "ring": "current only",
+      "expect": "unknown_key",
+      "pushAnswer": "gone",
+      "note": "The same handle once the ring holds only key ID 2."
+    },
+    {
+      "name": "expired",
+      "sealedB64url": "AQJnE0vPoAWrc3I-Efmn1T-IQyW4n7deCPvzcYrVlWdHu4yLZq41mfpZk6MykaBm-aHZhtw9PZtO3MmS5EDLLmsTinHp0DzxGxQwtDgPOiIsuw4CjPGcTFGTO2c5DDnH-Fkc8w",
+      "ring": "current and previous",
+      "expect": "expired",
+      "pushAnswer": "gone",
+      "note": "expiresAt is one second before the relay's clock."
+    },
+    {
+      "name": "key ID the relay doesn't hold",
+      "sealedB64url": "AQOZdsJuJtb3X1wm9TeDjco1vbzELN7-60d26ArUEj_BTP0mZXlki0UshW44aETA-LhFboGsoFzNYhO6a27SrpAbzdWMIFzTp2BZnyZf2aKAFZgqn5wjINuxZeajeC9PLjer8A",
+      "ring": "current and previous",
+      "expect": "unknown_key",
+      "pushAnswer": "gone",
+      "note": "Sealed under key ID 3."
+    },
+    {
+      "name": "wrong secret under a known key ID",
+      "sealedB64url": "AQLJkU8fEQPfgczjZgyrD1YGVs7tDC6pvTS-XTSFcZ5K9I0V_u798R3Rxr7Omol2xAnk_yDUxzf1NLrXeEzUGN5wa8tA9bbNxoHDXtgVfvqOItTkQrJpF8ujBME6vuodAoJYpA",
+      "ring": "current and previous",
+      "expect": "does_not_open",
+      "pushAnswer": "gone",
+      "note": "Claims key ID 2, sealed under another secret."
+    },
+    {
+      "name": "one ciphertext bit changed",
+      "sealedB64url": "AQLJt8YKdipPxA6y0tRpZ23u-roB-UpDDgwPjNChilyx2lztJ0hdzX4OZazDAbtS-o_J7tl18uxdSMNj_F_R1jG95kJS3UIG17sVd_Lpq7JH_vEKON-jrD-CkNmwq5GuhfCaZA",
+      "ring": "current and previous",
+      "expect": "does_not_open",
+      "pushAnswer": "gone",
+      "note": "Byte 40, bit 0."
+    },
+    {
+      "name": "key ID byte changed",
+      "sealedB64url": "AQHJt8YKdipPxA6y0tRpZ23u-roB-UpDDgwPjNChilyx2lztJ0hdzX8OZazDAbtS-o_J7tl18uxdSMNj_F_R1jG95kJS3UIG17sVd_Lpq7JH_vEKON-jrD-CkNmwq5GuhfCaZA",
+      "ring": "current and previous",
+      "expect": "does_not_open",
+      "pushAnswer": "gone",
+      "note": "Byte 1 changed from 2 to 1: the header is in the AAD and selects the other key."
+    },
+    {
+      "name": "a newer seal version",
+      "sealedB64url": "AgLJt8YKdipPxA6y0tRpZ23u-roB-UpDDgwPjNChilyx2lztJ0hdzX8OZazDAbtS-o_J7tl18uxdSMNj_F_R1jG95kJS3UIG17sVd_Lpq7JH_vEKON-jrD-CkNmwq5GuhfCaZA",
+      "ring": "current and previous",
+      "expect": "newer_version",
+      "pushAnswer": "again",
+      "note": "Byte 0 changed to 2: higher than any seal version this relay knows. Answers `again`, so a rollback deletes nothing."
+    },
+    {
+      "name": "seal version 0",
+      "sealedB64url": "AALJt8YKdipPxA6y0tRpZ23u-roB-UpDDgwPjNChilyx2lztJ0hdzX8OZazDAbtS-o_J7tl18uxdSMNj_F_R1jG95kJS3UIG17sVd_Lpq7JH_vEKON-jrD-CkNmwq5GuhfCaZA",
+      "ring": "current and previous",
+      "expect": "unknown_version",
+      "pushAnswer": "gone",
+      "note": "Byte 0 changed to 0: never a seal version."
+    },
+    {
+      "name": "a newer layout version",
+      "sealedB64url": "AQI3o5zVy_Licom0btL0Bscj7t3foUgYlqkvV7zYubrygA6JG8je3iOkyqQELHMg_dkCSnTdVBaMaWK_fuGLRK7XivfYSbG14tv_9riG0NVopAFdHXMjhKGJpsjj97jq4NtY6w",
+      "layoutHex": "026b36a694011e414243444531323334352e636f6d2e6578616d706c652e7075736861707020d58b60a4aff8e64b532400d91ebdf12435e21287e3d1b7d55e6856752304e633",
+      "ring": "current and previous",
+      "expect": "newer_version",
+      "pushAnswer": "again",
+      "note": "Opens; the plaintext's byte 0 is 2. Answers `again`."
+    },
+    {
+      "name": "layout version 0",
+      "sealedB64url": "AQJXA_NXSBrd-zyyCSk-tYKzBl9Lao_PV538BfoazDJ4nXkSdpA1k-sg_qoHxvW28Qe3qqI6M-OKJev5-KdCPTW9R8j292TGjghWA6aeL2gTfkxlkFf17hr3lSOVUyCPJ0R3JQ",
+      "layoutHex": "006b36a694011e414243444531323334352e636f6d2e6578616d706c652e7075736861707020d58b60a4aff8e64b532400d91ebdf12435e21287e3d1b7d55e6856752304e633",
+      "ring": "current and previous",
+      "expect": "bad_layout",
+      "pushAnswer": "gone",
+      "note": "Opens; the plaintext's byte 0 is 0."
+    },
+    {
+      "name": "an environment byte of 2",
+      "sealedB64url": "AQKBnhTdDDqmnzvWIZ6SL9-m-8EkKWrXNmleCpleA7ptA7HzI7FuwPtbxR2aqPjy_75zfuKD0ap3NqBRvp2S8cR7ujXeJjZgbsbswIYarGSqFydUB159LN4B_xtg3GUaRkXkGg",
+      "layoutHex": "016b36a694021e414243444531323334352e636f6d2e6578616d706c652e7075736861707020d58b60a4aff8e64b532400d91ebdf12435e21287e3d1b7d55e6856752304e633",
+      "ring": "current and previous",
+      "expect": "bad_layout",
+      "pushAnswer": "gone",
+      "note": "Opens; byte 5 is 2."
+    },
+    {
+      "name": "a token length of 0",
+      "sealedB64url": "AQIg-f1IgKLHuVzh2frpkmzXPJx-A2YDvhh9ylfgAswfW0b9LAc_9lnc2CECWJ8AnrQyfz5GvLmxDOP6iS1duLNjULE",
+      "layoutHex": "016b36a694011e414243444531323334352e636f6d2e6578616d706c652e7075736861707000",
+      "ring": "current and previous",
+      "expect": "bad_layout",
+      "pushAnswer": "gone",
+      "note": "Opens; the token's length byte is 0 and no token follows."
+    },
+    {
+      "name": "a trailing byte",
+      "sealedB64url": "AQI0IHBXQaky6cIpOIwwswvo-nauAt-I1ml3WxTUcapqi2R2ZlLR-Evj2W0PX1znTPz5B9GlXkQwN4lOhwHrmfdE68kwXZ7pU6JLg4TmxYgCqKsnmXlIcyIjM5WlBVgMzm5BaYY",
+      "layoutHex": "016b36a694011e414243444531323334352e636f6d2e6578616d706c652e7075736861707020d58b60a4aff8e64b532400d91ebdf12435e21287e3d1b7d55e6856752304e63300",
+      "ring": "current and previous",
+      "expect": "bad_layout",
+      "pushAnswer": "gone",
+      "note": "Opens; one 0x00 byte after the token."
+    },
+    {
+      "name": "a challenge offered as a handle",
+      "sealedB64url": "AQIMMf2WSQsHK-RFisni7hMaelk2t_4dRZysGAMrW75YtKOumPbVLLD3o78AhHyU-y7h",
+      "ring": "current and previous",
+      "expect": "does_not_open",
+      "pushAnswer": "gone",
+      "note": "Sealed for purpose 'challenge'."
+    },
+    {
+      "name": "too short",
+      "sealedB64url": "AQLJt8YKdipPxA6y0tRpZ23u-roB-UpDDgwPjNA",
+      "ring": "current and previous",
+      "expect": "too_short",
+      "pushAnswer": "gone",
+      "note": "29 bytes: under the 30-byte minimum."
+    },
+    {
+      "name": "not base64url",
+      "sealedB64url": "not+base64/url==",
+      "ring": "current and previous",
+      "expect": "not_base64url",
+      "pushAnswer": "gone",
+      "note": "Standard base64 with padding is refused too."
+    },
+    {
+      "name": "app no longer listed",
+      "sealedB64url": "AQLJhjF7qUKKJJJEnyR8S4s6PdM5jeUT7byUghB4CS6XgFsCWFCK35hnmBTDfi0rekK4X9c2FmWIBBVa4aAPoOG3N1TdijVc89BRCj64yhsTj707qNuhGxrZNSP36vH257Y",
+      "ring": "current and previous",
+      "expect": "app_not_listed",
+      "pushAnswer": "gone",
+      "note": "Opens, but its app ID is not in the relay's list."
+    }
+  ]
+}

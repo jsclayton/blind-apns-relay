@@ -1,0 +1,37 @@
+{
+  "name": "blind-apns-relay",
+  "version": "1.0.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "description": "A stateless push relay for iOS apps, as a library for a Cloudflare Worker.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jsclayton/blind-apns-relay.git"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "files": [
+    "src/",
+    "LICENSE",
+    "README.md"
+  ],
+  "scripts": {
+    "lint": "tsc --noEmit",
+    "test": "node --test test/",
+    "vectors": "node docs/protocol/gen/make-vectors.ts check"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "5.20261129.1",
+    "@types/node": "26.6.11",
+    "typescript": "7.0.2",
+    "wrangler": "4.170.0"
+  },
+  "dependencies": {
+    "@noble/curves": "2.4.0"
+  }
+}

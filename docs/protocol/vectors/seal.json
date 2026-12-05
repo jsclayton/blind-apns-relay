@@ -1,0 +1,88 @@
+{
+  "about": "The relay seal (PROTOCOL.md § 2): AES-256-GCM, key = HKDF-SHA256(secret, salt 'blind-relay/seal/v1', info purpose).",
+  "ring": {
+    "current": 2,
+    "previous": 1
+  },
+  "keys": {
+    "keyId1": {
+      "secretHex": "8efa58656ec4590a9a3a95e58c3abcd5b51a34e8b86474ec4409698105ecb076",
+      "aes256KeyHexByPurpose": {
+        "challenge": "424dd9c3a5de77b812cb4bee4b1ff0010950672ded452f44cdb6fb999fdb3caf",
+        "attested-key": "0533194be902ea15d5c043372170f0790986ddcfdae5dd6e67690770090167e5",
+        "handle": "133250421456f747c2063b91a680fc7d2db7d885217ac03ef6b851dd35c23b03"
+      }
+    },
+    "keyId2": {
+      "secretHex": "87dcd659190a19d27994680d5314c8753bf141a0bce0905fa8ac49362f67da6d",
+      "aes256KeyHexByPurpose": {
+        "challenge": "ae6b0b9b28e50acac032c7bc659f4cfa8e0c62cc69da66358a7706c94401064b",
+        "attested-key": "fd0f4c69aaa20079e05613cbb36e35026a78f41376a039c6ab6aefd6b796e4d6",
+        "handle": "b4668412a8cdc0b21b90807eebb909f1c3c9e602f03cfb1ef687e90d53de4c9a"
+      }
+    }
+  },
+  "example": {
+    "purpose": "handle",
+    "keyId": 2,
+    "plaintextHex": "7365616c2074657374",
+    "ivHex": "842e735ad8dece6e7f5ca5b0",
+    "aadHex": "626c696e642d72656c61792f7365616c2f76312f68616e646c650102",
+    "aadText": "blind-relay/seal/v1/handle followed by the bytes 01 02",
+    "sealedHex": "0102842e735ad8dece6e7f5ca5b0d4106a40a90f03f63815c57b523140a3f9a6f88a4b44cbbc69",
+    "sealedB64url": "AQKELnNa2N7Obn9cpbDUEGpAqQ8D9jgVxXtSMUCj-ab4iktEy7xp"
+  },
+  "configCases": {
+    "about": "§ 13's check on SEAL_KEY_CURRENT and SEAL_KEY_PREVIOUS (`<key ID>:<base64 secret>`) through a rotation (§ 2.1). `unavailable`: every route answers 503.",
+    "cases": [
+      {
+        "name": "before: current only",
+        "SEAL_KEY_CURRENT": "2:h9zWWRkKGdJ5lGgNUxTIdTvxQaC84JBfqKxJNi9n2m0=",
+        "SEAL_KEY_PREVIOUS": null,
+        "expect": "ok"
+      },
+      {
+        "name": "two-step rotation, middle: previous is a copy of current",
+        "SEAL_KEY_CURRENT": "2:h9zWWRkKGdJ5lGgNUxTIdTvxQaC84JBfqKxJNi9n2m0=",
+        "SEAL_KEY_PREVIOUS": "2:h9zWWRkKGdJ5lGgNUxTIdTvxQaC84JBfqKxJNi9n2m0=",
+        "expect": "ok"
+      },
+      {
+        "name": "two-step rotation, done: a new current",
+        "SEAL_KEY_CURRENT": "3:gqV3OqXTZtpcCACNDMcMgGYx0oeIp78Ro8uf6lbv65Y=",
+        "SEAL_KEY_PREVIOUS": "2:h9zWWRkKGdJ5lGgNUxTIdTvxQaC84JBfqKxJNi9n2m0=",
+        "expect": "ok"
+      },
+      {
+        "name": "one step (wrangler secret bulk)",
+        "SEAL_KEY_CURRENT": "3:gqV3OqXTZtpcCACNDMcMgGYx0oeIp78Ro8uf6lbv65Y=",
+        "SEAL_KEY_PREVIOUS": "2:h9zWWRkKGdJ5lGgNUxTIdTvxQaC84JBfqKxJNi9n2m0=",
+        "expect": "ok"
+      },
+      {
+        "name": "the same key ID with a different secret",
+        "SEAL_KEY_CURRENT": "3:gqV3OqXTZtpcCACNDMcMgGYx0oeIp78Ro8uf6lbv65Y=",
+        "SEAL_KEY_PREVIOUS": "3:h9zWWRkKGdJ5lGgNUxTIdTvxQaC84JBfqKxJNi9n2m0=",
+        "expect": "unavailable"
+      },
+      {
+        "name": "key ID 0",
+        "SEAL_KEY_CURRENT": "0:h9zWWRkKGdJ5lGgNUxTIdTvxQaC84JBfqKxJNi9n2m0=",
+        "SEAL_KEY_PREVIOUS": null,
+        "expect": "unavailable"
+      },
+      {
+        "name": "a secret under 32 bytes",
+        "SEAL_KEY_CURRENT": "2:h9zWWRkKGdJ5lGgNUxTIdTvxQaC84JBfqKxJNi9n2g==",
+        "SEAL_KEY_PREVIOUS": null,
+        "expect": "unavailable"
+      },
+      {
+        "name": "no current secret",
+        "SEAL_KEY_CURRENT": null,
+        "SEAL_KEY_PREVIOUS": "2:h9zWWRkKGdJ5lGgNUxTIdTvxQaC84JBfqKxJNi9n2m0=",
+        "expect": "unavailable"
+      }
+    ]
+  }
+}
