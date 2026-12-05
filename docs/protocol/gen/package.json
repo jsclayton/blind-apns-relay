@@ -1,0 +1,13 @@
+{
+  "name": "push-protocol-vectors",
+  "private": true,
+  "type": "module",
+  "description": "Makes and checks the push protocol's test vectors. Test keys only.",
+  "scripts": {
+    "make": "node make-vectors.ts write",
+    "check": "node make-vectors.ts check"
+  },
+  "dependencies": {
+    "@noble/curves": "2.4.0"
+  }
+}

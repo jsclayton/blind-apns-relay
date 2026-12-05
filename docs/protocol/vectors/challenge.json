@@ -1,0 +1,183 @@
+{
+  "about": "A challenge (PROTOCOL.md § 3) and the client data the app signs over it (§ 6.4). The relay's clock is `now`.",
+  "now": 1796151700,
+  "keyId": 2,
+  "nonceHex": "ce751e66e500d16f1e31fd890feeaf41",
+  "layoutHex": "016b0f1a0cce751e66e500d16f1e31fd890feeaf41",
+  "expiresAt": 1796151820,
+  "ivHex": "d6de4a2c12052233f7534fc2",
+  "sealedHex": "0102d6de4a2c12052233f7534fc2a73626295456cd3f3e694d5f9b5ebb889051f58fd3b4ae385631d6dcefcff50e8c2dc7e05e",
+  "challenge": "AQLW3kosEgUiM_dTT8KnNiYpVFbNPz5pTV-bXruIkFH1j9O0rjhWMdbc78_1Dowtx-Be",
+  "challengeChars": 68,
+  "refusedAt": {
+    "now": 1796151821,
+    "expect": "challenge_expired"
+  },
+  "clientData": {
+    "about": "The exact bytes the app passes to App Attest: clientDataHash = SHA-256(UTF-8 of this string). The relay hashes the string it receives, verifies, and only then parses it. The app always asks for 20 handles. Attest and mint use the same client data shape.",
+    "clientData": "{\"v\":1,\"challenge\":\"AQLW3kosEgUiM_dTT8KnNiYpVFbNPz5pTV-bXruIkFH1j9O0rjhWMdbc78_1Dowtx-Be\",\"apnsToken\":\"d58b60a4aff8e64b532400d91ebdf12435e21287e3d1b7d55e6856752304e633\",\"apnsEnvironment\":\"production\",\"handles\":20}",
+    "clientDataHashHex": "3ac41916e13fc94882cfadec01fb2d917814df0c08d081325140043c8e133649"
+  },
+  "clientDataCases": {
+    "about": "What the relay answers for each client data string once its signature has verified (§ 6.4). `status` is the HTTP status.",
+    "cases": [
+      {
+        "name": "valid",
+        "clientData": "{\"v\":1,\"challenge\":\"AQLW3kosEgUiM_dTT8KnNiYpVFbNPz5pTV-bXruIkFH1j9O0rjhWMdbc78_1Dowtx-Be\",\"apnsToken\":\"d58b60a4aff8e64b532400d91ebdf12435e21287e3d1b7d55e6856752304e633\",\"apnsEnvironment\":\"production\",\"handles\":20}",
+        "now": 1796151700,
+        "expect": "ok"
+      },
+      {
+        "name": "an unknown field, at 2,048 bytes",
+        "clientData": "{\"v\":1,\"challenge\":\"AQLW3kosEgUiM_dTT8KnNiYpVFbNPz5pTV-bXruIkFH1j9O0rjhWMdbc78_1Dowtx-Be\",\"apnsToken\":\"d58b60a4aff8e64b532400d91ebdf12435e21287e3d1b7d55e6856752304e633\",\"apnsEnvironment\":\"production\",\"handles\":20,\"note\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}",
+        "now": 1796151700,
+        "expect": "ok"
+      },
+      {
+        "name": "development",
+        "clientData": "{\"v\":1,\"challenge\":\"AQLW3kosEgUiM_dTT8KnNiYpVFbNPz5pTV-bXruIkFH1j9O0rjhWMdbc78_1Dowtx-Be\",\"apnsToken\":\"d58b60a4aff8e64b532400d91ebdf12435e21287e3d1b7d55e6856752304e633\",\"apnsEnvironment\":\"development\",\"handles\":20}",
+        "now": 1796151700,
+        "expect": "ok"
+      },
+      {
+        "name": "one handle",
+        "clientData": "{\"v\":1,\"challenge\":\"AQLW3kosEgUiM_dTT8KnNiYpVFbNPz5pTV-bXruIkFH1j9O0rjhWMdbc78_1Dowtx-Be\",\"apnsToken\":\"d58b60a4aff8e64b532400d91ebdf12435e21287e3d1b7d55e6856752304e633\",\"apnsEnvironment\":\"production\",\"handles\":1}",
+        "now": 1796151700,
+        "expect": "ok"
+      },
+      {
+        "name": "v 2",
+        "clientData": "{\"v\":2,\"challenge\":\"AQLW3kosEgUiM_dTT8KnNiYpVFbNPz5pTV-bXruIkFH1j9O0rjhWMdbc78_1Dowtx-Be\",\"apnsToken\":\"d58b60a4aff8e64b532400d91ebdf12435e21287e3d1b7d55e6856752304e633\",\"apnsEnvironment\":\"production\",\"handles\":20}",
+        "now": 1796151700,
+        "expect": "bad_request",
+        "status": 400
+      },
+      {
+        "name": "v as a string",
+        "clientData": "{\"v\":\"1\",\"challenge\":\"AQLW3kosEgUiM_dTT8KnNiYpVFbNPz5pTV-bXruIkFH1j9O0rjhWMdbc78_1Dowtx-Be\",\"apnsToken\":\"d58b60a4aff8e64b532400d91ebdf12435e21287e3d1b7d55e6856752304e633\",\"apnsEnvironment\":\"production\",\"handles\":20}",
+        "now": 1796151700,
+        "expect": "bad_request",
+        "status": 400
+      },
+      {
+        "name": "uppercase hex",
+        "clientData": "{\"v\":1,\"challenge\":\"AQLW3kosEgUiM_dTT8KnNiYpVFbNPz5pTV-bXruIkFH1j9O0rjhWMdbc78_1Dowtx-Be\",\"apnsToken\":\"D58B60A4AFF8E64B532400D91EBDF12435E21287E3D1B7D55E6856752304E633\",\"apnsEnvironment\":\"production\",\"handles\":20}",
+        "now": 1796151700,
+        "expect": "bad_request",
+        "status": 400
+      },
+      {
+        "name": "odd-length hex",
+        "clientData": "{\"v\":1,\"challenge\":\"AQLW3kosEgUiM_dTT8KnNiYpVFbNPz5pTV-bXruIkFH1j9O0rjhWMdbc78_1Dowtx-Be\",\"apnsToken\":\"58b60a4aff8e64b532400d91ebdf12435e21287e3d1b7d55e6856752304e633\",\"apnsEnvironment\":\"production\",\"handles\":20}",
+        "now": 1796151700,
+        "expect": "bad_request",
+        "status": 400
+      },
+      {
+        "name": "an empty token",
+        "clientData": "{\"v\":1,\"challenge\":\"AQLW3kosEgUiM_dTT8KnNiYpVFbNPz5pTV-bXruIkFH1j9O0rjhWMdbc78_1Dowtx-Be\",\"apnsToken\":\"\",\"apnsEnvironment\":\"production\",\"handles\":20}",
+        "now": 1796151700,
+        "expect": "bad_request",
+        "status": 400
+      },
+      {
+        "name": "handles 0",
+        "clientData": "{\"v\":1,\"challenge\":\"AQLW3kosEgUiM_dTT8KnNiYpVFbNPz5pTV-bXruIkFH1j9O0rjhWMdbc78_1Dowtx-Be\",\"apnsToken\":\"d58b60a4aff8e64b532400d91ebdf12435e21287e3d1b7d55e6856752304e633\",\"apnsEnvironment\":\"production\",\"handles\":0}",
+        "now": 1796151700,
+        "expect": "bad_request",
+        "status": 400
+      },
+      {
+        "name": "handles 21",
+        "clientData": "{\"v\":1,\"challenge\":\"AQLW3kosEgUiM_dTT8KnNiYpVFbNPz5pTV-bXruIkFH1j9O0rjhWMdbc78_1Dowtx-Be\",\"apnsToken\":\"d58b60a4aff8e64b532400d91ebdf12435e21287e3d1b7d55e6856752304e633\",\"apnsEnvironment\":\"production\",\"handles\":21}",
+        "now": 1796151700,
+        "expect": "bad_request",
+        "status": 400
+      },
+      {
+        "name": "handles 2.5",
+        "clientData": "{\"v\":1,\"challenge\":\"AQLW3kosEgUiM_dTT8KnNiYpVFbNPz5pTV-bXruIkFH1j9O0rjhWMdbc78_1Dowtx-Be\",\"apnsToken\":\"d58b60a4aff8e64b532400d91ebdf12435e21287e3d1b7d55e6856752304e633\",\"apnsEnvironment\":\"production\",\"handles\":2.5}",
+        "now": 1796151700,
+        "expect": "bad_request",
+        "status": 400
+      },
+      {
+        "name": "handles as a string",
+        "clientData": "{\"v\":1,\"challenge\":\"AQLW3kosEgUiM_dTT8KnNiYpVFbNPz5pTV-bXruIkFH1j9O0rjhWMdbc78_1Dowtx-Be\",\"apnsToken\":\"d58b60a4aff8e64b532400d91ebdf12435e21287e3d1b7d55e6856752304e633\",\"apnsEnvironment\":\"production\",\"handles\":\"20\"}",
+        "now": 1796151700,
+        "expect": "bad_request",
+        "status": 400
+      },
+      {
+        "name": "an unknown apnsEnvironment",
+        "clientData": "{\"v\":1,\"challenge\":\"AQLW3kosEgUiM_dTT8KnNiYpVFbNPz5pTV-bXruIkFH1j9O0rjhWMdbc78_1Dowtx-Be\",\"apnsToken\":\"d58b60a4aff8e64b532400d91ebdf12435e21287e3d1b7d55e6856752304e633\",\"apnsEnvironment\":\"sandbox\",\"handles\":20}",
+        "now": 1796151700,
+        "expect": "bad_request",
+        "status": 400
+      },
+      {
+        "name": "over 2 KB",
+        "clientData": "{\"v\":1,\"challenge\":\"AQLW3kosEgUiM_dTT8KnNiYpVFbNPz5pTV-bXruIkFH1j9O0rjhWMdbc78_1Dowtx-Be\",\"apnsToken\":\"d58b60a4aff8e64b532400d91ebdf12435e21287e3d1b7d55e6856752304e633\",\"apnsEnvironment\":\"production\",\"handles\":20,\"note\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}",
+        "now": 1796151700,
+        "expect": "bad_request",
+        "status": 400
+      },
+      {
+        "name": "not JSON",
+        "clientData": "v=1",
+        "now": 1796151700,
+        "expect": "bad_request",
+        "status": 400
+      },
+      {
+        "name": "a JSON array",
+        "clientData": "[1]",
+        "now": 1796151700,
+        "expect": "bad_request",
+        "status": 400
+      },
+      {
+        "name": "a handle offered as the challenge",
+        "clientData": "{\"v\":1,\"challenge\":\"AQIzWfjwaNFA3vdtMGTKDk-MYofBFOCVdIQsfCudR6m-iG-re2f9g_Ln4AFq-oqOiuNC\",\"apnsToken\":\"d58b60a4aff8e64b532400d91ebdf12435e21287e3d1b7d55e6856752304e633\",\"apnsEnvironment\":\"production\",\"handles\":20}",
+        "now": 1796151700,
+        "expect": "challenge_invalid",
+        "status": 401
+      },
+      {
+        "name": "a challenge that isn't base64url",
+        "clientData": "{\"v\":1,\"challenge\":\"AQLW3kosEgUiM_dTT8KnNiYpVFbNPz5pTV-bXruIkFH1j9O0rjhWMdbc78_1Dowtx-Be=\",\"apnsToken\":\"d58b60a4aff8e64b532400d91ebdf12435e21287e3d1b7d55e6856752304e633\",\"apnsEnvironment\":\"production\",\"handles\":20}",
+        "now": 1796151700,
+        "expect": "challenge_invalid",
+        "status": 401
+      },
+      {
+        "name": "expired",
+        "clientData": "{\"v\":1,\"challenge\":\"AQLW3kosEgUiM_dTT8KnNiYpVFbNPz5pTV-bXruIkFH1j9O0rjhWMdbc78_1Dowtx-Be\",\"apnsToken\":\"d58b60a4aff8e64b532400d91ebdf12435e21287e3d1b7d55e6856752304e633\",\"apnsEnvironment\":\"production\",\"handles\":20}",
+        "now": 1796151821,
+        "expect": "challenge_expired",
+        "status": 401
+      },
+      {
+        "name": "a newer challenge layout",
+        "clientData": "{\"v\":1,\"challenge\":\"AQJaPHVfQZkIWfk72xl1TGsmNMTa85BFv9jMUjeRoXIQSwLskW84fzouNLvClmDbolC8\",\"apnsToken\":\"d58b60a4aff8e64b532400d91ebdf12435e21287e3d1b7d55e6856752304e633\",\"apnsEnvironment\":\"production\",\"handles\":20}",
+        "now": 1796151700,
+        "expect": "unavailable",
+        "status": 503
+      },
+      {
+        "name": "a newer seal version on the challenge",
+        "clientData": "{\"v\":1,\"challenge\":\"AgLW3kosEgUiM_dTT8KnNiYpVFbNPz5pTV-bXruIkFH1j9O0rjhWMdbc78_1Dowtx-Be\",\"apnsToken\":\"d58b60a4aff8e64b532400d91ebdf12435e21287e3d1b7d55e6856752304e633\",\"apnsEnvironment\":\"production\",\"handles\":20}",
+        "now": 1796151700,
+        "expect": "unavailable",
+        "status": 503
+      },
+      {
+        "name": "seal version 0 on the challenge",
+        "clientData": "{\"v\":1,\"challenge\":\"AALW3kosEgUiM_dTT8KnNiYpVFbNPz5pTV-bXruIkFH1j9O0rjhWMdbc78_1Dowtx-Be\",\"apnsToken\":\"d58b60a4aff8e64b532400d91ebdf12435e21287e3d1b7d55e6856752304e633\",\"apnsEnvironment\":\"production\",\"handles\":20}",
+        "now": 1796151700,
+        "expect": "challenge_invalid",
+        "status": 401
+      }
+    ]
+  }
+}

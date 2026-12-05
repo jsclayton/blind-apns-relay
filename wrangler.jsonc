@@ -1,0 +1,45 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "push-relay",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-25",
+
+  // The relay keeps nothing and logs nothing (PROTOCOL.md § 11).
+  // Every Cloudflare log and trace stays off, and no Worker tails this one.
+  "observability": {
+    "enabled": false,
+    "logs": { "enabled": false, "invocation_logs": false },
+    "traces": { "enabled": false },
+    "issues": { "enabled": false }
+  },
+  "logpush": false,
+  "tail_consumers": [],
+  "streaming_tail_consumers": [],
+
+  // No public workers.dev address and no preview URLs: the relay answers only on
+  // the route you give it.
+  "workers_dev": false,
+  "preview_urls": false,
+
+  // A zone route, so the relay's requests never reach another Worker on the same
+  // hostname. Use your own zone and mount, and set BASE_PATH to the mount.
+  "routes": [{ "pattern": "push.example.com/apns/*", "zone_name": "example.com" }],
+
+  // PROTOCOL.md § 13. Set the secrets with `wrangler secret put`, never here:
+  // SEAL_KEY_CURRENT (and SEAL_KEY_PREVIOUS during a rotation), APNS_KEY and APNS_KEY_ID.
+  // Until they are set, every route answers 503.
+  "vars": {
+    "BASE_PATH": "/apns",
+    "APNS_TEAM_ID": "ABCDE12345",
+    "APP_IDS": "ABCDE12345.com.example.pushapp",
+    "ALLOWED_CATEGORIES": "2,4",
+    "ALLOW_DEVELOPMENT": "false",
+    "ALLOW_NO_CATEGORY": "true",
+    // Workers Free: 50 subrequests per invocation, less two spare.
+    "SEND_BUDGET": "48",
+    "MAX_OPEN": "100"
+  }
+
+  // No bindings: no KV, D1, R2, Durable Objects, Analytics Engine or queue.
+  // Every value the relay needs later, it seals and hands back.
+}
