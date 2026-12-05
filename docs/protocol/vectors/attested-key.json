@@ -1,0 +1,146 @@
+{
+  "about": "The attested key the app keeps (PROTOCOL.md § 4), and what a mint answers for it (§ 6.5 step 2). The public point stands in for an App Attest key: the real one comes from the device.",
+  "now": 1796151700,
+  "fields": {
+    "expiresAt": 1827687700,
+    "attestEnvironment": "production",
+    "validationCategory": 4,
+    "appId": "ABCDE12345.com.example.pushapp",
+    "publicKeyHex": "04054f29d487703e634fd284c6b22ffba1bb203041f0ca1b69453b60ea15f3e7d85f8d72d2935f727781c967829d60d4daa0b7cf376dbb83b6b0ac0699ce6aa78f"
+  },
+  "keyIdHex": "a7af24dd786c45add178230610f22bf86c45926db4f38721eef3cbd04c446342",
+  "keyIdB64": "p68k3XhsRa3ReCMGEPIr+GxFkm2084ch7vPL0ExEY0I=",
+  "keyIdB64url": "p68k3XhsRa3ReCMGEPIr-GxFkm2084ch7vPL0ExEY0I",
+  "keyIdNote": "App Attest's generateKey() gives keyIdB64 (standard base64, padded), and attestKey and generateAssertion take that string. The relay's `keyId` field is keyIdB64url: the same 32 bytes, base64url, no padding.",
+  "layoutHex": "016cf04d1401041e414243444531323334352e636f6d2e6578616d706c652e7075736861707004054f29d487703e634fd284c6b22ffba1bb203041f0ca1b69453b60ea15f3e7d85f8d72d2935f727781c967829d60d4daa0b7cf376dbb83b6b0ac0699ce6aa78f",
+  "keyId": 2,
+  "ivHex": "b31a7b5b8adc5740de414e36",
+  "sealedB64url": "AQKzGntbitxXQN5BTjZBpgHhtrR2ck3_JAvqqF66bHk7btae3_9WFZMviaGZv5z5RfHLZI_pT31TyyPAkcYgswMbNpvdELyS7VUVD_hbkg-5F1n7sx_DABWwI_GC2aQHT1e5Ggi8oGOBZNaXbs1vWDxqWeriJJdlk-7A1FXOtQOkPUnMbQ",
+  "sealedBytes": 133,
+  "underPreviousKey": {
+    "keyId": 1,
+    "ivHex": "67856a7c386a21019fe38f01",
+    "sealedB64url": "AQFnhWp8OGohAZ_jjwHFjcmsuxbt7ZvdrV9GaVFdrI83GlpYFw1z7mCh-S1CKBG3MLWeIKa9hZ_JR8Uv0MGjHR3Klgo9R7GHVDenDkv7MQHnsEWiA4AzbAWsG2FuXCPQMNJvKEt8fACX8IK4uFoBrfWqDfnJSW4nK6OzFlQ_NlKYsYGbZA",
+    "afterRotationExpect": "attested_key_invalid"
+  },
+  "renewedAtMint": {
+    "now": 1796238100,
+    "layoutHex": "016cf19e9401041e414243444531323334352e636f6d2e6578616d706c652e7075736861707004054f29d487703e634fd284c6b22ffba1bb203041f0ca1b69453b60ea15f3e7d85f8d72d2935f727781c967829d60d4daa0b7cf376dbb83b6b0ac0699ce6aa78f",
+    "ivHex": "20f68bbc1129f11c3bf16570",
+    "sealedB64url": "AQIg9ou8ESnxHDvxZXBZwZLmP1EXZIfdjo6U3S7onp731G32WGAXv0vVkxi2KK7NVOqXxSk9l1Rh18OOO8Ik2aCrnGoIXXCaImbZK9eStQoiNl7YMYSc8mBbMXoBBrE-KS5T1JaE4vH9WUWcDraen_DV0bOshXDGUv5RM_GLDqLA7ZF86g"
+  },
+  "policy": {
+    "listed": [
+      "ABCDE12345.com.example.pushapp"
+    ],
+    "allowedCategories": [
+      2,
+      4
+    ],
+    "allowDevelopment": false,
+    "allowNoCategory": true
+  },
+  "cases": [
+    {
+      "name": "valid",
+      "sealedB64url": "AQKzGntbitxXQN5BTjZBpgHhtrR2ck3_JAvqqF66bHk7btae3_9WFZMviaGZv5z5RfHLZI_pT31TyyPAkcYgswMbNpvdELyS7VUVD_hbkg-5F1n7sx_DABWwI_GC2aQHT1e5Ggi8oGOBZNaXbs1vWDxqWeriJJdlk-7A1FXOtQOkPUnMbQ",
+      "ring": "current and previous",
+      "expect": "ok",
+      "note": "Category 4, App Store."
+    },
+    {
+      "name": "TestFlight",
+      "sealedB64url": "AQIkh10KgevxXolB0kcUBWyo7mqT-lxCz6YY-_FSh9jDw2uXcw_02zimkKXGj79RyuaROyM0tt6PjQNj66I8sEEXuRowA6hQmb_ovM1NVq-b7sRddwZEF-uPWrbJ0meqCLPlXMmTFpjRk5ti8UyErNh94ocbvbWZt3meOXYaEV7PzN56gA",
+      "ring": "current and previous",
+      "expect": "ok",
+      "note": "Category 2."
+    },
+    {
+      "name": "no category",
+      "sealedB64url": "AQLP1uhnYHh-e-HScCZ9W9BNKvfZpp0XGs7or-TFQ5wY8K4RLNYbG3TLn2AigZ-LA8VjmmQYP6E4xeWrTCOm4cfmIxQ5gleg38wVSyfDuzIih6sP-UtfLttVHc4ts7UmD3zJYhyjf_JB_PxYtIJ-d-YtO7kBBIUp23-pmYvoxKjW9ZfJjA",
+      "ring": "current and previous",
+      "expect": "ok",
+      "note": "The attestation carried no extensions map; allowNoCategory is true."
+    },
+    {
+      "name": "expired",
+      "sealedB64url": "AQJ1le7iXk_DChDpz9iroXN6jvoPNJai0a79wPygWHmlZ5qO8M6nOxFzgsEsXS6V3AmEr8vXzPd4SZG5WzxaJPfiqzKco4HCqBTnRdKPCaocCt-R3Pmv3TeDfyyyC7b_yx0ul_H1XkwOiBgtwIvqm-i0e5ELGJyrXxjU-66R34_J5ObLbg",
+      "ring": "current and previous",
+      "expect": "attested_key_expired",
+      "status": 401,
+      "note": "expiresAt is one second before the relay's clock."
+    },
+    {
+      "name": "an app no longer listed",
+      "sealedB64url": "AQLGUr7c2UVvniAyMGmke26sPSReWq6--Qbkl4UGgQvZy_s-uCySewrxF2o5UM_5EQMXztOpchrTcPI5BQBiW1V_SIn8ALIKmDFNFhiEza_SqROPRdPzd20tuI7ScqnftFhHq4L0XTuBcdVwUJ8SyAWXSIn1MudN2OF3YBM5ZIeBnlU",
+      "ring": "current and previous",
+      "expect": "app_not_allowed",
+      "status": 403,
+      "note": "Opens; its app ID is not listed."
+    },
+    {
+      "name": "development signing, no longer allowed",
+      "sealedB64url": "AQItALXF3hNTLo6TkE22z75gTRtnT5mZCBEN1uEns1tZjlVuPq6SMowknyayzlXddoH0DCR-3CYJE4rL9vFadNfst5y60z3d5Pc2M13bbfMx3_2sjZn5z1mrKZJWzSfkdT8TmEjyELKsPub1MkkX1cEpzoeXRhMSEkxpw1gcc8BAsE3sIw",
+      "ring": "current and previous",
+      "expect": "app_not_allowed",
+      "status": 403,
+      "note": "Category 3 with allowDevelopment false."
+    },
+    {
+      "name": "enterprise or ad hoc",
+      "sealedB64url": "AQIcsD88LiRIjztFWecOo5EuFp-SBK8Emov9pw_7f7JipvOTsyTuDY8I-ZNj_4G0zz1ke3NpCZAalzia0k8E9ml6juV4HNniVr3G8P_8pE8-tCRiET8MgbSqlas5vLg1C3P8cEXPhs3vudmGh_Vw7GyBq_UiiOEk4yLMiXgcVxbmB7BWUg",
+      "ring": "current and previous",
+      "expect": "app_not_allowed",
+      "status": 403,
+      "note": "Category 5 is never allowed."
+    },
+    {
+      "name": "App Attest development environment",
+      "sealedB64url": "AQKGx90Tl5oKczrVb29UHpbL_J4wCdgb5jlqaY1vKpm2ckDyiPfUOETQygX1KEOcQIGj1odgTbp9sL8ULKGXR5CqxprOdDMG4MVufRH7YvmDTK9ecxMBDVPZgk1CfECn7sQzgSlRcYU3VHxh2WRKAF_gbL97Heoo8lEu_AVJ5QrEy-I9Ww",
+      "ring": "current and previous",
+      "expect": "app_not_allowed",
+      "status": 403,
+      "note": "Byte 5 is 0 with allowDevelopment false."
+    },
+    {
+      "name": "its key ID dropped",
+      "sealedB64url": "AQFnhWp8OGohAZ_jjwHFjcmsuxbt7ZvdrV9GaVFdrI83GlpYFw1z7mCh-S1CKBG3MLWeIKa9hZ_JR8Uv0MGjHR3Klgo9R7GHVDenDkv7MQHnsEWiA4AzbAWsG2FuXCPQMNJvKEt8fACX8IK4uFoBrfWqDfnJSW4nK6OzFlQ_NlKYsYGbZA",
+      "ring": "current only",
+      "expect": "attested_key_invalid",
+      "status": 401,
+      "note": "Sealed under key ID 1, once the ring holds only key ID 2."
+    },
+    {
+      "name": "a changed byte",
+      "sealedB64url": "AQKzGntbitxXQN5BTjZBpgHhtrR2ck3_JAvqqF66bHk7btae3_9WFZMviaGZv5z5RfHKZI_pT31TyyPAkcYgswMbNpvdELyS7VUVD_hbkg-5F1n7sx_DABWwI_GC2aQHT1e5Ggi8oGOBZNaXbs1vWDxqWeriJJdlk-7A1FXOtQOkPUnMbQ",
+      "ring": "current and previous",
+      "expect": "attested_key_invalid",
+      "status": 401,
+      "note": "Byte 50, bit 0."
+    },
+    {
+      "name": "a newer layout version",
+      "sealedB64url": "AQIYgDgYe0hPojXTR1fAGWjuQTkl5aqS-XEYTZG1BJLy9fyLD3i_J4TGDZzGgzR21qpbR_z-06vAB1mV2694eW1I679lbDIfsrlarmrJqg8sR5dkBDZH264HeFrI-8leixrq5W98qvT-eRiJyG_-M9i2udoQcr5fOHDYhrX9rSIkjNmKFQ",
+      "ring": "current and previous",
+      "expect": "unavailable",
+      "status": 503,
+      "note": "Opens; the plaintext's byte 0 is 2. The app keeps its key and tries again later."
+    },
+    {
+      "name": "a newer seal version",
+      "sealedB64url": "AgKzGntbitxXQN5BTjZBpgHhtrR2ck3_JAvqqF66bHk7btae3_9WFZMviaGZv5z5RfHLZI_pT31TyyPAkcYgswMbNpvdELyS7VUVD_hbkg-5F1n7sx_DABWwI_GC2aQHT1e5Ggi8oGOBZNaXbs1vWDxqWeriJJdlk-7A1FXOtQOkPUnMbQ",
+      "ring": "current and previous",
+      "expect": "unavailable",
+      "status": 503,
+      "note": "Byte 0 changed to 2: read before the tag."
+    },
+    {
+      "name": "seal version 0",
+      "sealedB64url": "AAKzGntbitxXQN5BTjZBpgHhtrR2ck3_JAvqqF66bHk7btae3_9WFZMviaGZv5z5RfHLZI_pT31TyyPAkcYgswMbNpvdELyS7VUVD_hbkg-5F1n7sx_DABWwI_GC2aQHT1e5Ggi8oGOBZNaXbs1vWDxqWeriJJdlk-7A1FXOtQOkPUnMbQ",
+      "ring": "current and previous",
+      "expect": "attested_key_invalid",
+      "status": 401,
+      "note": "Byte 0 changed to 0."
+    }
+  ]
+}

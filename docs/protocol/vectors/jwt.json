@@ -1,0 +1,36 @@
+{
+  "about": "The APNs provider token (PROTOCOL.md § 7): ES256, RFC 6979 nonces, then low-S normalisation (s > n/2 becomes n - s); iat at the start of the 20-minute window.",
+  "rfc6979": {
+    "source": "RFC 6979 § A.2.5, P-256 with SHA-256, message 'sample'. Checks the signer's nonce: run it before normalising.",
+    "privateKeyHex": "c9afa9d845ba75166b5c215767b1d6934e50c3db36e89b127b8a622b120f6721",
+    "rHex": "efd48b2aacb6a8fd1140dd9cd45e81d69d2c877b56aaf991c34d0ea84eaf3716",
+    "sHex": "f7cb1c942d657c41d436c7a1b6e29f65f3e900dbb9aff4064dc4ab2f843acda8",
+    "lowSHex": "0834e36ad29a83bf2bc9385e491d6099c8fdf9d1ed67aa7ea5f51f93782857a9"
+  },
+  "key": {
+    "testOnly": "A test key, derived from a label for these vectors. It was never registered with Apple and is never used anywhere real.",
+    "p8": "-----BEGIN PRIVATE KEY-----\nMIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQg9Yx0aDWnIr5Y7tbE\nH284fOsw8crz9pLs00gUEfg1Tf2hRANCAAR/iJ25w0BUxij9hmSAo4UJpVvcr6dl\ndvGLXvE78aEEIN8q9uiHlBc87brzBYnn2pAVfK4tiRlW2slSQ8vGNyJe\n-----END PRIVATE KEY-----\n",
+    "scalarHex": "f58c746835a722be58eed6c41f6f387ceb30f1caf3f692ecd3481411f8354dfd",
+    "publicKeyHex": "047f889db9c34054c628fd866480a38509a55bdcafa76576f18b5ef13bf1a10420df2af6e88794173cedbaf30589e7da90157cae2d891956dac95243cbc637225e",
+    "keyId": "TESTKEY123",
+    "teamId": "ABCDE12345"
+  },
+  "now": 1796151700,
+  "iat": 1796151600,
+  "headerJson": "{\"alg\":\"ES256\",\"kid\":\"TESTKEY123\"}",
+  "claimsJson": "{\"iss\":\"ABCDE12345\",\"iat\":1796151600}",
+  "token": "eyJhbGciOiJFUzI1NiIsImtpZCI6IlRFU1RLRVkxMjMifQ.eyJpc3MiOiJBQkNERTEyMzQ1IiwiaWF0IjoxNzk2MTUxNjAwfQ.W5dnWjzBDDsN2nbb6M1E6SEBetCKCibdC0AeRL2hxTxFFfTe3eJ4MKXbHjuIVuuMt4OBSCrutorn6GN15Wvv9Q",
+  "sameTokenUntil": 1796152799,
+  "nextWindow": {
+    "iat": 1796152800,
+    "token": "eyJhbGciOiJFUzI1NiIsImtpZCI6IlRFU1RLRVkxMjMifQ.eyJpc3MiOiJBQkNERTEyMzQ1IiwiaWF0IjoxNzk2MTUyODAwfQ.sCsS-TGnZ6RSR82KKgq2riiM0FJJ0RFXH-780m2_uMlDGAOOCX6ykAuQ4RjIgqFlVKhAIxzL346KNZhg7DS6bg"
+  },
+  "highSWindow": {
+    "about": "The first window from `iat` whose raw RFC 6979 signature has a high S. The relay sends `token`, never `rawToken`.",
+    "iat": 1796155200,
+    "rawToken": "eyJhbGciOiJFUzI1NiIsImtpZCI6IlRFU1RLRVkxMjMifQ.eyJpc3MiOiJBQkNERTEyMzQ1IiwiaWF0IjoxNzk2MTU1MjAwfQ.y1bqmkeUD9C_v9buXoXzAMGeI-GE0kIQKp25t7jUqiCIwUsNvdwotb_RMD04FzgQ0xHla9_OFWA2VqkLlD0Ijg",
+    "rawSHex": "88c14b0dbddc28b5bfd1303d38173810d311e56bdfce15603656a90b943d088e",
+    "token": "eyJhbGciOiJFUzI1NiIsImtpZCI6IlRFU1RLRVkxMjMifQ.eyJpc3MiOiJBQkNERTEyMzQ1IiwiaWF0IjoxNzk2MTU1MjAwfQ.y1bqmkeUD9C_v9buXoXzAMGeI-GE0kIQKp25t7jUqiB3PrTxQiPXS0Auz8LH6Mfu6dUVQcdJiSS9YyG3aCYcww",
+    "sHex": "773eb4f14223d74b402ecfc2c7e8c7eee9d51541c7498924bd6321b768261cc3"
+  }
+}

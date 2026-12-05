@@ -1,0 +1,18 @@
+# Node
+node_modules/
+npm-debug.log*
+*.tsbuildinfo
+coverage/
+
+# Wrangler
+.wrangler/
+.dev.vars
+.dev.vars.*
+
+# Keys: an APNs key never goes in the repository
+*.p8
+
+# Local working folders
+.agent/
+.scratch/
+.DS_Store
