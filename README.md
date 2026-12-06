@@ -189,4 +189,4 @@ npm run vectors                      # rebuilds the protocol's test vectors and 
 
 ## License
 
-MIT. See [`LICENSE`](LICENSE).
+MIT. See [`LICENSE`](LICENSE). The licence covers the code, not the name or the logo.
