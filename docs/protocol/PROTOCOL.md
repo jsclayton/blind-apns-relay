@@ -111,7 +111,7 @@ The relay holds a **current** secret and, during a rotation, a **previous** one.
 - **Then take the previous secret away, and list its key ID in `SEAL_KEYS_RETIRED`** (§ 13). Both belong to the last step. Without the ID in the list, a handle left behind under the old key answers `again` for ever: the relay can't open it, so it can't read that it has expired. With it, that handle answers `gone`.
 - **A handle survives a rotation** for as long as the previous secret is held: up to its own expiry when the operator waits the 65 days.
 - **An attested key** sealed under a dropped secret answers `attested_key_invalid`, and the app attests a new key. Only an install that hasn't minted for the whole 65 days meets this.
-- **An emergency rotation** (a leaked secret) replaces the leaked secret under a new key ID, keeps no copy of it as the previous one, and lists its key ID in `SEAL_KEYS_RETIRED`, without the 65 days' wait. Every handle under the leaked secret then answers `gone`, so senders drop them, and each app mints and hands over new ones. Every attested key answers `attested_key_invalid` and is attested again.
+- **An emergency rotation** (a leaked or lost secret) replaces that secret with a new one under a new key ID, doesn't keep the old one as the previous secret, and lists its key ID in `SEAL_KEYS_RETIRED`, without the 65 days' wait. Every handle under the old secret then answers `gone`, so senders drop them, and each app mints and hands over new ones. Every attested key answers `attested_key_invalid` and is attested again.
 - **A listed key ID stays listed**, and is never used for a new key.
 
 The relay never holds more than two secrets.
@@ -121,16 +121,26 @@ The relay never holds more than two secrets.
 1. **in one step:** set both in one deployment, with `wrangler secret bulk`; or
 2. **in two steps:** set `SEAL_KEY_PREVIOUS` to a copy of the current setting (the same key ID and the same secret), wait for that deployment, and only then set `SEAL_KEY_CURRENT` to the new secret with a new key ID. Between the two, both settings carry the same key ID and the same secret: that middle state is allowed (§ 13), and the relay serves as before.
 
+**Only the two-step way checks the copy.** In its middle state both settings carry the same key ID, so a copy whose secret differs fails § 13's check: every route answers `503 unavailable`, and no handle is lost. In one step the two settings carry different key IDs, so the relay can't see that the previous secret is wrong, and every handle under it answers `gone` (§ 2.2).
+
 **The last step does no harm in either order.** When the secret is taken away first, handles left under it answer `again` until its ID is listed; when the ID is listed first, the relay answers `503 unavailable` until the secret is gone (§ 13).
 
 ### 2.2 Deployments and rollbacks
 
-A deployment that changes the seal secrets, a layout or seal version, or `APP_IDS` goes to every request at once:
+A deployment that changes the seal secrets, `SEAL_KEYS_RETIRED`, a layout or seal version, or `APP_IDS` goes to every request at once:
 
 - **Never a gradual deployment** (two versions serving at once) for such a change. While it runs, the old version can't open what the new one sealed.
 - **Never a rollback** past such a change. An older relay doesn't know a newer seal or layout version.
 
-If either happens anyway, two answers keep it from deleting anything: the push route answers `again` for `newer_version` and for a key ID the relay doesn't hold (§ 2), and senders drop at most a few blobs. Two mistakes are not covered. An `APP_IDS` that drops an app makes every handle for it answer `gone` everywhere at the first push. So does a `SEAL_KEYS_RETIRED` that lists a key ID whose handles are still in use. And a rollback that brings back an older set of secrets still costs something: an app whose attested key is sealed under a secret the relay no longer holds has to attest a new one. So check `APP_IDS`, `SEAL_KEYS_RETIRED` and the key IDs before every deployment, and roll back only code, never the secrets.
+If either happens anyway, two answers keep handles from being dropped: the push route answers `again` for `newer_version` and for a key ID the relay doesn't hold (§ 2), and senders drop at most a few blobs. A rollback that brings back an older set of secrets still costs something: an app whose attested key is sealed under a secret the relay no longer holds has to attest a new one.
+
+**Three mistakes are not covered**, in any deployment. Each one makes every handle it touches answer `gone` at the first push, and senders drop them for good:
+
+- **An `APP_IDS` that drops an app**: every handle for that app.
+- **A `SEAL_KEYS_RETIRED` that lists a key ID whose handles are still in use**, once the relay no longer holds that key: every handle under it.
+- **A wrong secret under a key ID that handles in use carry**: a mistyped copy, the two secrets mixed up, or a key ID used again for a new secret. The relay can't tell this from a changed handle, because in both cases the tag fails. § 13's check finds it only when both settings carry the same key ID, as in the middle step of a two-step rotation (§ 2.1).
+
+So check `APP_IDS`, `SEAL_KEYS_RETIRED`, the key IDs and the secrets themselves before every deployment, and roll back only code, never the secrets.
 
 The relay also checks its own configuration before it serves anything (§ 13), so a malformed setting answers `503 unavailable`, which every client treats as "try later", not `gone`.
 
@@ -572,7 +582,7 @@ It needs Node 24 or later, and `@noble/curves` (2.4.0, pinned). Before it writes
 
 Only the account's owner sets the secrets. Whoever can deploy the relay holds the APNs key and the seal secrets.
 
-**The relay checks its configuration** before it serves any request. If any check fails, every route answers `503 unavailable` and nothing is sealed, opened or sent, so a bad setting never makes a handle answer `gone`:
+**The relay checks its configuration** before it serves any request. If any check fails, every route answers `503 unavailable` and nothing is sealed, opened or sent, so a setting that fails the check never makes a handle answer `gone`. One that passes it still can: § 2.2 lists the three mistakes. The checks:
 
 - `SEAL_KEY_CURRENT` is present, and each seal key has a key ID from 1 to 255 and a secret of at least 32 bytes.
 - `SEAL_KEY_PREVIOUS`, when present, has a key ID different from the current one, or the same key ID **and** the same secret (the middle step of a two-step rotation, § 2.1). The same key ID with a different secret is refused: the relay couldn't tell which secret opens a value.

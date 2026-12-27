@@ -155,12 +155,14 @@ grep -v -- '-----' AuthKey_KEYID12345.p8 | tr -d '\n' | npx wrangler secret put 
 printf 'KEYID12345' | npx wrangler secret put APNS_KEY_ID
 ```
 
-Keep a copy of the seal key somewhere safe, such as a password manager. A lost seal key can't be recovered: every handle and attested key sealed under it stops opening, and every app must attest and mint again.
+Keep a copy of the seal key somewhere safe, such as a password manager. A lost seal key can't be recovered: every handle and attested key sealed under it stops opening, and every app must attest and mint again. If that happens, set a new key under a new key ID, then list the lost key's ID in `SEAL_KEYS_RETIRED` and deploy: until it is listed, handles under the lost key answer `again` for ever, and no sender drops them.
 
-To rotate the seal key, follow these steps in order. § 2.1 of the protocol says why each one matters.
+To rotate the seal key, follow these steps in order. They are the two-step way of § 2.1 of the protocol, which says why each one matters. Use it rather than the one-step way: only here can the relay check your copy of the old key.
 
-1. Set `SEAL_KEY_PREVIOUS` to the value `SEAL_KEY_CURRENT` has now: the same key ID and the same secret. Wait until that deployment is live.
-2. Set `SEAL_KEY_CURRENT` to a new secret under a new key ID, one you have never used.
+**Compare before you set.** Wrangler never shows a secret again, so compare each value with your saved copy, the key ID and the secret both. A wrong secret under a key ID in use makes every handle under it answer `gone`, and senders drop those handles for good (§ 2.2).
+
+1. Set `SEAL_KEY_PREVIOUS` to the value `SEAL_KEY_CURRENT` has now: the same key ID and the same secret. Compare the key ID with special care. When that deployment is live, check that the relay still answers a challenge (the `curl` under "Deploy by hand" below). A `503` means the secrets differ: set `SEAL_KEY_PREVIOUS` again. The relay compares the secrets only when the two key IDs are the same.
+2. Set `SEAL_KEY_CURRENT` to a new secret under a new key ID, one you have never used. Save a copy first, and leave `SEAL_KEY_PREVIOUS` as it is.
 3. Wait 65 days: a handle's 60-day life, and 5 days to spare.
 4. Take the previous secret away: `npx wrangler secret delete SEAL_KEY_PREVIOUS`.
 5. Add the old key's ID to `SEAL_KEYS_RETIRED` under `vars` in `wrangler.jsonc`, such as `"SEAL_KEYS_RETIRED": "1"`, and deploy.
@@ -177,14 +179,14 @@ npm run lint
 npx wrangler deploy
 ```
 
-Deploy from your instance, by hand, when you choose to. Before a deployment that changes the seal keys or `APP_IDS`, read § 2.2 of the protocol: such a change goes to every request at once, never as a gradual deployment, and is never rolled back.
+Deploy from your instance, by hand, when you choose to. Before a deployment that changes the seal keys, `SEAL_KEYS_RETIRED` or `APP_IDS`, read § 2.2 of the protocol: such a change goes to every request at once, never as a gradual deployment, and is never rolled back.
 
 Two more settings live in Cloudflare's dashboard, not in the Worker:
 
 - **A rate limiting rule** on the relay's path, such as 20 requests per 10 seconds per address (§ 9.1). Cloudflare applies it before the Worker runs.
 - **The route fails closed.** On Workers Free, once the daily request quota is spent, the route answers an error and never falls through to another Worker on the same hostname.
 
-Check the relay is up: `curl -X POST -H 'content-type: application/json' https://push.example.com/apns/v1/challenge` answers a challenge. A `503` means a setting or a secret is missing or malformed.
+Check the relay is up: `curl -X POST -H 'content-type: application/json' https://push.example.com/apns/v1/challenge` answers a challenge. A `503` means a setting or a secret is missing or malformed, or two of them disagree.
 
 ## Work on the library
 

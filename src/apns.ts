@@ -31,7 +31,7 @@ export const MAX_CONCURRENT_SENDS = 6;
 /**
  * How long the sends of one request may take, in all. A send not started by then is not sent, and one still
  * running is abandoned; both answer `again`. It keeps the answer inside the 60 seconds a sender
- * waits (§ 8.2), so the pushes Apple did take aren't sent again.
+ * waits (§ 8.2), so the pushes Apple is known to have taken aren't sent again.
  */
 export const SEND_DEADLINE_MS = 30_000;
 

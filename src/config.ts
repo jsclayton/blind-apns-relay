@@ -1,6 +1,6 @@
 // The relay's configuration (PROTOCOL.md § 13), and its check. When any setting fails the check, every route
-// answers `503 unavailable` and nothing is sealed, opened or sent, so a bad setting never makes a handle or
-// an attested key look dead.
+// answers `503 unavailable` and nothing is sealed, opened or sent, so a setting that fails the check never
+// makes a handle or an attested key look dead. One that passes it still can: § 2.2 lists those mistakes.
 //
 // The check runs once per isolate for a given set of settings: the parsed configuration is kept in memory
 // until the settings change. Nothing is ever written anywhere.
