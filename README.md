@@ -148,9 +148,11 @@ Only the account's owner sets the secrets, and only with `wrangler secret put`: 
 # The seal key: a key ID (1 to 255) and at least 32 random bytes, in standard base64.
 # Make it, and save the whole line in a password manager before you go on.
 printf '1:%s\n' "$(openssl rand -base64 32)"
-# Then set it: paste the saved line at Wrangler's prompt.
+# Then set it: paste the saved line at Wrangler's prompt, then clear the terminal.
 npx wrangler secret put SEAL_KEY_CURRENT
+```
 
+```sh
 # The APNs key: the body of the .p8, without its BEGIN and END lines.
 grep -v -- '-----' AuthKey_KEYID12345.p8 | tr -d '\n' | npx wrangler secret put APNS_KEY
 
@@ -158,7 +160,7 @@ grep -v -- '-----' AuthKey_KEYID12345.p8 | tr -d '\n' | npx wrangler secret put 
 printf 'KEYID12345' | npx wrangler secret put APNS_KEY_ID
 ```
 
-Wrangler never shows a secret again, so the saved line is your only copy. If you lose the copy while the Worker still holds the key, nothing stops working: only a rotation needs the copy. A seal key lost from the Worker, with no copy to set it from, can't be recovered: every handle and attested key sealed under it stops opening, and every app must attest and mint again. If that happens, set a new key under a new key ID, then list the lost key's ID in `SEAL_KEYS_RETIRED` and deploy: until it is listed, handles under the lost key answer `again` for ever, and no sender drops them.
+Wrangler never shows a secret again, so the saved line is your only copy. If you lose the copy while the Worker still holds the key, nothing stops working: only a rotation needs the copy. Without it you can't rotate and keep the handles: replacing the key then loses them, as below. A seal key lost from the Worker, with no copy to set it from, can't be recovered: every handle and attested key sealed under it stops opening, and every app must attest and mint again. If that happens, set a new key under a new key ID, then list the lost key's ID in `SEAL_KEYS_RETIRED` and deploy: until it is listed, handles under the lost key answer `again` for ever, and no sender drops them.
 
 To rotate the seal key, follow these steps in order. They are the two-step way of § 2.1 of the protocol, which says why each one matters. Use it rather than the one-step way: only here can the relay check your copy of the old key.
 
