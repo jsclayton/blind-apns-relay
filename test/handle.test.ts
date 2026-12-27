@@ -20,7 +20,7 @@ type HandleVectors = {
   ring: { current: { keyId: number; secretHex: string }; previous: { keyId: number; secretHex: string } };
   valid: { fields: Fields; layoutHex: string; keyId: number; ivHex: string; sealedHex: string; sealedB64url: string; sealedBytes: number; sealedChars: number };
   previousKey: { fields: Fields; layoutHex: string; keyId: number; ivHex: string; sealedB64url: string };
-  cases: { name: string; sealedB64url: string; layoutHex?: string; ring: "current and previous" | "current only"; expect: string; pushAnswer: string }[];
+  cases: { name: string; sealedB64url: string; layoutHex?: string; ring: "current and previous" | "current only"; retiredKeyIds?: number[]; expect: string; pushAnswer: string }[];
 };
 
 const v = loadVector<HandleVectors>("handle.json");
@@ -59,13 +59,13 @@ test("handle.json: the previous key's handle, its layout and its seal byte for b
 });
 
 test("handle.json: every case, its refusal and its push answer", async () => {
-  assert.ok(v.cases.length >= 19);
+  assert.ok(v.cases.length >= 21);
   const fieldsBySealed = new Map([
     [v.valid.sealedB64url, v.valid.fields],
     [v.previousKey.sealedB64url, v.previousKey.fields],
   ]);
   for (const c of v.cases) {
-    const ring = c.ring === "current only" ? currentOnly : bothKeys;
+    const ring = SealRing.create(current, c.ring === "current only" ? null : previous, new Set(c.retiredKeyIds))!;
     const r = await openHandle(ring, c.sealedB64url, at);
     assert.equal(r.ok ? "opens" : r.refusal, c.expect, c.name);
     assert.equal(r.ok ? "opens" : pushAnswerFor(r.refusal), c.pushAnswer, c.name);
@@ -98,8 +98,8 @@ test("a handle opens up to its expiresAt second, and is expired the second after
   assert.equal(await resultOf(currentOnly, s, { now: v.now + 1, appIds: listed }), "expired");
 });
 
-test("HANDLE_LIFE_S is 30 days", () => {
-  assert.equal(HANDLE_LIFE_S, 30 * 86400);
+test("HANDLE_LIFE_S is 60 days", () => {
+  assert.equal(HANDLE_LIFE_S, 60 * 86400);
   assert.equal(v.valid.fields.expiresAt, v.now + HANDLE_LIFE_S);
 });
 
@@ -109,6 +109,8 @@ test("the rotation: a handle survives the middle state and a one-step rotation, 
   assert.equal(await resultOf(middle, v.valid.sealedB64url), "opens");
   assert.equal(await resultOf(next, v.valid.sealedB64url), "opens");
   assert.equal(await resultOf(next, v.previousKey.sealedB64url), "unknown_key");
+  const retired = SealRing.create({ keyId: 3, secret: new Uint8Array(32).fill(3) }, current, new Set([previous.keyId]))!;
+  assert.equal(await resultOf(retired, v.previousKey.sealedB64url), "retired_key");
   const fresh = await sealHandle(next, handleOf(v.valid.fields));
   assert.equal(await resultOf(next, fresh), "opens");
   assert.equal(await resultOf(currentOnly, fresh), "unknown_key");
@@ -184,13 +186,14 @@ test("packHandle refuses fields the layout can't carry", () => {
   }
 });
 
-test("pushAnswerFor: newer_version is `again`, every other refusal `gone`", () => {
+test("pushAnswerFor: newer_version and unknown_key are `again`, every other refusal `gone`", () => {
   const all: HandleRefusal[] = [
     "not_base64url",
     "too_short",
     "newer_version",
     "unknown_version",
     "unknown_key",
+    "retired_key",
     "does_not_open",
     "bad_layout",
     "expired",
@@ -198,6 +201,6 @@ test("pushAnswerFor: newer_version is `again`, every other refusal `gone`", () =
   ];
   assert.deepEqual(
     Object.fromEntries(all.map((r) => [r, pushAnswerFor(r)])),
-    Object.fromEntries(all.map((r) => [r, r === "newer_version" ? "again" : "gone"])),
+    Object.fromEntries(all.map((r) => [r, r === "newer_version" || r === "unknown_key" ? "again" : "gone"])),
   );
 });

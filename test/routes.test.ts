@@ -164,7 +164,7 @@ test("attest: verifies, seals the attested key, and mints 20 handles for the cli
   assert.equal(r.body!.attestEnvironment, "production");
   assert.equal(r.body!.validationCategory, 4);
   assert.equal(r.body!.attestedKeyExpiresAt, NOW + 365 * 86400);
-  assert.equal(r.body!.handleExpiresAt, NOW + 30 * 86400);
+  assert.equal(r.body!.handleExpiresAt, NOW + 60 * 86400);
 
   const k = await openAttestedKey(ring, r.body!.attestedKey as string, { now: NOW, appIds: new Set([APP_ID]), policy: DEFAULT_POLICY });
   assert.ok(k.ok);
@@ -177,7 +177,7 @@ test("attest: verifies, seals the attested key, and mints 20 handles for the cli
   for (const h of handles) {
     const opened = await openHandle(ring, h, { now: NOW, appIds: new Set([APP_ID]) });
     assert.ok(opened.ok);
-    assert.deepEqual({ ...opened.handle, token: hex(opened.handle.token) }, { expiresAt: NOW + 30 * 86400, apnsEnvironment: "production", appId: APP_ID, token: TOKEN });
+    assert.deepEqual({ ...opened.handle, token: hex(opened.handle.token) }, { expiresAt: NOW + 60 * 86400, apnsEnvironment: "production", appId: APP_ID, token: TOKEN });
   }
 });
 
@@ -339,7 +339,7 @@ test("mint: checks the assertion, mints 20 handles, and re-seals the attested ke
   assert.equal(r.status, 200, r.text);
   assert.deepEqual(Object.keys(r.body!).sort(), ["attestedKey", "attestedKeyExpiresAt", "handleExpiresAt", "handles"]);
   assert.equal(r.body!.attestedKeyExpiresAt, later + 365 * 86400);
-  assert.equal(r.body!.handleExpiresAt, later + 30 * 86400);
+  assert.equal(r.body!.handleExpiresAt, later + 60 * 86400);
   assert.notEqual(r.body!.attestedKey, sealedKey);
   const k = await openAttestedKey(ring, r.body!.attestedKey as string, { now: later, appIds: new Set([APP_ID]), policy: DEFAULT_POLICY });
   assert.ok(k.ok);
@@ -348,7 +348,7 @@ test("mint: checks the assertion, mints 20 handles, and re-seals the attested ke
   assert.equal(handles.length, 20);
   for (const h of handles) {
     const opened = await openHandle(ring, h, { now: later, appIds: new Set([APP_ID]) });
-    assert.ok(opened.ok && hex(opened.handle.token) === TOKEN && opened.handle.expiresAt === later + 30 * 86400);
+    assert.ok(opened.ok && hex(opened.handle.token) === TOKEN && opened.handle.expiresAt === later + 60 * 86400);
   }
 });
 
@@ -429,6 +429,31 @@ test("mint: an attested key under the previous secret is re-sealed under the cur
   assert.equal((await mint({ sealedKey: r.body!.attestedKey as string }, after)).status, 200);
 });
 
+test("mint: a minted handle is pushed on day 59 and on day 60's last second, and is gone after it", async () => {
+  const r = await mint();
+  assert.equal(r.status, 200, r.text);
+  const body = JSON.stringify({ pairs: [{ handle: (r.body!.handles as string[])[0], blob: toB64url(utf8("a blob")) }] });
+  const at = async (now: number) => (await relay(authority.anchor, now, { fetch: () => Promise.resolve(new Response(null, { status: 200 })) })("/v1/push", { body })).body;
+  assert.deepEqual(await at(NOW + 59 * 86400), { answers: ["accepted"], retryAfter: 0 });
+  assert.deepEqual(await at(NOW + 60 * 86400), { answers: ["accepted"], retryAfter: 0 });
+  assert.deepEqual(await at(NOW + 60 * 86400 + 1), { answers: ["gone"], retryAfter: 0 });
+});
+
+test("a challenge and an attested key under a retired key are refused as under an unknown one", async () => {
+  // A relay with another seal key makes both. ENV's relay holds that key in neither setting.
+  const other = { ...ENV, SEAL_KEY_CURRENT: `9:${Buffer.alloc(32, 9).toString("base64")}`, SEAL_KEY_PREVIOUS: undefined };
+  const c = (await post("/v1/challenge", { env: other })).body!.challenge as string;
+  const made = await attest({ clientData: clientDataOf(c) }, other);
+  assert.equal(made.status, 200, made.text);
+  const sealedKey = made.body!.attestedKey as string;
+  const own = await attestedKey();
+  for (const [label, env] of [["unknown", ENV], ["retired", { ...ENV, SEAL_KEYS_RETIRED: "9" }]] as [string, Env][]) {
+    assert.deepEqual(refusal(await attest({ clientData: clientDataOf(c) }, env)), { status: 401, error: "challenge_invalid" }, `attest: ${label}`);
+    assert.deepEqual(refusal(await mint({ sealedKey: own, clientData: clientDataOf(c) }, env)), { status: 401, error: "challenge_invalid" }, `mint: ${label}`);
+    assert.deepEqual(refusal(await mint({ sealedKey }, env)), { status: 401, error: "attested_key_invalid" }, label);
+  }
+});
+
 // ---------- configuration (§ 13) ----------
 
 test("configuration: any bad setting answers 503 unavailable on every route, and nothing is sealed", async () => {
@@ -461,6 +486,17 @@ test("configuration: any bad setting answers 503 unavailable on every route, and
     ["ALLOWED_CATEGORIES 256", { ...ENV, ALLOWED_CATEGORIES: "256" }],
     ["ALLOWED_CATEGORIES empty", { ...ENV, ALLOWED_CATEGORIES: "" }],
     ["ALLOWED_CATEGORIES words", { ...ENV, ALLOWED_CATEGORIES: "TestFlight" }],
+    ["SEAL_KEYS_RETIRED with the current key's ID", { ...ENV, SEAL_KEYS_RETIRED: "2" }],
+    ["SEAL_KEYS_RETIRED with the previous key's ID", { ...ENV, SEAL_KEYS_RETIRED: "1" }],
+    ["SEAL_KEYS_RETIRED with a held key's ID among others", { ...ENV, SEAL_KEYS_RETIRED: "7,1,9" }],
+    ["SEAL_KEYS_RETIRED with 0", { ...ENV, SEAL_KEYS_RETIRED: "0" }],
+    ["SEAL_KEYS_RETIRED 256", { ...ENV, SEAL_KEYS_RETIRED: "256" }],
+    ["SEAL_KEYS_RETIRED with a gap", { ...ENV, SEAL_KEYS_RETIRED: "7,,9" }],
+    ["SEAL_KEYS_RETIRED with a trailing comma", { ...ENV, SEAL_KEYS_RETIRED: "7," }],
+    ["SEAL_KEYS_RETIRED empty", { ...ENV, SEAL_KEYS_RETIRED: "" }],
+    ["SEAL_KEYS_RETIRED a letter", { ...ENV, SEAL_KEYS_RETIRED: "a" }],
+    ["SEAL_KEYS_RETIRED with a leading zero", { ...ENV, SEAL_KEYS_RETIRED: "07" }],
+    ["SEAL_KEYS_RETIRED -1", { ...ENV, SEAL_KEYS_RETIRED: -1 }],
     ["SEND_BUDGET 0", { ...ENV, SEND_BUDGET: "0" }],
     ["SEND_BUDGET -1", { ...ENV, SEND_BUDGET: -1 }],
     ["MAX_OPEN 1.5", { ...ENV, MAX_OPEN: "1.5" }],
@@ -480,6 +516,12 @@ test("configuration: settings given as JSON values in vars, and the defaults", a
   assert.equal((await post("/v1/challenge", { env })).status, 200);
   // A two-step rotation's middle state: the same key ID and the same secret in both settings.
   assert.equal((await post("/v1/challenge", { env: { ...ENV, SEAL_KEY_PREVIOUS: SEAL_KEY_CURRENT } })).status, 200);
+  // Retired seal keys: a list, a list with spaces and repeats, and one JSON number. ENV has none: absent is fine.
+  for (const retired of ["7", " 7 , 9 , 7 ", "3,255", 9]) {
+    assert.equal((await post("/v1/challenge", { env: { ...ENV, SEAL_KEYS_RETIRED: retired } })).status, 200, String(retired));
+  }
+  // With no previous secret, that key's ID can be listed: the last step of a rotation.
+  assert.equal((await post("/v1/challenge", { env: { ...ENV, SEAL_KEY_PREVIOUS: undefined, SEAL_KEYS_RETIRED: "1" } })).status, 200);
   // The APNs key may keep its line breaks.
   const wrapped = (ENV.APNS_KEY as string).replace(/(.{64})/g, "$1\n");
   assert.equal((await post("/v1/challenge", { env: { ...ENV, APNS_KEY: wrapped } })).status, 200);

@@ -37,11 +37,12 @@ const OTHER_APP_ID = "ZYXWV98765.com.example.other";
 const PREVIOUS = { id: 1, secret: testBytes("blind-relay test vectors: seal secret, key ID 1") };
 const CURRENT = { id: 2, secret: testBytes("blind-relay test vectors: seal secret, key ID 2") };
 const STRANGER = { id: 3, secret: testBytes("blind-relay test vectors: seal secret, key ID 3, not in the ring") };
+const RETIRED = { id: 4, secret: testBytes("blind-relay test vectors: seal secret, key ID 4, retired") };
 const ring: L.Keyring = new Map([[PREVIOUS.id, PREVIOUS.secret], [CURRENT.id, CURRENT.secret]]);
 const ringAfterRotation: L.Keyring = new Map([[CURRENT.id, CURRENT.secret]]);
 const iv = (label: string) => testBytes(`blind-relay test vectors: IV, ${label}`, 12);
 const token = (label: string) => testBytes(`blind-relay test vectors: APNs token, ${label}`, 32);
-const HANDLE_LIFE = 30 * 86400, CHALLENGE_LIFE = 120, ATTESTED_KEY_LIFE = 365 * 86400;
+const HANDLE_LIFE = 60 * 86400, CHALLENGE_LIFE = 120, ATTESTED_KEY_LIFE = 365 * 86400;
 
 const vectors: Record<string, unknown> = {};
 
@@ -117,9 +118,10 @@ async function makeHandle(fields: L.Handle, keyId: number, secret: Uint8Array, i
 }
 /**
  * What the relay's push route makes of a handle: the handle, or why it is refused.
- * `newer_version` (a seal or layout version byte higher than the relay knows) answers `again`; every other refusal `gone`.
+ * `newer_version` (a seal or layout version byte higher than the relay knows) and `unknown_key` (a key ID it neither
+ * holds nor lists as retired) answer `again`; every other refusal `gone`.
  */
-async function openHandle(r: L.Keyring, s: string, now: number, listed: string[]): Promise<{ handle?: L.Handle; refused?: string }> {
+async function openHandle(r: L.Keyring, s: string, now: number, listed: string[], retired: readonly number[] = []): Promise<{ handle?: L.Handle; refused?: string }> {
   let sealed: Uint8Array;
   try {
     sealed = L.unb64url(s);
@@ -127,7 +129,7 @@ async function openHandle(r: L.Keyring, s: string, now: number, listed: string[]
     return { refused: "not_base64url" };
   }
   try {
-    const h = L.unpackHandle((await L.open(r, "handle", sealed)).plaintext);
+    const h = L.unpackHandle((await L.open(r, "handle", sealed, retired)).plaintext);
     if (now > h.expiresAt) return { refused: "expired" };
     if (!listed.includes(h.appId)) return { refused: "app_not_listed" };
     return { handle: h };
@@ -135,7 +137,8 @@ async function openHandle(r: L.Keyring, s: string, now: number, listed: string[]
     return { refused: e instanceof L.SealError ? e.code : e instanceof L.LayoutError && e.newer ? "newer_version" : "bad_layout" };
   }
 }
-const pushAnswerFor = (refused: string | undefined) => (refused === undefined ? "opens" : refused === "newer_version" ? "again" : "gone");
+const answersAgain = (refused: string | undefined) => refused === "newer_version" || refused === "unknown_key";
+const pushAnswerFor = (refused: string | undefined) => (refused === undefined ? "opens" : answersAgain(refused) ? "again" : "gone");
 
 {
   const fields: L.Handle = { expiresAt: NOW + HANDLE_LIFE, apnsEnv: "production", appId: APP_ID, token: token("phone A") };
@@ -143,6 +146,7 @@ const pushAnswerFor = (refused: string | undefined) => (refused === undefined ? 
   const previous = await makeHandle({ ...fields, token: token("phone B"), apnsEnv: "development" }, PREVIOUS.id, PREVIOUS.secret, "handle previous key");
   const expired = await makeHandle({ ...fields, expiresAt: NOW - 1 }, CURRENT.id, CURRENT.secret, "handle expired");
   const stranger = await makeHandle(fields, STRANGER.id, STRANGER.secret, "handle unknown key ID");
+  const retiredKey = await makeHandle(fields, RETIRED.id, RETIRED.secret, "handle retired key ID");
   const wrongSecret = await makeHandle(fields, CURRENT.id, STRANGER.secret, "handle wrong secret");
   const unlisted = await makeHandle({ ...fields, appId: OTHER_APP_ID }, CURRENT.id, CURRENT.secret, "handle unlisted app");
   const flipped = valid.sealed.slice(); flipped[40] ^= 0x01;
@@ -162,18 +166,20 @@ const pushAnswerFor = (refused: string | undefined) => (refused === undefined ? 
   const listed = [APP_ID];
 
   const cases: Record<string, unknown>[] = [];
-  async function add(name: string, sealed: Uint8Array | string, expect: string, note: string, r = ring, layout?: Uint8Array) {
+  async function add(name: string, sealed: Uint8Array | string, expect: string, note: string, r = ring, layout?: Uint8Array, retired: number[] = []) {
     const s = typeof sealed === "string" ? sealed : b64url(sealed);
-    const got = await openHandle(r, s, NOW, listed);
+    const got = await openHandle(r, s, NOW, listed, retired);
     const result = got.refused ?? "opens";
     must(result === expect, `handle case ${name}: want ${expect}, got ${result}`);
-    cases.push({ name, sealedB64url: s, ...(layout ? { layoutHex: hex(layout) } : {}), ring: r === ring ? "current and previous" : "current only", expect, pushAnswer: pushAnswerFor(got.refused), note });
+    cases.push({ name, sealedB64url: s, ...(layout ? { layoutHex: hex(layout) } : {}), ring: r === ring ? "current and previous" : "current only", ...(retired.length ? { retiredKeyIds: retired } : {}), expect, pushAnswer: pushAnswerFor(got.refused), note });
   }
   await add("valid, current key", valid.sealed, "opens", "Answers by its fields below.");
   await add("valid, previous key", previous.sealed, "opens", "A handle sealed before the rotation opens while the previous secret is held.");
-  await add("previous key after it is dropped", previous.sealed, "unknown_key", "The same handle once the ring holds only key ID 2.", ringAfterRotation);
+  await add("previous key after it is dropped", previous.sealed, "unknown_key", "The same handle once the ring holds only key ID 2, and before key ID 1 is listed as retired. Answers `again`.", ringAfterRotation);
+  await add("previous key after it is dropped and retired", previous.sealed, "retired_key", "The same handle once `SEAL_KEYS_RETIRED` lists key ID 1: the rotation's last step.", ringAfterRotation, undefined, [PREVIOUS.id]);
   await add("expired", expired.sealed, "expired", "expiresAt is one second before the relay's clock.");
-  await add("key ID the relay doesn't hold", stranger.sealed, "unknown_key", "Sealed under key ID 3.");
+  await add("key ID the relay doesn't hold", stranger.sealed, "unknown_key", "Sealed under key ID 3. Answers `again`: the relay can't tell why it doesn't hold that key.");
+  await add("a retired key ID", retiredKey.sealed, "retired_key", "Sealed under key ID 4, which `SEAL_KEYS_RETIRED` lists.", ring, undefined, [RETIRED.id]);
   await add("wrong secret under a known key ID", wrongSecret.sealed, "does_not_open", "Claims key ID 2, sealed under another secret.");
   await add("one ciphertext bit changed", flipped, "does_not_open", "Byte 40, bit 0.");
   await add("key ID byte changed", flippedHeader, "does_not_open", "Byte 1 changed from 2 to 1: the header is in the AAD and selects the other key.");
@@ -191,7 +197,7 @@ const pushAnswerFor = (refused: string | undefined) => (refused === undefined ? 
 
   must(hex(await L.openWithNode(CURRENT.secret, "handle", valid.sealed)) === hex(valid.layout), "handle opens with node:crypto");
   vectors["handle.json"] = {
-    about: "The handle (PROTOCOL.md § 5). The relay's clock is `now`. In the push route, `newer_version` answers `again` and every other refusal answers `gone` (each case's `pushAnswer`).",
+    about: "The handle (PROTOCOL.md § 5). The relay's clock is `now`. In the push route, `newer_version` and `unknown_key` answer `again` and every other refusal answers `gone` (each case's `pushAnswer`). `retiredKeyIds` is the case's `SEAL_KEYS_RETIRED`; without it, the relay lists none.",
     now: NOW,
     listedAppIds: listed,
     ring: { current: { keyId: CURRENT.id, secretHex: hex(CURRENT.secret) }, previous: { keyId: PREVIOUS.id, secretHex: hex(PREVIOUS.secret) } },
@@ -524,8 +530,8 @@ function checkPushRequest(body: string): { status: number; error: string } | nul
     const passed: { i: number; handle: L.Handle; blob: Uint8Array }[] = [];
     for (let i = 0; i < pairs.length; i++) {
       if (i >= cfg.maxOpen) { again(i, 0); continue; }
-      const o = await openHandle(ring, pairs[i].handle, NOW, [APP_ID]);
-      if (!o.handle) { if (o.refused === "newer_version") again(i, 60); else answers[i] = "gone"; continue; }
+      const o = await openHandle(ring, pairs[i].handle, NOW, [APP_ID], [RETIRED.id]);
+      if (!o.handle) { if (answersAgain(o.refused)) again(i, 60); else answers[i] = "gone"; continue; }
       let b: Uint8Array;
       try { b = L.unb64url(pairs[i].blob); } catch { answers[i] = "refused"; continue; }
       if (b.length < 1 || b.length > L.MAX_BLOB_BYTES) { answers[i] = "refused"; continue; }
@@ -600,7 +606,8 @@ function checkPushRequest(body: string): { status: number; error: string } | nul
       { note: "phone F: past the window", handle: await h("F", phone("F")), blob, expect: "again" },
       { note: "not base64url: still opened past the window, so still gone", handle: "%%%", blob, expect: "gone" },
       { note: "a handle with a changed byte", handle: b64url(tampered), blob, expect: "gone" },
-      { note: "a handle under a key ID the relay doesn't hold", handle: await h("H", phone("H"), STRANGER), blob, expect: "gone" },
+      { note: "a handle under a key ID the relay doesn't hold: again, never gone", handle: await h("H", phone("H"), STRANGER), blob, expect: "again" },
+      { note: "a handle under a retired key ID", handle: await h("Y", phone("Y"), RETIRED), blob, expect: "gone" },
       { note: "a handle for an app that is no longer listed", handle: await h("J", { ...phone("J"), appId: OTHER_APP_ID }), blob, expect: "gone" },
       { note: "phone A a third time, past the window: again, though phone A was sent. Its answer depends on its position only", handle: await h("A3", {}), blob, expect: "again" },
       { note: "phone K: past the window", handle: await h("K1", phone("K")), blob, expect: "again" },
@@ -676,6 +683,7 @@ function checkPushRequest(body: string): { status: number; error: string } | nul
     now: NOW,
     listedAppIds: [APP_ID],
     ring: { current: { keyId: CURRENT.id, secretHex: hex(CURRENT.secret) }, previous: { keyId: PREVIOUS.id, secretHex: hex(PREVIOUS.secret) } },
+    retiredKeyIds: [RETIRED.id],
     apnsKey: "jwt.json's key; the token is jwt.json's `token`",
     cases,
     requestRefusals: { about: "Requests refused whole, before any pair is opened.", pair: one, cases: requestRefusals },

@@ -7,8 +7,8 @@
 import { decodeBase64url, encodeBase64url } from "./base64.ts";
 import { openSeal, seal, type SealRefusal, type SealRing } from "./seal.ts";
 
-/** A handle's life: 30 days from the relay's clock at the mint. The app renews at 20. */
-export const HANDLE_LIFE_S = 30 * 86400;
+/** A handle's life: 60 days from the relay's clock at the mint. The app renews at 20. */
+export const HANDLE_LIFE_S = 60 * 86400;
 
 /** The one handle layout version this relay writes and reads. A higher byte is `newer_version`. */
 export const HANDLE_LAYOUT_VERSION = 1;
@@ -102,8 +102,9 @@ export async function openHandle(ring: SealRing, handle: string, at: { now: numb
 
 /**
  * The push route's answer for a refused handle (§ 8.3): `again` for `newer_version`, which is a newer relay's
- * handle and not the holder's fault; `gone` for every other refusal. Nothing is sent either way.
+ * handle, and for `unknown_key`, a seal key this relay doesn't hold and hasn't retired. Neither is the
+ * holder's fault. `gone` for every other refusal, `retired_key` included. Nothing is sent either way.
  */
 export function pushAnswerFor(refusal: HandleRefusal): PushAnswer {
-  return refusal === "newer_version" ? "again" : "gone";
+  return refusal === "newer_version" || refusal === "unknown_key" ? "again" : "gone";
 }

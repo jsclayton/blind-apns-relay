@@ -121,6 +121,10 @@ test("SealRing.create applies the same check", () => {
   assert.equal(SealRing.create({ keyId: 2, secret: secret2.subarray(0, 31) }), null);
   assert.equal(SealRing.create({ keyId: 2, secret: secret2 }, { keyId: 2, secret: secret1 }), null);
   assert.equal(SealRing.create({ keyId: 2.5, secret: secret2 }), null);
+  for (const retired of [[2], [1], [7, 2], [0], [256], [1.5]]) {
+    assert.equal(SealRing.create({ keyId: 2, secret: secret2 }, { keyId: 1, secret: secret1 }, new Set(retired)), null, `retired ${retired}`);
+  }
+  assert.ok(SealRing.create({ keyId: 2, secret: secret2 }, { keyId: 1, secret: secret1 }, new Set([3, 255])));
   assert.ok(SealRing.create({ keyId: 2, secret: secret2 }, { keyId: 2, secret: secret2.slice() }));
 });
 
@@ -184,6 +188,18 @@ test("opening checks in § 2's order", async () => {
     assert.equal(opened.ok ? "opens" : opened.refusal, want, name);
   }
   assert.equal(emptyPlaintext.length, 30);
+  // With key ID 9 retired, only the refusal of a value that names it changes, and only once the version is known.
+  const retired = SealRing.create({ keyId: 2, secret: secret2 }, { keyId: 1, secret: secret1 }, new Set([9]))!;
+  for (const [name, sealed, want] of [
+    ["retired: key ID 9", withBytes(1, 9), "retired_key"],
+    ["retired: key ID 8 is still unknown", withBytes(1, 8), "unknown_key"],
+    ["retired: the version is checked first", withBytes(2, 9), "newer_version"],
+    ["retired: the length is checked first", withBytes(1, 9).subarray(0, 29), "too_short"],
+    ["retired: the current key opens", example, "opens"],
+  ] as [string, Uint8Array, string][]) {
+    const opened = await openSeal(retired, "handle", sealed);
+    assert.equal(opened.ok ? "opens" : opened.refusal, want, name);
+  }
 });
 
 test("sealWithIv takes only a 12-byte IV", async () => {

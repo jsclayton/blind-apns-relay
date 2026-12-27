@@ -162,7 +162,7 @@ function dump(v: unknown, seen = new Set<object>()): string {
 type Event = { kind: string; text: string };
 
 /** The § 13 settings: the only things in `env` the relay may read. */
-const SETTINGS = new Set(["APP_IDS", "SEAL_KEY_CURRENT", "SEAL_KEY_PREVIOUS", "APNS_KEY", "APNS_KEY_ID", "APNS_TEAM_ID", "ALLOW_DEVELOPMENT", "ALLOWED_CATEGORIES", "ALLOW_NO_CATEGORY", "SEND_BUDGET", "MAX_OPEN", "BASE_PATH"]);
+const SETTINGS = new Set(["APP_IDS", "SEAL_KEY_CURRENT", "SEAL_KEY_PREVIOUS", "SEAL_KEYS_RETIRED", "APNS_KEY", "APNS_KEY_ID", "APNS_TEAM_ID", "ALLOW_DEVELOPMENT", "ALLOWED_CATEGORIES", "ALLOW_NO_CATEGORY", "SEND_BUDGET", "MAX_OPEN", "BASE_PATH"]);
 
 /** A binding, or a cache, that records every use: each property read, call and construction, at any depth. */
 function recorder(record: (e: Event) => void, kind: string, path: string): unknown {

@@ -1,6 +1,6 @@
 # blind-apns-relay
 
-A small push relay for iOS apps, built for a Cloudflare Worker. A device proves with App Attest that it runs a real copy of a listed app, and the relay hands back its APNs token sealed under the relay's own key. Anyone who holds that sealed handle can then post it with a blob, and the relay opens the handle and forwards the blob to Apple's push service as a background push. The blob is opaque to the relay: a sender can encrypt it to a key only the app holds, so the relay can't read what it carries.
+A small push relay for iOS apps, built for a Cloudflare Worker. A device proves with App Attest that it runs a real copy of a listed app, and the relay hands back its APNs token sealed under the relay's own key. Anyone who holds that sealed handle can then post it with a blob, and the relay opens the handle and forwards the blob to Apple's push service as a background push. The blob is opaque to the relay: it can be encrypted to a key only the app holds, so the relay can't read what it carries.
 
 The relay is generic and stateless. Its configuration is the app IDs it may push to and the APNs key. It keeps nothing: no database, no stored registrations, and no log of tokens, handles or sender addresses. The source is open so that anyone can check what it does. The protocol it speaks is in [`docs/protocol/PROTOCOL.md`](docs/protocol/PROTOCOL.md).
 
@@ -136,6 +136,7 @@ The library ships TypeScript source, and Wrangler bundles it. For `tsc` to check
 | `ALLOW_NO_CATEGORY` | `true` accepts an attestation with no category (older iOS versions). Default `true` |
 | `SEND_BUDGET` | Pushes sent per request. Default 48, for Workers Free; raise it on Workers Paid |
 | `MAX_OPEN` | Handles opened per request. Default 100 |
+| `SEAL_KEYS_RETIRED` | The key IDs of seal keys you have retired, comma-separated, such as `1` or `1,2`. Leave it out until your first rotation ends (below) |
 
 The relay checks every setting before it serves anything. If one is missing or malformed, every route answers `503 unavailable`, and nothing is sealed, opened or sent. § 13 of the protocol has the exact rules.
 
@@ -154,9 +155,21 @@ grep -v -- '-----' AuthKey_KEYID12345.p8 | tr -d '\n' | npx wrangler secret put 
 printf 'KEYID12345' | npx wrangler secret put APNS_KEY_ID
 ```
 
-Keep a copy of the seal key somewhere safe, such as a password manager. A lost seal key can't be recovered: every handle and attested key sealed under it stops opening, and every app must attest and mint again.
+Keep a copy of the seal key somewhere safe, such as a password manager. A lost seal key can't be recovered: every handle and attested key sealed under it stops opening, and every app must attest and mint again. If that happens, set a new key under a new key ID, then list the lost key's ID in `SEAL_KEYS_RETIRED` and deploy: until it is listed, handles under the lost key answer `again` for ever, and no sender drops them.
 
-To rotate the seal key, follow § 2.1 of the protocol exactly: the order of the two settings matters, and the previous key stays for 35 days.
+To rotate the seal key, follow these steps in order. They are the two-step way of § 2.1 of the protocol, which says why each one matters. Use it rather than the one-step way: only here can the relay check your copy of the old key.
+
+**Compare before you set.** Wrangler never shows a secret again, so compare each value with your saved copy, the key ID and the secret both. A wrong secret under a key ID in use makes every handle under it answer `gone`, and senders drop those handles for good (§ 2.2).
+
+1. Set `SEAL_KEY_PREVIOUS` to the value `SEAL_KEY_CURRENT` has now: the same key ID and the same secret. Compare the key ID with special care. When that deployment is live, check that the relay still answers a challenge (the `curl` under "Deploy by hand" below). A `503` means the secrets differ: set `SEAL_KEY_PREVIOUS` again. The relay compares the secrets only when the two key IDs are the same.
+2. Set `SEAL_KEY_CURRENT` to a new secret under a new key ID, one you have never used. Save a copy first, and leave `SEAL_KEY_PREVIOUS` as it is.
+3. Wait 65 days: a handle's 60-day life, and 5 days to spare.
+4. Take the previous secret away: `npx wrangler secret delete SEAL_KEY_PREVIOUS`.
+5. Add the old key's ID to `SEAL_KEYS_RETIRED` under `vars` in `wrangler.jsonc`, such as `"SEAL_KEYS_RETIRED": "1"`, and deploy.
+
+Don't leave out step 5: until the old ID is listed, a handle left behind under the old key answers `again` for ever, and its sender never drops it. The ID stays in the list for good.
+
+If a seal key leaks, don't wait. If it is the current key, set `SEAL_KEY_CURRENT` to a new secret under a new key ID, and don't keep the leaked one as the previous key. If `SEAL_KEY_PREVIOUS` holds it, delete that. Then list the leaked key's ID in `SEAL_KEYS_RETIRED` and deploy. Senders then drop every handle under it, and each app makes new ones.
 
 ### 4. Deploy by hand
 
@@ -166,14 +179,14 @@ npm run lint
 npx wrangler deploy
 ```
 
-Deploy from your instance, by hand, when you choose to. Before a deployment that changes the seal keys or `APP_IDS`, read § 2.2 of the protocol: such a change goes to every request at once, never as a gradual deployment, and is never rolled back.
+Deploy from your instance, by hand, when you choose to. Before a deployment that changes the seal keys, `SEAL_KEYS_RETIRED` or `APP_IDS`, read § 2.2 of the protocol: such a change goes to every request at once, never as a gradual deployment, and is never rolled back.
 
 Two more settings live in Cloudflare's dashboard, not in the Worker:
 
 - **A rate limiting rule** on the relay's path, such as 20 requests per 10 seconds per address (§ 9.1). Cloudflare applies it before the Worker runs.
 - **The route fails closed.** On Workers Free, once the daily request quota is spent, the route answers an error and never falls through to another Worker on the same hostname.
 
-Check the relay is up: `curl -X POST -H 'content-type: application/json' https://push.example.com/apns/v1/challenge` answers a challenge. A `503` means a setting or a secret is missing or malformed.
+Check the relay is up: `curl -X POST -H 'content-type: application/json' https://push.example.com/apns/v1/challenge` answers a challenge. A `503` means a setting or a secret is missing or malformed, or two of them disagree.
 
 ## Work on the library
 
