@@ -22,7 +22,7 @@ const TAG_BYTES = 16;
 const MIN_SECRET_BYTES = 32;
 
 /** Why a sealed value doesn't open, in § 2's order. */
-export type SealRefusal = "too_short" | "newer_version" | "unknown_version" | "unknown_key" | "does_not_open";
+export type SealRefusal = "too_short" | "newer_version" | "unknown_version" | "unknown_key" | "retired_key" | "does_not_open";
 
 export type Opened = { ok: true; keyId: number; plaintext: Uint8Array } | { ok: false; refusal: SealRefusal };
 
@@ -75,23 +75,29 @@ function sameBytes(a: Uint8Array, b: Uint8Array): boolean {
  * one, which only opens. It never holds more than two. In the middle step of a two-step rotation both
  * settings carry the same key ID and the same secret, and the ring holds that one key.
  *
+ * It also knows the IDs of the keys the operator has retired. It holds no secret for them: they only tell a
+ * value whose key is gone for good (`retired_key`) from one whose key this relay doesn't know (`unknown_key`).
+ *
  * Each purpose's AES key is derived once per ring, when it is first used.
  */
 export class SealRing {
   readonly #current: SealSecret;
   readonly #secrets: ReadonlyMap<number, Uint8Array>;
+  readonly #retired: ReadonlySet<number>;
   readonly #keys = new Map<string, Promise<CryptoKey>>();
 
-  private constructor(current: SealSecret, secrets: ReadonlyMap<number, Uint8Array>) {
+  private constructor(current: SealSecret, secrets: ReadonlyMap<number, Uint8Array>, retired: ReadonlySet<number>) {
     this.#current = current;
     this.#secrets = secrets;
+    this.#retired = retired;
   }
 
   /**
-   * A ring from the two settings, or null when § 13's check fails: a key ID outside 1 to 255, a secret under
-   * 32 bytes, or a previous secret under the current key ID that isn't the same secret.
+   * A ring from the two settings and the retired key IDs, or null when § 13's check fails: a key ID outside 1
+   * to 255, a secret under 32 bytes, a previous secret under the current key ID that isn't the same secret, or
+   * a retired key ID that one of the two secrets carries.
    */
-  static create(current: SealSecret, previous?: SealSecret | null): SealRing | null {
+  static create(current: SealSecret, previous?: SealSecret | null, retired: ReadonlySet<number> = new Set()): SealRing | null {
     if (!validSecret(current)) return null;
     const secrets = new Map([[current.keyId, current.secret.slice()]]);
     if (previous) {
@@ -102,7 +108,8 @@ export class SealRing {
         secrets.set(previous.keyId, previous.secret.slice());
       }
     }
-    return new SealRing({ keyId: current.keyId, secret: secrets.get(current.keyId)! }, secrets);
+    for (const id of retired) if (!validKeyId(id) || secrets.has(id)) return null;
+    return new SealRing({ keyId: current.keyId, secret: secrets.get(current.keyId)! }, secrets, new Set(retired));
   }
 
   /** The key ID new seals carry. */
@@ -113,6 +120,11 @@ export class SealRing {
   /** The key IDs the ring opens, in order. */
   get keyIds(): number[] {
     return [...this.#secrets.keys()].sort((a, b) => a - b);
+  }
+
+  /** Whether the operator has retired this key ID (`SEAL_KEYS_RETIRED`). The ring never holds its secret. */
+  isRetired(keyId: number): boolean {
+    return this.#retired.has(keyId);
   }
 
   /**
@@ -151,11 +163,12 @@ function parseSetting(setting: string): SealSecret | null {
 export type SealSettings = { SEAL_KEY_CURRENT?: string; SEAL_KEY_PREVIOUS?: string };
 
 /**
- * The ring from the Worker's settings, or null when § 13's check fails: then every route answers
+ * The ring from the Worker's settings and the key IDs in `SEAL_KEYS_RETIRED`, which the configuration's check
+ * (src/config.ts) has parsed, or null when § 13's check fails: then every route answers
  * `503 unavailable`, and nothing is sealed or opened. A previous setting that is present but empty or
  * malformed fails the check too, rather than being ignored.
  */
-export function readSealConfig(env: SealSettings): SealRing | null {
+export function readSealConfig(env: SealSettings, retired: ReadonlySet<number> = new Set()): SealRing | null {
   if (env.SEAL_KEY_CURRENT === undefined) return null;
   const current = parseSetting(env.SEAL_KEY_CURRENT);
   if (!current) return null;
@@ -164,7 +177,7 @@ export function readSealConfig(env: SealSettings): SealRing | null {
     previous = parseSetting(env.SEAL_KEY_PREVIOUS);
     if (!previous) return null;
   }
-  return SealRing.create(current, previous);
+  return SealRing.create(current, previous, retired);
 }
 
 /** Seals `plaintext` for `purpose` under the ring's current key, with a fresh random IV. */
@@ -198,7 +211,7 @@ export async function openSeal(ring: SealRing, purpose: Purpose, sealed: Uint8Ar
   if (sealed[0] !== SEAL_VERSION) return { ok: false, refusal: "unknown_version" };
   const keyId = sealed[1];
   const pending = ring.key(keyId, purpose);
-  if (!pending) return { ok: false, refusal: "unknown_key" };
+  if (!pending) return { ok: false, refusal: ring.isRetired(keyId) ? "retired_key" : "unknown_key" };
   // The key is awaited before the try: a key that fails to derive is the relay's fault (SealKeyUnavailable,
   // `503` or `again`), never a value that doesn't open, which the push route would answer `gone`.
   const key = await pending;

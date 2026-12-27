@@ -57,7 +57,7 @@ export const SEAL_VERSION = 1;
 const SEAL_LABEL = "blind-relay/seal/v1";
 
 export class SealError extends Error {
-  code: "too_short" | "unknown_version" | "newer_version" | "unknown_key" | "does_not_open";
+  code: "too_short" | "unknown_version" | "newer_version" | "unknown_key" | "retired_key" | "does_not_open";
   constructor(code: SealError["code"]) {
     super(code);
     this.code = code;
@@ -86,7 +86,8 @@ export async function seal(secret: Uint8Array, keyId: number, purpose: Purpose, 
 /** The relay's secrets by key ID: the current one and, during a rotation, the previous one. */
 export type Keyring = Map<number, Uint8Array>;
 
-export async function open(ring: Keyring, purpose: Purpose, sealed: Uint8Array): Promise<{ keyId: number; plaintext: Uint8Array }> {
+/** `retired`: the key IDs in `SEAL_KEYS_RETIRED`, whose secrets are gone for good. */
+export async function open(ring: Keyring, purpose: Purpose, sealed: Uint8Array, retired: readonly number[] = []): Promise<{ keyId: number; plaintext: Uint8Array }> {
   if (sealed.length < 2 + 12 + 16) throw new SealError("too_short");
   // A version byte higher than any this relay knows is `newer_version` (a rollback, or a newer deployment
   // beside this one): the push route answers `again`, not `gone`. Any other unknown byte is `unknown_version`.
@@ -94,7 +95,8 @@ export async function open(ring: Keyring, purpose: Purpose, sealed: Uint8Array):
   if (sealed[0] !== SEAL_VERSION) throw new SealError("unknown_version");
   const keyId = sealed[1];
   const secret = ring.get(keyId);
-  if (!secret) throw new SealError("unknown_key");
+  // Without the secret, only the list of retired IDs tells a key that is gone for good from one this relay doesn't know.
+  if (!secret) throw new SealError(retired.includes(keyId) ? "retired_key" : "unknown_key");
   const key = await subtle.importKey("raw", await sealKeyBytes(secret, purpose), "AES-GCM", false, ["decrypt"]);
   try {
     const pt = await subtle.decrypt(

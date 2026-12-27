@@ -18,6 +18,7 @@ export type Env = {
   APP_IDS?: Setting;
   SEAL_KEY_CURRENT?: Setting;
   SEAL_KEY_PREVIOUS?: Setting;
+  SEAL_KEYS_RETIRED?: Setting;
   APNS_KEY?: Setting;
   APNS_KEY_ID?: Setting;
   APNS_TEAM_ID?: Setting;
@@ -57,6 +58,7 @@ const KEYS = [
   "APP_IDS",
   "SEAL_KEY_CURRENT",
   "SEAL_KEY_PREVIOUS",
+  "SEAL_KEYS_RETIRED",
   "APNS_KEY",
   "APNS_KEY_ID",
   "APNS_TEAM_ID",
@@ -87,17 +89,28 @@ function positiveInteger(v: Setting, fallback: string): number | null {
   return Number(s);
 }
 
-/** `ALLOWED_CATEGORIES`: integers from 1 to 255, none of them one of Apple's invalid values, comma-separated. */
-function categories(v: Setting): Set<number> | null {
-  const parts = (text(v) ?? DEFAULTS.ALLOWED_CATEGORIES).split(",").map((p) => p.trim());
+/** Integers from 1 to 255, comma-separated: the form of `ALLOWED_CATEGORIES` and `SEAL_KEYS_RETIRED`. */
+function byteList(s: string): Set<number> | null {
   const out = new Set<number>();
-  for (const p of parts) {
+  for (const p of s.split(",").map((p) => p.trim())) {
     if (!/^[1-9][0-9]{0,2}$/.test(p)) return null;
     const n = Number(p);
-    if (n > 255 || INVALID_CATEGORIES.has(n)) return null;
+    if (n > 255) return null;
     out.add(n);
   }
   return out;
+}
+
+/** `ALLOWED_CATEGORIES`: a list with none of Apple's invalid values in it. */
+function categories(v: Setting): Set<number> | null {
+  const out = byteList(text(v) ?? DEFAULTS.ALLOWED_CATEGORIES);
+  return out && [...out].some((n) => INVALID_CATEGORIES.has(n)) ? null : out;
+}
+
+/** `SEAL_KEYS_RETIRED`: the IDs of the seal keys retired for good (§ 2.1). Absent, there are none. */
+function retiredKeys(v: Setting): Set<number> | null {
+  const s = text(v);
+  return s === undefined ? new Set() : byteList(s);
 }
 
 /** `APP_IDS`: `TEAMID.bundle.id`, comma-separated, each under the APNs key's own team. */
@@ -140,7 +153,9 @@ async function sha256(s: string): Promise<Uint8Array> {
 
 /** § 13's check. The configuration, or null when any setting fails it. */
 export async function checkConfig(env: Env): Promise<Config | null> {
-  const ring = readSealConfig({ SEAL_KEY_CURRENT: text(env.SEAL_KEY_CURRENT), SEAL_KEY_PREVIOUS: text(env.SEAL_KEY_PREVIOUS) });
+  const retired = retiredKeys(env.SEAL_KEYS_RETIRED);
+  if (!retired) return null;
+  const ring = readSealConfig({ SEAL_KEY_CURRENT: text(env.SEAL_KEY_CURRENT), SEAL_KEY_PREVIOUS: text(env.SEAL_KEY_PREVIOUS) }, retired);
   if (!ring) return null;
   const teamId = text(env.APNS_TEAM_ID);
   if (teamId === undefined || !TEAM_ID.test(teamId)) return null;

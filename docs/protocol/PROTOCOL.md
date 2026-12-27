@@ -86,14 +86,18 @@ The labels here and in the AAD below say `blind-relay`, the relay's first name. 
 |---|---|
 | At least 30 bytes | `too_short` |
 | Byte 0 is `0x01` | `newer_version` when byte 0 is higher than any seal version the relay knows, else `unknown_version` |
-| The relay holds a secret for byte 1 | `unknown_key` |
+| The relay holds a secret for byte 1 | `retired_key` when `SEAL_KEYS_RETIRED` (§ 13) lists byte 1, else `unknown_key` |
 | AES-GCM opens with this purpose's key and AAD | `does_not_open` |
 | The plaintext's byte 0 (its layout version) is `0x01` | `newer_version` when higher than any layout version the relay knows, else `bad_layout` |
 | The plaintext parses as the purpose's layout, exactly | `bad_layout` |
 
 How each route reports these is in § 6 and § 8. A route never says which check failed beyond its own error code.
 
-**`newer_version` is not the holder's fault.** It means a relay that is older than the one that sealed the value: a rollback, or two versions serving at once. So no route treats it as a dead value: the push route answers `again` (§ 8.3), and `attest` and `mint` answer `503 unavailable` (§ 6.1). Every other refusal is final.
+**`newer_version` is not the holder's fault.** It means a relay that is older than the one that sealed the value: a rollback, or two versions serving at once. So no route treats it as a dead value: the push route answers `again` (§ 8.3), and `attest` and `mint` answer `503 unavailable` (§ 6.1).
+
+**`unknown_key` doesn't end a handle.** The relay can't tell why it doesn't hold that key: a secret may be missing for a moment in a rotation, or an older set of secrets may have come back. So the push route answers `again`. Only the operator can say that a key is gone for good, by listing its ID (§ 2.1): that is `retired_key`, and the push route answers `gone`. A challenge or an attested key is refused the same under both (§ 6.1), since the app makes a new one.
+
+Every other refusal is final.
 
 **IVs are random**, so sealing the same value twice gives different bytes. The bound is per key, and each purpose has its own key: at 2³² seals under one purpose's key, the chance of an IV repeating reaches 2⁻³². Only the `challenge` key is driven by callers who haven't proved anything, and a repeated IV there could at worst let someone forge challenges, which only widens the replay window of § 11. The `handle` and `attested-key` keys seal only after App Attest. Rotate the secret long before any key nears the bound (§ 2.1).
 
@@ -103,19 +107,21 @@ The relay holds a **current** secret and, during a rotation, a **previous** one.
 
 - The current secret seals and opens. The previous one only opens.
 - **To rotate:** the new secret becomes current with a new key ID, and the old current becomes previous.
-- **Keep the previous secret for 35 days**: the handle's 30-day life plus 5 days. An app that renews its handles before they expire (at 20 days, § 9) has replaced them, and handed the new ones to its senders, by then. Every mint re-seals the app's attested key under the current secret (§ 6.5). Then drop the previous secret.
-- **A handle survives a rotation** for as long as the previous secret is held: up to its own expiry when the operator waits the 35 days.
-- **An attested key** sealed under a dropped secret answers `attested_key_invalid`, and the app attests a new key. Only an install that hasn't minted for the whole 35 days meets this.
-- **An emergency rotation** (a leaked secret) drops the previous secret at once. Every handle then answers `gone`, so senders drop them, and each app mints and hands over new ones. Every attested key answers `attested_key_invalid` and is attested again.
+- **Keep the previous secret for 65 days**: the handle's 60-day life plus 5 days. An app that renews its handles before they expire (at 20 days, § 9) has replaced them, and handed the new ones to its senders, by then. Every mint re-seals the app's attested key under the current secret (§ 6.5).
+- **Then take the previous secret away, and list its key ID in `SEAL_KEYS_RETIRED`** (§ 13). Both belong to the last step. Without the ID in the list, a handle left behind under the old key answers `again` for ever: the relay can't open it, so it can't read that it has expired. With it, that handle answers `gone`.
+- **A handle survives a rotation** for as long as the previous secret is held: up to its own expiry when the operator waits the 65 days.
+- **An attested key** sealed under a dropped secret answers `attested_key_invalid`, and the app attests a new key. Only an install that hasn't minted for the whole 65 days meets this.
+- **An emergency rotation** (a leaked secret) replaces the leaked secret under a new key ID, keeps no copy of it as the previous one, and lists its key ID in `SEAL_KEYS_RETIRED`, without the 65 days' wait. Every handle under the leaked secret then answers `gone`, so senders drop them, and each app mints and hands over new ones. Every attested key answers `attested_key_invalid` and is attested again.
+- **A listed key ID stays listed**, and is never used for a new key.
 
 The relay never holds more than two secrets.
 
-**The order matters.** Each `wrangler secret put` is its own deployment. If the new current secret lands first, the relay holds only the new key until the previous one lands, and every live handle answers `gone` in that gap. So, either:
+**The order matters.** Each `wrangler secret put` is its own deployment. If the new current secret lands first, the relay holds only the new key until the previous one lands, and in that gap every live handle answers `again`, and every attested key answers `attested_key_invalid`, so an app that mints then has to attest a new key. So, either:
 
 1. **in one step:** set both in one deployment, with `wrangler secret bulk`; or
 2. **in two steps:** set `SEAL_KEY_PREVIOUS` to a copy of the current setting (the same key ID and the same secret), wait for that deployment, and only then set `SEAL_KEY_CURRENT` to the new secret with a new key ID. Between the two, both settings carry the same key ID and the same secret: that middle state is allowed (§ 13), and the relay serves as before.
 
-Dropping the previous secret after the 35 days is one deployment and needs no order.
+**The last step does no harm in either order.** When the secret is taken away first, handles left under it answer `again` until its ID is listed; when the ID is listed first, the relay answers `503 unavailable` until the secret is gone (§ 13).
 
 ### 2.2 Deployments and rollbacks
 
@@ -124,7 +130,7 @@ A deployment that changes the seal secrets, a layout or seal version, or `APP_ID
 - **Never a gradual deployment** (two versions serving at once) for such a change. While it runs, the old version can't open what the new one sealed.
 - **Never a rollback** past such a change. An older relay doesn't know a newer seal or layout version.
 
-If either happens anyway, `newer_version` (§ 2) keeps it from deleting anything: the push route answers `again`, and senders drop at most a few blobs. But a rollback that brings back an older set of secrets, or an `APP_IDS` that drops an app, is not covered: every handle sealed under a secret the relay no longer holds, and every handle for an app it no longer lists, answers `gone` everywhere at the first push. `gone` for an unknown key ID must stay, because the emergency rotation above depends on it. So check `APP_IDS` and the key IDs before every deployment, and roll back only code, never the secrets.
+If either happens anyway, two answers keep it from deleting anything: the push route answers `again` for `newer_version` and for a key ID the relay doesn't hold (§ 2), and senders drop at most a few blobs. Two mistakes are not covered. An `APP_IDS` that drops an app makes every handle for it answer `gone` everywhere at the first push. So does a `SEAL_KEYS_RETIRED` that lists a key ID whose handles are still in use. And a rollback that brings back an older set of secrets still costs something: an app whose attested key is sealed under a secret the relay no longer holds has to attest a new one. So check `APP_IDS`, `SEAL_KEYS_RETIRED` and the key IDs before every deployment, and roll back only code, never the secrets.
 
 The relay also checks its own configuration before it serves anything (§ 13), so a malformed setting answers `503 unavailable`, which every client treats as "try later", not `gone`.
 
@@ -176,16 +182,16 @@ A handle names one device's APNs token without showing it. A sender holds it; on
 | Offset | Size | Field |
 |---|---|---|
 | 0 | 1 | layout version, `0x01` |
-| 1 | 4 | `expiresAt`, u32: the relay's clock plus 30 days |
+| 1 | 4 | `expiresAt`, u32: the relay's clock plus 60 days |
 | 5 | 1 | APNs environment: `0` development (sandbox), `1` production |
 | 6 | 1 + n | app ID, `str8`: `TEAMID.bundle.id` |
 | 7 + n | 1 + t | APNs token, a `u8` length (1 to 255) then the bytes (32 today) |
 
 The seal's own header (§ 2) carries the seal version and the key ID. For a 30-byte app ID and a 32-byte token, a handle is 100 bytes, or 134 characters.
 
-- **Life:** 30 days. An app should renew well before then: at 20 days, say (§ 9).
+- **Life:** 60 days. An app should renew well before then: at 20 days, say (§ 9).
 - **Every mint seals a fresh IV**, so two handles for the same token never match. An app that gives each sender its own handle keeps senders from matching their handles to learn that they reach the same device.
-- **What makes the relay refuse a handle at push** (§ 8.3): not base64url, a seal refusal (§ 2), a bad layout, past `expiresAt`, or an app ID no longer listed. Each answers `gone`, except `newer_version`, which answers `again`.
+- **What makes the relay refuse a handle at push** (§ 8.3): not base64url, a seal refusal (§ 2), a bad layout, past `expiresAt`, or an app ID no longer listed. Each answers `gone`, except `newer_version` and `unknown_key`, which answer `again`.
 
 ## 6. The relay's routes: challenge, attest, mint
 
@@ -222,7 +228,7 @@ The seal's own header (§ 2) carries the seal version and the key ID. For a 30-b
 | `attestation_invalid` | A new key at the next renewal | n/a |
 | `assertion_invalid` | n/a | Attest a new key, once |
 | `attested_key_invalid`, `attested_key_expired` | n/a | Attest a new key |
-| `app_not_allowed` | Stop asking until the app updates; then a new key | Stop asking until the app updates |
+| `app_not_allowed` | Stop asking until the app updates, or for 7 days, whichever comes first; then a new key | Stop asking until the app updates, or for 7 days, whichever comes first |
 | `bad_request`, `404`, `405`, `413` | A new key at the next renewal: it's a bug. A `404 unknown_version` falls back to a version the relay lists (§ 10) | Keep the attested key; nothing until the next renewal. A `404 unknown_version` falls back the same way |
 
 Cloudflare may answer on the relay's behalf in two cases: `429` from a per-address rate limiting rule (§ 9.1), and error 1027 when the daily request quota is spent on Workers Free (the route fails closed). A sender treats both as `again` for every pair (§ 8.2).
@@ -373,11 +379,13 @@ The request's own checks, in order, before any pair is opened:
 | Answer | Means | What a sender does |
 |---|---|---|
 | `accepted` | Apple took the push | Done |
-| `gone` | The handle won't open, has expired, names an app no longer listed, or Apple says the token is dead | Drops the handle: it will never work again |
-| `again` | Not sent this time: the pair fell outside what the relay sends or opens in one request, its handle came from a newer relay (`newer_version`), or Apple or the network failed in a way that isn't the handle's fault | Sends that pair again after `retryAfter` |
+| `gone` | The handle won't open and never will (its seal key was retired, or it was changed), has expired, names an app no longer listed, or Apple says the token is dead | Drops the handle: it will never work again |
+| `again` | Not sent, or not known to be sent: the pair fell outside what the relay sends or opens in one request, its handle came from a newer relay (`newer_version`) or names a seal key the relay doesn't hold (`unknown_key`), or Apple or the network failed in a way that isn't the handle's fault | Sends that pair again after `retryAfter` |
 | `refused` | The blob can't be sent: not base64url, empty, over 3,000 bytes, or Apple refused the payload | Drops that blob and keeps the handle |
 
-`retryAfter` is in seconds, the largest that applies to any `again`: `0` for a pair past the send window or past `MAX_OPEN` (§ 8.3), `60` for `newer_version` and after a transient failure, `1200` after Apple's `429 TooManyRequests`. With no `again`, it is `0`.
+`retryAfter` is in seconds, the largest that applies to any `again`: `0` for a pair past the send window or past `MAX_OPEN` (§ 8.3), `60` for `newer_version`, for `unknown_key` and after a transient failure, `1200` after Apple's `429 TooManyRequests`. With no `again`, it is `0`.
+
+**`again` can follow a push that Apple took.** When the connection to Apple fails, or the relay's time to send runs out (§ 9), after the push went out, the relay never sees Apple's answer. The pair answers `again`, and sending it again can wake the device twice.
 
 **Why a fourth answer.** A blob Apple refuses for its payload would be refused every time, so `again` would loop forever, and `gone` would drop a good handle for a sender's bug. The relay also checks the blob before it sends (base64url, 1 to 3,000 bytes), so Apple should never see a payload it refuses. `refused` covers both.
 
@@ -388,7 +396,7 @@ The request's own checks, in order, before any pair is opened:
 - `404 unknown_version` or `404 not_found`: the relay doesn't serve this route version, or the sender has the wrong base. Send nothing more, and keep every handle: a `404` is never `gone`. Check the relay's versions before the next batch (§ 10).
 - `400`, `405` or `413`: the sender's bug. Drop the batch and keep the handles.
 - Any answer string it doesn't know: `again`.
-- **Wait at least 60 seconds** for an answer before giving up on a request. The relay ends its sends to Apple within 30 seconds, so an answer comes well inside that, and the pushes Apple took aren't sent again.
+- **Wait at least 60 seconds** for an answer before giving up on a request. The relay ends its sends to Apple within 30 seconds, so an answer comes well inside that, and the pushes Apple is known to have taken aren't sent again.
 - **Cap the re-sends** of an `again` pair (three is plenty), then drop the blob.
 - **Send one request at a time**, at least 1 second apart, so a sender stays under a per-address limit (§ 9.1).
 
@@ -396,7 +404,7 @@ The request's own checks, in order, before any pair is opened:
 
 1. **Pairs past `MAX_OPEN`** (§ 13; by position, from 0) answer `again` and are never opened. A Worker can't measure its own CPU time, so a fixed count is how the relay stays inside its CPU limit. The default, 100, opens every pair.
 2. **Each other pair, in order:**
-   1. Open the handle (§ 5). `newer_version`: `again`. Any other refusal: `gone`. Either way nothing is sent. (The seal version byte is read before the tag, so a client could forge a handle that answers `again` forever. Only a holder could hand that to a sender, and it costs only that sender's own sends.)
+   1. Open the handle (§ 5). `newer_version` or `unknown_key`: `again`. Any other refusal: `gone`. Either way nothing is sent. (The seal version byte and the key ID are read before the tag, so anyone can forge a handle that answers `again` forever: one with a newer version, or one that names a key ID the relay doesn't hold. Nothing is sent for it, and nothing about any device is learned from it. In a sender's list, it costs only that sender's own sends.)
    2. Check the blob: strict base64url, 1 to 3,000 bytes. Otherwise `refused`, and nothing is sent.
 3. **The send window** is the first `SEND_BUDGET` pairs (§ 13) that passed step 2, **by position**. Every pair that passed step 2 after the window answers `again`, duplicates included.
 4. **Dedupe inside the window.** The key is the handle's (APNs environment, app ID, token). The first pair in the window with a key stands for it, and every later pair in the window with that key gets the same answer. A duplicate's own blob is never sent.
@@ -450,10 +458,10 @@ Apple doesn't dedupe: the same token twice in one request woke the app twice. Th
 | Limit | Value | Why |
 |---|---|---|
 | Challenge life | 120 s | Long enough for a slow phone; short enough that a replay is cheap |
-| Handle life | 30 days | A stolen handle wakes one device, with pushes it ignores, until then |
-| App renews handles at | 20 days, a recommendation | A third of the life in hand, for a phone that is off for a while |
+| Handle life | 60 days | A stolen handle wakes one device, with pushes it ignores, until then |
+| App renews handles at | 20 days, a recommendation | About two thirds of the handle's life is still in hand when a renewal fails, for a phone that is off for a while |
 | Attested key life | 365 days, renewed at every mint | Rare new keys, as Apple asks |
-| Previous seal secret held | 35 days after a rotation | The handle life plus 5 days |
+| Previous seal secret held | 65 days after a rotation | The handle life plus 5 days |
 | Handles per attest or mint | 1 to 20; an app should always ask for 20 | A fixed count hides how many an app uses (§ 6.4) |
 | Client data | 2 KB | |
 | Request bodies | `challenge` 4 KB, `attest` 16 KB, `mint` 4 KB, `push` 512 KB | An attestation is about 6 KB, about 4 KB of it the receipt. 100 pairs of 3,000-byte blobs are about 420 KB |
@@ -486,20 +494,20 @@ The relay keeps no counters. An instance can add a Cloudflare WAF rate limiting 
 
 **How a newer part meets an older one:**
 
-- **An old app, a newer relay.** The relay keeps serving every route version that a supported app release still uses. It reads every seal and layout version it ever wrote for at least one handle life (30 days) after it stops writing it, and attested keys for their full 365 days, or until the apps re-attest.
+- **An old app, a newer relay.** The relay keeps serving every route version that a supported app release still uses. It reads every seal and layout version it ever wrote for at least one handle life (60 days) after it stops writing it, and attested keys for their full 365 days, or until the apps re-attest.
 - **A newer sealed value, an older relay** (a rollback, or two versions serving at once). A seal or layout version byte higher than the relay knows is `newer_version` (§ 2): `again` at push, `503 unavailable` at `attest` and `mint`. Nothing is deleted, and the deployment rules of § 2.2 keep it from happening.
 - **A new app, an old relay.** The app calls its newest route version. A `404 unknown_version` lists what the relay serves, and the app uses the newest it also speaks. If none, it mints nothing.
 - **A newer sender, an old relay.** A sender uses the relay's newest route version it speaks. A relay version it doesn't speak is a `404`: it sends nothing and keeps its handles (§ 8.2).
 - **A push answer a sender doesn't know.** A v1 relay answers only `accepted`, `gone`, `again` and `refused`. A sender treats any other string as `again` (§ 8.2).
 - **An APNs payload the app doesn't know.** The app ignores what it can't read.
-- **Who refuses, and with what:** the relay refuses an unknown route with `404 unknown_version`, unknown client data with `400 bad_request`, an unknown sealed value as that value's refusal (`challenge_invalid`, `attested_key_invalid`, or `gone` for a handle), and a newer one with `503 unavailable` or `again`. No part ever guesses at a version it doesn't know.
+- **Who refuses, and with what:** the relay refuses an unknown route with `404 unknown_version`, unknown client data with `400 bad_request`, an unknown sealed value as that value's refusal (`challenge_invalid`, `attested_key_invalid`, or `gone` for a handle; a handle under a key ID it doesn't hold answers `again`, § 2), and a newer one with `503 unavailable` or `again`. No part ever guesses at a version it doesn't know.
 
 ## 11. What the relay sees, keeps and logs
 
 - **It sees:** at a mint, the APNs token, the App Attest objects, and the caller's address; at a push, each handle's contents once opened (the token, the app ID, the environment), the blobs, the number of pairs, and the caller's address. Cloudflare adds the address in `cf-connecting-ip`, `x-real-ip` and `cf-ipcountry`.
 - **It doesn't learn how many senders a device uses**, when the app always asks for 20 handles (§ 6.4).
 - **The most sensitive thing it could learn.** At each push, the relay opens the handle and sees the device's APNs token, in a request from the sender's address. If it logged them, it could build a map of which senders reach each device, and how often. The relay is built never to keep or log either, and that promise is the only protection. The relay receives no sender ID. Oblivious HTTP ([RFC 9458](https://www.rfc-editor.org/rfc/rfc9458)), with a separate relay in front, is a possible later step that would hide a sender's address from this relay. It is named here as a possibility, not a promise.
-- **It can't read a blob** that the sender encrypted to a key only the app holds. The relay checks a blob's encoding and size, and never looks inside it.
+- **It can't read a blob** encrypted to a key only the app holds. The relay checks a blob's encoding and size, and never looks inside it, whoever sealed it.
 - **It keeps nothing.** No storage of any kind: no KV, D1, Durable Objects, R2, Cache API or Analytics Engine binding. Every value it needs later, it seals and hands back.
 - **It logs nothing** about a token, a handle, a blob or an address. It writes nothing per request to the console. An error answers a code and never echoes the request. An instance's Wrangler file turns Cloudflare's logs off: `observability.enabled: false` with `logs.enabled: false`, `logs.invocation_logs: false`, `traces.enabled: false` and `issues.enabled: false`; `logpush: false`; no `tail_consumers` and no `streaming_tail_consumers`; `workers_dev: false`, `preview_urls: false`. A live tail (`wrangler tail`) by someone with access to the account can still watch requests while it runs; nothing is stored.
 - **What Cloudflare keeps.** Cloudflare's analytics keep a sample of the requests to the relay's path for up to 31 days, with each request's address, path and user agent, and Security Events record each request a rate limiting rule blocks. Neither holds a request's body, so neither holds a token, a handle or a blob.
@@ -528,11 +536,11 @@ It needs Node 24 or later, and `@noble/curves` (2.4.0, pinned). Before it writes
 | File | What it holds |
 |---|---|
 | `seal.json` | The two test secrets (key IDs 1 and 2), the AES key each derives for each purpose, and one seal with its AAD. § 13's check on the two seal settings through a rotation: before, the two-step middle state (a copy under the same key ID), after, and the refusals (the same key ID with another secret, key ID 0, a short secret, no current secret) |
-| `handle.json` | A handle's fields, layout and sealed bytes, under the current and the previous key. Each case gives its refusal and its push answer. Refusals: expired, a key ID the relay doesn't hold, the right key ID with the wrong secret, a changed ciphertext bit, a changed key-ID byte, a newer seal version (`again`), seal version 0, a newer layout version (`again`), layout version 0, an environment byte of 2, a token length of 0, a trailing byte, a challenge offered as a handle, too short, not base64url, an app no longer listed, and the previous key's handle after the rotation |
+| `handle.json` | A handle's fields, layout and sealed bytes, under the current and the previous key. Each case gives its refusal and its push answer. Refusals: expired, a key ID the relay doesn't hold (`again`), a retired key ID, the right key ID with the wrong secret, a changed ciphertext bit, a changed key-ID byte, a newer seal version (`again`), seal version 0, a newer layout version (`again`), layout version 0, an environment byte of 2, a token length of 0, a trailing byte, a challenge offered as a handle, too short, not base64url, an app no longer listed, and the previous key's handle after the rotation, before its key ID is listed as retired (`again`) and after (`gone`) |
 | `challenge.json` | A challenge's nonce, layout and string, the clock at which it is refused, and client data with its `clientDataHash`. Client data cases: valid ones, then `v` 2 or a string, uppercase, odd-length or empty hex, `handles` 0, 21, 2.5 or a string, an unknown environment, over 2 KB, not JSON, an array, a handle as the challenge, a challenge that isn't base64url, an expired challenge, a newer challenge layout and seal version (`503`), and seal version 0 |
 | `attested-key.json` | An attested key's fields, layout and seal, its key ID in both encodings, and its re-seal at a later mint. Cases under a stated policy: App Store, TestFlight and no category accepted; expired, an unlisted app, development signing, enterprise, App Attest's development environment, a dropped key ID, a changed byte, seal version 0, and a newer layout or seal version (`503`) refused. The P-256 point stands in for an App Attest key |
 | `jwt.json` | RFC 6979's own check, a test APNs key (`.p8`, scalar and public key), the window's `iat`, the token, the next window's token, and a window whose raw signature is high-S, with its raw and normalised tokens |
-| `push.json` | Three push requests, each with its `SEND_BUDGET` and `MAX_OPEN`, Apple's stub answers, the requests the relay must make to Apple (URL, headers, body), and the answer. The blob is 481 opaque bytes. **A mixed batch** (window 5): a duplicate inside the window, an expired handle, an oversize, empty, standard-base64 and padded blob, the previous key, Apple's `410` and `503`, pairs past the window, a duplicate of a sent device past the window (`again`), a changed handle, a key ID the relay doesn't hold, an unlisted app, and a newer seal and layout version (`again`). **Apple's answers:** one pair per row of § 8.3's table, then a duplicate inside the window whose first pair Apple answered `again`. **The window and `MAX_OPEN`:** an expired handle past the window (`gone`) and past `MAX_OPEN` (`again`), and `retryAfter` 0. Then the request's own refusals: not JSON, no or empty `pairs`, a non-string or missing field, 101 pairs, and a body over 512 KB |
+| `push.json` | Three push requests, each with its `SEND_BUDGET` and `MAX_OPEN`, Apple's stub answers, the requests the relay must make to Apple (URL, headers, body), and the answer. The blob is 481 opaque bytes. **A mixed batch** (window 5): a duplicate inside the window, an expired handle, an oversize, empty, standard-base64 and padded blob, the previous key, Apple's `410` and `503`, pairs past the window, a duplicate of a sent device past the window (`again`), a changed handle, a key ID the relay doesn't hold (`again`), a retired key ID, an unlisted app, and a newer seal and layout version (`again`). **Apple's answers:** one pair per row of § 8.3's table, then a duplicate inside the window whose first pair Apple answered `again`. **The window and `MAX_OPEN`:** an expired handle past the window (`gone`) and past `MAX_OPEN` (`again`), and `retryAfter` 0. Then the request's own refusals: not JSON, no or empty `pairs`, a non-string or missing field, 101 pairs, and a body over 512 KB |
 
 **What isn't here:** App Attest attestations and assertions can't be made without a device and Apple. The relay's tests use Apple's public sample attestation and public assertion fixtures, and drive the routes end to end with a stand-in for Apple's certificate authority.
 
@@ -543,6 +551,7 @@ It needs Node 24 or later, and `@noble/curves` (2.4.0, pinned). Before it writes
 | `APP_IDS` | variable | The app IDs it mints and pushes for, `TEAMID.bundle.id`, comma-separated |
 | `SEAL_KEY_CURRENT` | secret | `<key ID>:<base64 secret>`, at least 32 random bytes |
 | `SEAL_KEY_PREVIOUS` | secret, optional | The same, during a rotation (§ 2.1) |
+| `SEAL_KEYS_RETIRED` | variable, optional | The key IDs of seal keys that are gone for good, comma-separated: each an integer from 1 to 255. A handle under one answers `gone`, not `again` (§ 2.1). Unset, there are none |
 | `APNS_KEY` | secret | The APNs `.p8` (PKCS#8), its base64 body. Line breaks and other white space are ignored, so a wrapped body works |
 | `APNS_KEY_ID` | secret or variable | The APNs key's ID: 10 characters, uppercase letters and digits. It isn't secret, but it is set beside the key |
 | `APNS_TEAM_ID` | variable | The team the APNs key belongs to: 10 characters, uppercase letters and digits |
@@ -567,6 +576,7 @@ Only the account's owner sets the secrets. Whoever can deploy the relay holds th
 
 - `SEAL_KEY_CURRENT` is present, and each seal key has a key ID from 1 to 255 and a secret of at least 32 bytes.
 - `SEAL_KEY_PREVIOUS`, when present, has a key ID different from the current one, or the same key ID **and** the same secret (the middle step of a two-step rotation, § 2.1). The same key ID with a different secret is refused: the relay couldn't tell which secret opens a value.
+- `SEAL_KEYS_RETIRED`, when present, has its form, and names neither the current key's ID nor the previous one's. An empty value fails: leave the variable out when no key is retired.
 - `APP_IDS` isn't empty, and each entry is `PREFIX.bundle.id` whose prefix is `APNS_TEAM_ID`. An APNs key pushes only to its own team's apps: Apple would answer every push for another team's app `TopicDisallowed`, which is `again` forever. An app whose App ID prefix isn't its Team ID (an old app's legacy prefix) is therefore not supported by this relay: App Attest's `rpIdHash` uses the prefix, and the relay has no way to know which team a legacy prefix belongs to.
 - `APNS_KEY` parses as a P-256 key, `APNS_KEY_ID` and `APNS_TEAM_ID` have their form, and `SEND_BUDGET` and `MAX_OPEN` are positive integers.
 - Each flag is `true` or `false`, `ALLOWED_CATEGORIES` has its form, and `BASE_PATH` has its form.

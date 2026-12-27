@@ -7,9 +7,9 @@ import { type ApnsFetch, answerFor, MAX_CONCURRENT_SENDS } from "../src/apns.ts"
 import type { Env } from "../src/config.ts";
 import { type ApnsEnvironment, HANDLE_LIFE_S, sealHandle } from "../src/handle.ts";
 import { APPLE_ROOT } from "../src/appattest.ts";
-import { readSealConfig } from "../src/seal.ts";
+import { readSealConfig, SealRing } from "../src/seal.ts";
 import { APP_ID, ENV, NOW, OTHER_LISTED_APP_ID, relay } from "./relay-env.ts";
-import { hex, loadVector, toB64, toB64url, unhex } from "./vectors.ts";
+import { fromB64url, hex, loadVector, toB64, toB64url, unhex } from "./vectors.ts";
 
 type AppleStub = { status: number; reason?: string } | { network: string };
 type Sent = { url: string; headers: Record<string, string>; body: string };
@@ -27,6 +27,7 @@ type PushVector = {
   now: number;
   listedAppIds: string[];
   ring: { current: { keyId: number; secretHex: string }; previous: { keyId: number; secretHex: string } };
+  retiredKeyIds: number[];
   cases: PushCase[];
   requestRefusals: { pair: { handle: string; blob: string }; cases: { name: string; body?: string; status: number; error: string }[] };
 };
@@ -38,6 +39,7 @@ const VECTOR_ENV: Env = {
   // Test keys only: push.json's seal secrets, made for the vectors and never used anywhere real.
   SEAL_KEY_CURRENT: `${v.ring.current.keyId}:${toB64(unhex(v.ring.current.secretHex))}`,
   SEAL_KEY_PREVIOUS: `${v.ring.previous.keyId}:${toB64(unhex(v.ring.previous.secretHex))}`,
+  SEAL_KEYS_RETIRED: v.retiredKeyIds.join(","),
 };
 
 /** A stand-in for Apple: answers each device token from `stub`, and records every request in the order it starts. */
@@ -359,6 +361,65 @@ test("limits: push takes POST with application/json only", async () => {
   }
   const r = await post("/v1/push", { body: "{}", contentType: "text/plain" });
   assert.deepEqual({ status: r.status, body: r.body }, { status: 405, body: { error: "method_not_allowed" } });
+});
+
+// ---------- a seal key the relay doesn't hold: unknown is again, retired is gone ----------
+
+/** A handle for device `n` under a seal key that `ENV` holds in neither setting. */
+const handleUnder = (keyId: number, n: number, expiresAt = NOW + HANDLE_LIFE_S) => {
+  const other = SealRing.create({ keyId, secret: new Uint8Array(32).fill(keyId) });
+  assert.ok(other);
+  return sealHandle(other, { expiresAt, apnsEnvironment: "production", appId: APP_ID, token: tokenOf(n) });
+};
+
+test("seal key: a handle under a key ID the relay doesn't hold answers again, and nothing is sent", async () => {
+  const a = apple(ok(20));
+  const pairs = [{ handle: await handleUnder(9, 20), blob: BLOB }];
+  const r = await pushAt(a.fetch)("/v1/push", { body: JSON.stringify({ pairs }) });
+  assert.deepEqual(r.body, { answers: ["again"], retryAfter: 60 });
+  assert.deepEqual(a.sent, []);
+});
+
+test("seal key: the same handle answers gone once its key ID is listed in SEAL_KEYS_RETIRED", async () => {
+  const a = apple(ok(20));
+  const pairs = [{ handle: await handleUnder(9, 20), blob: BLOB }];
+  for (const retired of ["9", "7, 9", 9]) {
+    const r = await pushAt(a.fetch)("/v1/push", { body: JSON.stringify({ pairs }), env: { ...ENV, SEAL_KEYS_RETIRED: retired } });
+    assert.deepEqual(r.body, { answers: ["gone"], retryAfter: 0 }, String(retired));
+  }
+  const others = await pushAt(a.fetch)("/v1/push", { body: JSON.stringify({ pairs }), env: { ...ENV, SEAL_KEYS_RETIRED: "7,8" } });
+  assert.deepEqual(others.body, { answers: ["again"], retryAfter: 60 }, "a list that doesn't name it");
+  assert.deepEqual(a.sent, []);
+});
+
+test("seal key: in one batch, a good handle, an unknown key's and a retired key's each get their own answer, in order", async () => {
+  const a = apple(ok(21));
+  const env = { ...ENV, SEAL_KEYS_RETIRED: "8" };
+  const good = { handle: await handleFor(21), blob: BLOB };
+  const unknown = { handle: await handleUnder(9, 22), blob: BLOB };
+  const retired = { handle: await handleUnder(8, 23), blob: BLOB };
+  const r = await pushAt(a.fetch)("/v1/push", { body: JSON.stringify({ pairs: [good, unknown, retired] }), env });
+  assert.deepEqual(r.body, { answers: ["accepted", "again", "gone"], retryAfter: 60 });
+  const reversed = await pushAt(a.fetch)("/v1/push", { body: JSON.stringify({ pairs: [retired, unknown, good] }), env });
+  assert.deepEqual(reversed.body, { answers: ["gone", "again", "accepted"], retryAfter: 60 });
+  assert.equal(a.sent.length, 2, "only the good handle is sent, once a request");
+});
+
+test("seal key: key ID 0 can't be listed, so a handle that names it is unknown", async () => {
+  const forged = fromB64url(await handleFor(24));
+  forged[1] = 0;
+  const r = await pushAt(apple({}).fetch)("/v1/push", { body: JSON.stringify({ pairs: [{ handle: toB64url(forged), blob: BLOB }] }), env: { ...ENV, SEAL_KEYS_RETIRED: "8" } });
+  assert.deepEqual(r.body, { answers: ["again"], retryAfter: 60 });
+});
+
+// ---------- a handle's life at push ----------
+
+test("life: a handle minted with the old 30-day expiry is still refused after its own day 30", async () => {
+  const expiresAt = NOW + 30 * 86400;
+  const body = JSON.stringify({ pairs: [{ handle: await handleFor(25, { expiresAt }), blob: BLOB }] });
+  const at = async (now: number) => (await relay(APPLE_ROOT, now, { fetch: apple(ok(25)).fetch })("/v1/push", { body })).body;
+  assert.deepEqual(await at(expiresAt), { answers: ["accepted"], retryAfter: 0 });
+  assert.deepEqual(await at(expiresAt + 1), { answers: ["gone"], retryAfter: 0 });
 });
 
 // ---------- a relay fault is again or 503, never gone ----------
