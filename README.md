@@ -142,11 +142,14 @@ The relay checks every setting before it serves anything. If one is missing or m
 
 ### 3. Set the secrets
 
-Only the account's owner sets the secrets, and only with `wrangler secret put`: never in `wrangler.jsonc`, and never in the repository. Each command below reads the value from standard input. The secrets belong to the Worker's `name`, so keep the name once they are set.
+Only the account's owner sets the secrets, and only with `wrangler secret put`: never in `wrangler.jsonc`, and never in the repository. The secrets belong to the Worker's `name`, so keep the name once they are set.
 
 ```sh
 # The seal key: a key ID (1 to 255) and at least 32 random bytes, in standard base64.
-printf '1:%s' "$(openssl rand -base64 32)" | npx wrangler secret put SEAL_KEY_CURRENT
+# Make it, and save the whole line in a password manager before you go on.
+printf '1:%s\n' "$(openssl rand -base64 32)"
+# Then set it: paste the saved line at Wrangler's prompt.
+npx wrangler secret put SEAL_KEY_CURRENT
 
 # The APNs key: the body of the .p8, without its BEGIN and END lines.
 grep -v -- '-----' AuthKey_KEYID12345.p8 | tr -d '\n' | npx wrangler secret put APNS_KEY
@@ -155,13 +158,13 @@ grep -v -- '-----' AuthKey_KEYID12345.p8 | tr -d '\n' | npx wrangler secret put 
 printf 'KEYID12345' | npx wrangler secret put APNS_KEY_ID
 ```
 
-Keep a copy of the seal key somewhere safe, such as a password manager. A lost seal key can't be recovered: every handle and attested key sealed under it stops opening, and every app must attest and mint again. If that happens, set a new key under a new key ID, then list the lost key's ID in `SEAL_KEYS_RETIRED` and deploy: until it is listed, handles under the lost key answer `again` for ever, and no sender drops them.
+Wrangler never shows a secret again, so the saved line is your only copy. If you lose the copy while the Worker still holds the key, nothing stops working: only a rotation needs the copy. A seal key lost from the Worker, with no copy to set it from, can't be recovered: every handle and attested key sealed under it stops opening, and every app must attest and mint again. If that happens, set a new key under a new key ID, then list the lost key's ID in `SEAL_KEYS_RETIRED` and deploy: until it is listed, handles under the lost key answer `again` for ever, and no sender drops them.
 
 To rotate the seal key, follow these steps in order. They are the two-step way of § 2.1 of the protocol, which says why each one matters. Use it rather than the one-step way: only here can the relay check your copy of the old key.
 
 **Compare before you set.** Wrangler never shows a secret again, so compare each value with your saved copy, the key ID and the secret both. A wrong secret under a key ID in use makes every handle under it answer `gone`, and senders drop those handles for good (§ 2.2).
 
-1. Set `SEAL_KEY_PREVIOUS` to the value `SEAL_KEY_CURRENT` has now: the same key ID and the same secret. Compare the key ID with special care. When that deployment is live, check that the relay still answers a challenge (the `curl` under "Deploy by hand" below). A `503` means the secrets differ: set `SEAL_KEY_PREVIOUS` again. The relay compares the secrets only when the two key IDs are the same.
+1. Set `SEAL_KEY_PREVIOUS` to the value `SEAL_KEY_CURRENT` has now: the same key ID and the same secret. Compare the key ID with special care. When that deployment is live, check that the relay still answers a challenge (the `curl` under "Deploy by hand" below). A `503` means the secrets differ, or the value you set is cut short, empty or malformed: set `SEAL_KEY_PREVIOUS` again. The relay compares the secrets only when the two key IDs are the same.
 2. Set `SEAL_KEY_CURRENT` to a new secret under a new key ID, one you have never used. Save a copy first, and leave `SEAL_KEY_PREVIOUS` as it is.
 3. Wait 65 days: a handle's 60-day life, and 5 days to spare.
 4. Take the previous secret away: `npx wrangler secret delete SEAL_KEY_PREVIOUS`.
@@ -186,7 +189,7 @@ Two more settings live in Cloudflare's dashboard, not in the Worker:
 - **A rate limiting rule** on the relay's path, such as 20 requests per 10 seconds per address (§ 9.1). Cloudflare applies it before the Worker runs.
 - **The route fails closed.** On Workers Free, once the daily request quota is spent, the route answers an error and never falls through to another Worker on the same hostname.
 
-Check the relay is up: `curl -X POST -H 'content-type: application/json' https://push.example.com/apns/v1/challenge` answers a challenge. A `503` means a setting or a secret is missing or malformed, or two of them disagree.
+Check the relay is up: `curl -i -X POST -H 'content-type: application/json' https://push.example.com/apns/v1/challenge` answers a challenge with status `200`. A `503` means a setting or a secret is missing or malformed, or two of them disagree.
 
 ## Work on the library
 
