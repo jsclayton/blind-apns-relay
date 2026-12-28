@@ -1,6 +1,7 @@
 // The vectors of the v2 route (PROTOCOL.md § 14 to § 20), which make-vectors.ts writes to ../vectors/v2.json and checks.
 // Here too, every key, secret, IV and token is the first bytes of SHA-256 of a label, made for these vectors alone.
 
+import { createHash } from "node:crypto";
 import { ed25519, x25519 } from "@noble/curves/ed25519.js";
 import * as L from "./lib.ts";
 
@@ -69,14 +70,14 @@ function checkClientData(s: string): "ok" | "bad_request" {
 // ---------- § 15: the push ----------
 
 type Settings = { PUSH_TYPES: string; SEALED_ONLY: boolean; OUTER_ALERT: string | null; sendBudget: number; maxOpen: number };
-type Note = { handle: string; headers: Record<string, string>; payload: string; signature?: string };
-type Request = { notifications: Note[]; onePerDevice?: boolean };
+type Note = { handle: string; headers: Record<string, string>; payload: string; signature?: string | null };
+type Request = { notifications: Note[]; onePerDevice?: boolean | null };
 type Apple = { status: number; reason?: string };
 const HEADERS = ["apns-collapse-id", "apns-expiration", "apns-id", "apns-priority", "apns-push-type", "apns-topic"];
 
 const signingInput = (at: number | string, n: Note) =>
   `blind-relay/push/v2\n${at}\n${n.handle}\n${Object.keys(n.headers).sort().map((k) => `${k}:${n.headers[k]}\n`).join("")}\n${n.payload}`;
-const sign = (n: Note, seed: Uint8Array, at = NOW): Note => ({ ...n, signature: `${at}.${b64url(ed25519.sign(utf8(signingInput(at, n)), seed))}` });
+const sign = (n: Note, seed: Uint8Array, at: number | string = NOW): Note => ({ ...n, signature: `${at}.${b64url(ed25519.sign(utf8(signingInput(at, n)), seed))}` });
 
 /** § 15.1: what refuses a request whole. */
 function checkRequest(body: string): { status: number; error: string } | null {
@@ -84,32 +85,40 @@ function checkRequest(body: string): { status: number; error: string } | null {
   if (utf8(body).length > 1024 * 1024) return { status: 413, error: "too_large" };
   let r: any;
   try { r = JSON.parse(body); } catch { return bad; }
-  if (typeof r !== "object" || r === null || !Array.isArray(r.notifications) || !r.notifications.length || !["undefined", "boolean"].includes(typeof r.onePerDevice)) return bad;
+  if (typeof r !== "object" || r === null || !Array.isArray(r.notifications) || !r.notifications.length || typeof (r.onePerDevice ?? false) !== "boolean") return bad;
   if (r.notifications.length > 100) return { status: 413, error: "too_many" };
   for (const n of r.notifications) {
-    if (typeof n !== "object" || n === null || typeof n.handle !== "string" || typeof n.payload !== "string" || !["undefined", "string"].includes(typeof n.signature)) return bad;
+    if (typeof n !== "object" || n === null || typeof n.handle !== "string" || typeof n.payload !== "string" || typeof (n.signature ?? "") !== "string") return bad;
     if (typeof n.headers !== "object" || n.headers === null || Array.isArray(n.headers) || Object.values(n.headers).some((v) => typeof v !== "string")) return bad;
     if (r.onePerDevice && n.headers["apns-push-type"] !== "background") return bad;
   }
   return null;
 }
 function formOf(n: Note): Err | null {
-  const { headers: h, payload } = n, topic = h["apns-topic"];
-  if (Object.keys(h).some((k) => !HEADERS.includes(k)) || Object.values(h).some((v) => !/^[\x20-\x7e]+$/.test(v)) || !h["apns-push-type"]) return "bad_notification";
-  if (topic !== undefined && topic !== BUNDLE && !topic.startsWith(`${BUNDLE}.`)) return "bad_notification";
+  const { headers: h, payload } = n;
+  if (Object.keys(h).some((k) => !HEADERS.includes(k)) || Object.values(h).some((v) => !/^[\x21-\x7e]([\x20-\x7e]*[\x21-\x7e])?$/.test(v)) || !h["apns-push-type"]) return "bad_notification";
   if (!payload || !(payload as any).isWellFormed() || utf8(payload).length > 5120) return "bad_notification";
   try { const p = JSON.parse(payload); if (typeof p !== "object" || p === null || Array.isArray(p)) return "bad_notification"; } catch { return "bad_notification"; }
   return null;
 }
-function signatureOf(n: Note, key: Uint8Array): Err | null {
-  const m = /^(\d{1,12})\.([\w-]{86})$/.exec(n.signature ?? "");
+/** By WebCrypto, whose rule is § 15.2's: noble takes some signatures that it refuses. */
+async function signatureOf(n: Note, key: Uint8Array): Promise<Err | null> {
+  const m = /^(0|[1-9]\d{0,11})\.([\w-]{86})$/.exec(n.signature ?? "");
   if (!m || Math.abs(NOW - Number(m[1])) > 300) return "signature";
-  try { return ed25519.verify(unb64url(m[2]), utf8(signingInput(m[1], n)), key) ? null : "signature"; } catch { return "signature"; }
+  try { return (await subtle.verify("Ed25519", await subtle.importKey("raw", key, "Ed25519", false, ["verify"]), unb64url(m[2]), utf8(signingInput(m[1], n)))) ? null : "signature"; } catch { return "signature"; }
+}
+/** After the signature, or a stolen handle would tell which app it is for. */
+function topicOf(n: Note): Err | null {
+  const topic = n.headers["apns-topic"];
+  return topic === undefined || topic === BUNDLE || topic.startsWith(`${BUNDLE}.`) ? null : "bad_notification";
 }
 function sealedForm(s: unknown): boolean {
   if (typeof s !== "string") return false;
   try { const b = unb64url(s); return b.length >= 50 && b[0] >= 1 && b[0] <= 0x1f; } catch { return false; }
 }
+/** § 15.1: nothing in a checked payload that another JSON parser might read otherwise. */
+const plain = (v: unknown): boolean =>
+  typeof v === "string" ? (v as any).isWellFormed() : typeof v !== "object" || v === null || Object.entries(v).every(([k, x]) => (k as any).isWellFormed() && !k.includes("\0") && plain(x));
 function allowedOf(n: Note, h: Handle, s: Settings): Err | null {
   const type = n.headers["apns-push-type"], types = s.PUSH_TYPES.split(",");
   if (!types.includes("*") && !types.includes(type)) return "not_allowed";
@@ -117,7 +126,7 @@ function allowedOf(n: Note, h: Handle, s: Settings): Err | null {
   if (type === "background" && (n.headers["apns-topic"] ?? BUNDLE) !== BUNDLE) return "not_allowed";
   if (type !== "background" && !s.SEALED_ONLY) return null;
   const p = JSON.parse(n.payload);
-  if (JSON.stringify(p) !== n.payload) return "not_allowed";
+  if (JSON.stringify(p) !== n.payload || !plain(p)) return "not_allowed";
   if (type === "background" && JSON.stringify(p.aps) !== `{"content-available":1}`) return "not_allowed";
   if (!s.SEALED_ONLY) return null;
   if (Object.keys(p).some((k) => k !== "aps" && k !== "sealed") || ("sealed" in p && !sealedForm(p.sealed))) return "not_allowed";
@@ -126,28 +135,29 @@ function allowedOf(n: Note, h: Handle, s: Settings): Err | null {
   if (JSON.stringify(p.aps.alert) !== s.OUTER_ALERT || ("mutable-content" in p.aps && p.aps["mutable-content"] !== 1) || ("sound" in p.aps && p.aps.sound !== "default")) return "not_allowed";
   return null;
 }
-const waitFor = (a: Apple) => (a.status === 429 && a.reason === "TooManyRequests" ? 1200 : a.status === 403 || a.status === 429 || a.status >= 500 ? 60 : 0);
+/** § 15.3: the seconds until this one is sent again; undefined: it isn't. */
+const waitFor = ({ status, reason }: Apple): number | undefined =>
+  status === 200 || status === 410 || status === 413 || (status === 400 && reason !== "IdleTimeout") ? undefined : status === 429 && reason === "TooManyRequests" ? 1200 : 60;
 
 async function relay(r: Request, s: Settings, stub: Record<string, Apple>) {
   const results: Record<string, unknown>[] = [], apple: Record<string, unknown>[] = [], first = new Map<string, number>();
-  let retryAfter = 0, passed = 0;
-  const no = (error: Err, wait = 0) => { results.push({ error }); retryAfter = Math.max(retryAfter, wait); };
+  let passed = 0;
+  const no = (error: Err, retryAfter = 0) => results.push({ error, ...(error === "try_again" && { retryAfter }) });
   for (const [i, n] of r.notifications.entries()) {
     if (i >= s.maxOpen) { no("try_again"); continue; }
     const h = await openHandle(n.handle);
-    if (typeof h === "string") { no(h, h === "try_again" ? 60 : 0); continue; }
-    const why = formOf(n) ?? (h.key && signatureOf(n, h.key)) ?? allowedOf(n, h, s);
+    if (typeof h === "string") { no(h, 60); continue; }
+    const why = formOf(n) ?? (h.key && (await signatureOf(n, h.key))) ?? topicOf(n) ?? allowedOf(n, h, s);
     if (why) { no(why); continue; }
     if (++passed > s.sendBudget) { no("try_again"); continue; }
     const device = `${h.apnsEnv}/${hex(h.token)}`, stands = r.onePerDevice ? first.get(device) : undefined;
     if (stands !== undefined) { results.push(results[stands]); continue; }
     first.set(device, i);
-    const a = stub[hex(h.token)] ?? { status: 200 };
+    const a = stub[hex(h.token)] ?? { status: 200 }, wait = waitFor(a);
     apple.push({ notification: i, url: `https://${L.APNS_HOST[h.apnsEnv]}/3/device/${hex(h.token)}`, headers: { ...n.headers, "apns-topic": n.headers["apns-topic"] ?? BUNDLE }, body: n.payload, appleAnswers: a });
-    results.push({ status: a.status, ...(!r.onePerDevice && { "apns-id": "<Apple's>" }), ...(a.reason && { reason: a.reason }) });
-    retryAfter = Math.max(retryAfter, waitFor(a));
+    results.push({ status: a.status, ...(!r.onePerDevice && { "apns-id": "<Apple's>" }), ...(a.reason && { reason: a.reason }), ...(wait !== undefined && { retryAfter: wait }) });
   }
-  return { apple, answer: { results, retryAfter } };
+  return { apple, answer: { results } };
 }
 
 // ---------- § 17: the sealed payload (HPKE Auth mode, with a fixed ephemeral key) ----------
@@ -244,19 +254,19 @@ const open: Settings = { PUSH_TYPES: "*", SEALED_ONLY: false, OUTER_ALERT: null,
 const strict: Settings = { ...open, PUSH_TYPES: "background,alert", SEALED_ONLY: true, OUTER_ALERT: OUTER };
 const alert = { "apns-push-type": "alert", "apns-priority": "10" }, quiet = { "apns-push-type": "background", "apns-priority": "5" };
 const shown = `{"aps":{"alert":${OUTER},"mutable-content":1,"sound":"default"},"sealed":"${SEALED}"}`, silent = `{"aps":{"content-available":1},"sealed":"${SEALED}"}`;
-const byA = (payload: string, headers: Record<string, string> = alert, at = NOW) => sign({ handle: H.A, headers, payload }, K.A.seed, at);
+const byA = (payload: string, headers: Record<string, string> = alert, at: number | string = NOW) => sign({ handle: H.A, headers, payload }, K.A.seed, at);
 const byA2 = (payload: string, headers: Record<string, string> = quiet) => sign({ handle: H.A2, headers, payload }, K.A2.seed);
 const byB = (payload: string, headers: Record<string, string> = alert) => sign({ handle: H.B, headers, payload }, K.B.seed);
 const byOld = (payload: string, headers: Record<string, string> = quiet): Note => ({ handle: H.old, headers, payload });
 
 const pushCases: Record<string, unknown>[] = [];
 type Want = Err | number;
-async function push(name: string, about: string, settings: Settings, list: [string, Note, Want][], more: { onePerDevice?: boolean; stub?: Record<string, Apple>; retryAfter?: number; sent?: number[] } = {}) {
-  const request: Request = { notifications: list.map(([, n]) => n), ...(more.onePerDevice && { onePerDevice: true }) };
+async function push(name: string, about: string, settings: Settings, list: [name: string, note: Note, want: Want, retryAfter?: number][], more: { onePerDevice?: boolean | null; stub?: Record<string, Apple>; sent?: number[] } = {}) {
+  const request: Request = { notifications: list.map(([, n]) => n), ...(more.onePerDevice !== undefined && { onePerDevice: more.onePerDevice }) };
   must(checkRequest(JSON.stringify(request)) === null, `'${name}' has the right shape`);
   const { apple, answer } = await relay(request, settings, more.stub ?? {});
   same(answer.results.map((r) => r.error ?? r.status), list.map(([, , w]) => w), `push '${name}'`);
-  same(answer.retryAfter, more.retryAfter ?? 0, `retryAfter of '${name}'`);
+  same(answer.results.map((r) => r.retryAfter), list.map(([, , , w]) => w), `retryAfter in '${name}'`);
   if (more.sent) same(apple.map((a) => a.notification), more.sent, `what '${name}' sends`);
   pushCases.push({ name, about, settings, request, notes: list.map(([n]) => n), ...(more.stub && { appleStub: more.stub }), appleRequests: apple, response: answer });
 }
@@ -274,7 +284,19 @@ await push("passed on as given", "`appleRequests` leaves out the provider token 
   ["a keyless handle, background", byOld(silent), 200],
 ], { sent: [0, 1, 2, 3, 4, 5, 6, 7] });
 
-await push("signatures", "Each is of the handle A but the last two. The window is 300 seconds either way.", open, [
+// Two signatures by A's own key that § 15.2's rule refuses and other rules may take.
+const honest = byA(shown), honestSig = unb64url(honest.signature!.split(".")[1]), order = ed25519.Point.Fn.ORDER;
+const number = (b: Uint8Array) => BigInt("0x" + hex(b.slice().reverse())), bytes32 = (n: bigint) => unhex(n.toString(16).padStart(64, "0")).reverse();
+const sPlusL = concat(honestSig.subarray(0, 32), bytes32(number(honestSig.subarray(32)) + order));
+const mixedR = (() => {
+  const { prefix, scalar } = ed25519.utils.getExtendedPublicKey(K.A.seed), words = utf8(signingInput(NOW, honest));
+  const sha512 = (...parts: Uint8Array[]) => number(new Uint8Array(createHash("sha512").update(concat(...parts)).digest())) % order;
+  const r = sha512(prefix, words), R = ed25519.Point.BASE.multiply(r).add(ed25519.Point.fromBytes(ORDER_8)).toBytes();
+  return concat(R, bytes32((r + sha512(R, K.A.pub, words) * scalar) % order));
+})();
+must(ed25519.verify(mixedR, utf8(signingInput(NOW, honest)), K.A.pub), "a rule with the cofactor takes the R with a part of order 8");
+
+await push("signatures", "Each is of the handle A but the last three. The window is 300 seconds either way.", open, [
   ["none", { ...byA(shown), signature: undefined }, "signature"],
   ["by another key", sign({ handle: H.A, headers: alert, payload: shown }, K.B.seed), "signature"],
   ["for another payload", { ...byA(shown), payload: shown + " " }, "signature"],
@@ -284,9 +306,19 @@ await push("signatures", "Each is of the handle A but the last two. The window i
   ["300 seconds ahead", byA(shown, alert, NOW + 300), 200], ["301 seconds ahead", byA(shown, alert, NOW + 301), "signature"],
   ["a time changed after signing", { ...byA(shown), signature: byA(shown).signature!.replace(String(NOW), String(NOW + 1)) }, "signature"],
   ["not of the form", { ...byA(shown), signature: "abc" }, "signature"],
+  ["the seconds with a leading zero, signed as given", byA(shown, alert, `0${NOW}`), "signature"],
+  ["S plus the group order", { ...honest, signature: `${NOW}.${b64url(sPlusL)}` }, "signature"], ["R with a part of order 8", { ...honest, signature: `${NOW}.${b64url(mixedR)}` }, "signature"],
+  ["null", { ...honest, signature: null }, "signature"],
   ["a keyless handle needs none", byOld(silent), 200],
-  ["one on a keyless handle isn't looked at", { ...byOld(silent), signature: "abc" }, 200],
-], { sent: [5, 7, 11, 12] });
+  ["one on a keyless handle isn't looked at", { ...byOld(silent), signature: "abc" }, 200], ["null on a keyless handle", { ...byOld(silent), signature: null }, 200],
+], { sent: [5, 7, 15, 16, 17] });
+
+const unsigned = (n: Note): Note => ({ ...n, signature: "abc" });
+await push("the order of the checks", "Two faults in one notification. The first check that fails gives the answer.", { ...open, PUSH_TYPES: "background" }, [
+  ["the form before the signature", unsigned(byA("{")), "bad_notification"], ["the signature before the topic", unsigned(byA(silent, { ...quiet, "apns-topic": "com.example.other" })), "signature"],
+  ["the signature before what is allowed", unsigned(byA(shown)), "signature"], ["the topic before what is allowed", byA(shown, { ...alert, "apns-topic": "com.example.other" }), "bad_notification"],
+  ["the handle before the form", { ...byA("{"), handle: H.A + "=" }, "handle_dead"],
+], { sent: [] });
 
 await push("what a background push may hold", "Any handle, on any instance.", { ...open, PUSH_TYPES: "background" }, [
   ["content-available alone", byOld(silent), 200], ["with fields of the app's own", byOld(`{"aps":{"content-available":1},"v":1,"blob":"AA"}`), 200],
@@ -298,10 +330,11 @@ await push("what a background push may hold", "Any handle, on any instance.", { 
   ["a space", byOld(`{"aps": {"content-available":1}}`), "not_allowed"], ["1.0 for 1", byOld(`{"aps":{"content-available":1.0}}`), "not_allowed"],
   ["a letter escaped that needn't be", byOld(`{"aps":{"content-available":1},"v":"\\u00c5"}`), "not_allowed"], ["the same letter as itself", byOld(`{"aps":{"content-available":1},"v":"Å"}`), 200],
   ["a key that is a whole number, not first", byOld(`{"aps":{"content-available":1},"1":"a"}`), "not_allowed"], ["the same key first", byOld(`{"1":"a","aps":{"content-available":1}}`), 200],
+  ["a lone surrogate, escaped", byOld(`{"aps":{"content-available":1},"v":"\\ud800"}`), "not_allowed"], ["a key with a NUL in it", byOld(`{"aps\\u0000":{"alert":"mine"},"aps":{"content-available":1}}`), "not_allowed"],
   ["the bundle ID as the topic", byOld(silent, { ...quiet, "apns-topic": BUNDLE }), 200], ["another push type's topic", byOld(silent, { ...quiet, "apns-topic": `${BUNDLE}.voip` }), "not_allowed"],
   ["another push type's topic, by a keyed handle", byA(silent, { ...quiet, "apns-topic": `${BUNDLE}.push-type.liveactivity` }), "not_allowed"],
   ["alert, which this instance doesn't take", byA(shown), "not_allowed"], ["alert with a keyless handle", byOld(shown, alert), "not_allowed"],
-], { sent: [0, 1, 15, 17, 18] });
+], { sent: [0, 1, 15, 17, 20] });
 await push("a keyless handle where every push type is taken", "", open, [["alert", byOld(shown, alert), "not_allowed"], ["liveactivity", byOld(`{"aps":{}}`, { "apns-push-type": "liveactivity" }), "not_allowed"], ["background", byOld(silent), 200]], { sent: [2] });
 
 const s2 = (aps: string, more = `,"sealed":"${SEALED}"`) => byA(`{"aps":${aps}${more}}`);
@@ -316,44 +349,52 @@ await push("SEALED_ONLY", "OUTER_ALERT is the alert that passes.", strict, [
 
 await push("the form of a notification", "", open, [
   ["a header that isn't Apple's", byA(shown, { ...alert, authorization: "bearer x" }), "bad_notification"], ["no push type", byA(shown, { "apns-priority": "10" }), "bad_notification"], ["a line feed in a header", byA(shown, { ...alert, "apns-collapse-id": "a\nb" }), "bad_notification"], ["an empty header", byA(shown, { ...alert, "apns-collapse-id": "" }), "bad_notification"],
+  ["a header of one space", byA(shown, { ...alert, "apns-collapse-id": " " }), "bad_notification"], ["a space at a header's end", byA(shown, { ...alert, "apns-collapse-id": "a " }), "bad_notification"], ["a space at its beginning", byA(shown, { ...alert, "apns-collapse-id": " a" }), "bad_notification"], ["a header's name in capitals", byA(shown, { "apns-push-type": "alert", "Apns-Priority": "10" }), "bad_notification"],
   ["another app's topic", byA(shown, { ...alert, "apns-topic": "com.example.other" }), "bad_notification"], ["a topic that only begins alike", byA(shown, { ...alert, "apns-topic": `${BUNDLE}2` }), "bad_notification"],
   ["an empty payload", byA(""), "bad_notification"], ["not JSON", byA("{"), "bad_notification"], ["an array", byA("[]"), "bad_notification"],
-  ["5,121 bytes", byA(`{"a":"${"x".repeat(5121 - 8)}"}`), "bad_notification"], ["5,120 bytes: Apple judges it", byA(`{"a":"${"x".repeat(5120 - 8)}"}`), 413],
-], { stub: { [tok(fields.A)]: { status: 413, reason: "PayloadTooLarge" } }, sent: [10] });
+  ["5,121 bytes in fewer characters", byA(`{"a":"${"é".repeat(2556)}x"}`), "bad_notification"], ["5,121 bytes", byA(`{"a":"${"x".repeat(5121 - 8)}"}`), "bad_notification"], ["5,120 bytes: Apple judges it", byA(`{"a":"${"x".repeat(5120 - 8)}"}`), 413],
+  ["a space inside a header", byB(shown, { ...alert, "apns-collapse-id": "a b" }), 200],
+], { stub: { [tok(fields.A)]: { status: 413, reason: "PayloadTooLarge" } }, sent: [15, 16] });
 // Told in words: a file that holds a lone surrogate, even escaped, can't be read by every JSON reader (Apple's refuses it).
 const lone = await relay({ notifications: [byA(`{"aps":{"alert":"\ud800"}}`)] }, open, {});
 same(lone.answer.results, [{ error: "bad_notification" }], "a lone surrogate");
 
-const apples: [string, Apple][] = [["ok", { status: 200 }], ["gone", { status: 410, reason: "Unregistered" }], ["bad token", { status: 400, reason: "BadDeviceToken" }], ["the instance's key is at fault", { status: 403, reason: "InvalidProviderToken" }], ["too many", { status: 429, reason: "TooManyRequests" }], ["Apple's fault", { status: 503, reason: "ServiceUnavailable" }]];
+const apples: [string, Apple][] = [["ok", { status: 200 }], ["gone", { status: 410, reason: "Unregistered" }], ["bad token", { status: 400, reason: "BadDeviceToken" }], ["the instance's key is at fault", { status: 403, reason: "InvalidProviderToken" }], ["too many", { status: 429, reason: "TooManyRequests" }], ["Apple's fault", { status: 503, reason: "ServiceUnavailable" }],
+  ["a 429 of another reason", { status: 429, reason: "TooManyProviderTokenUpdates" }], ["the connection was idle", { status: 400, reason: "IdleTimeout" }], ["a path Apple doesn't know", { status: 404, reason: "BadPath" }], ["a method Apple doesn't take", { status: 405, reason: "MethodNotAllowed" }], ["another 400", { status: 400, reason: "BadCollapseId" }]];
 const phones = await Promise.all(apples.map(async ([l]) => { const k = signer(`apple ${l}`), f: Handle = { ...base, token: token(`v2 ${l}`), key: k.pub }; return { f, note: sign({ handle: await sealHandle(f, l), headers: alert, payload: shown }, k.seed) }; }));
 const stub = Object.fromEntries(phones.map((p, i) => [tok(p.f), apples[i][1]]));
-await push("Apple's answers", "Passed on as they are. A 410's `timestamp` is left out.", open, phones.map((p, i) => [apples[i][0], p.note, apples[i][1].status]), { stub, retryAfter: 1200 });
-await push("Apple's answers, with no 429", "", open, [0, 3].map((i) => [apples[i][0], phones[i].note, apples[i][1].status]), { stub, retryAfter: 60 });
+const waits: Record<string, number> = { "the instance's key is at fault": 60, "too many": 1200, "Apple's fault": 60, "a 429 of another reason": 60, "the connection was idle": 60, "a path Apple doesn't know": 60, "a method Apple doesn't take": 60 };
+const phone = (name: string): [string, Note, Want, number?] => { const i = apples.findIndex(([l]) => l === name); return [name, phones[i].note, apples[i][1].status, waits[name]]; };
+await push("Apple's answers", "Passed on as they are. A 410's `timestamp` is left out.", open, apples.map(([l]) => phone(l)), { stub });
+await push("one phone's wait is its own", "The window is 2.", { ...open, sendBudget: 2 }, [phone("too many"), phone("ok"), ["past the window: sent again at once", byB(shown), "try_again", 0]], { stub, sent: [0, 1] });
+const stranger = { ...byA(shown), handle: await sealHandle(fields.A, "stranger", STRANGER) }, newer = { ...byA(shown), handle: await sealHandle(fields.A, "layout 3", CURRENT, concat(u8(3), layoutA.subarray(1))) };
+await push("a handle this relay can't open yet", "", open, [["under a key ID the relay doesn't hold", stranger, "try_again", 60], ["of a newer layout", newer, "try_again", 60], ["under a retired key ID", { ...byA(shown), handle: await sealHandle(fields.A, "retired", RETIRED) }, "handle_dead"]], { sent: [] });
 
 await push("the window and MAX_OPEN", "The window is 2 and MAX_OPEN 6. One that fails a check takes no place in the window.", { ...open, sendBudget: 2, maxOpen: 6 }, [
-  ["refused: no place taken", { ...byA(shown), signature: undefined }, "signature"], ["sent", byA(shown), 200], ["sent", byB(shown), 200], ["past the window", byA(shown), "try_again"],
-  ["past the window, but its handle is dead", { ...byA(shown), handle: H.A + "=" }, "handle_dead"], ["past the window, but its signature is wrong", { ...byA(shown), signature: "abc" }, "signature"], ["past MAX_OPEN: never opened", { ...byA(shown), handle: H.A + "=" }, "try_again"],
+  ["refused: no place taken", { ...byA(shown), signature: undefined }, "signature"], ["sent", byA(shown), 200], ["sent", byB(shown), 200], ["past the window", byA(shown), "try_again", 0],
+  ["past the window, but its handle is dead", { ...byA(shown), handle: H.A + "=" }, "handle_dead"], ["past the window, but its signature is wrong", { ...byA(shown), signature: "abc" }, "signature"], ["past MAX_OPEN: never opened", { ...byA(shown), handle: H.A + "=" }, "try_again", 0],
 ], { sent: [1, 2] });
 
 const bq = (n: (p: string, h: Record<string, string>) => Note) => n(silent, quiet);
 await push("one push for each device", "`onePerDevice`. A and A2 are two handles of one device. No result has an `apns-id`.", { ...open, sendBudget: 3 }, [
-  ["phone A: sent", bq(byA), 200], ["phone A by its other handle: takes the first one's answer", bq(byA2), 200], ["phone B", bq(byB), 410], ["phone A again, past the window: it doesn't say that it is a duplicate", bq(byA), "try_again"],
+  ["phone A: sent", bq(byA), 200], ["phone A by its other handle: takes the first one's answer", bq(byA2), 200], ["phone B", bq(byB), 410], ["phone A again, past the window: it doesn't say that it is a duplicate", bq(byA), "try_again", 0],
 ], { onePerDevice: true, stub: { [tok(fields.B)]: { status: 410, reason: "Unregistered" } }, sent: [0, 2] });
-await push("the same without onePerDevice", "Every one is sent, and has an `apns-id`.", open, [["phone A", bq(byA), 200], ["phone A by its other handle", bq(byA2), 200]], { sent: [0, 1] });
+await push("the same without onePerDevice", "`null` is the same as left out. Every one is sent, and has an `apns-id`.", open, [["phone A", bq(byA), 200], ["phone A by its other handle", bq(byA2), 200]], { onePerDevice: null, sent: [0, 1] });
 
 const oneNote = byA(shown), refusals: Record<string, unknown>[] = [];
 function refuse(name: string, body: string, status: number, error: string, make?: string) { same(checkRequest(body), { status, error }, `request '${name}'`); refusals.push({ name, ...(make ? { make } : { body }), status, error }); }
 refuse("not JSON", "x", 400, "bad_request"); refuse("no notifications", "{}", 400, "bad_request"); refuse("an empty list", `{"notifications":[]}`, 400, "bad_request");
 refuse("a payload that is an object", JSON.stringify({ notifications: [{ ...oneNote, payload: {} }] }), 400, "bad_request"); refuse("a header that is a number", JSON.stringify({ notifications: [{ ...oneNote, headers: { ...alert, "apns-priority": 10 } }] }), 400, "bad_request");
+refuse("no headers", JSON.stringify({ notifications: [{ ...oneNote, headers: undefined }] }), 400, "bad_request"); refuse("a signature that is a number, on a keyless handle", JSON.stringify({ notifications: [{ ...byOld(silent), signature: 5 }] }), 400, "bad_request");
+refuse("onePerDevice with no push type", JSON.stringify({ notifications: [byOld(silent, {})], onePerDevice: true }), 400, "bad_request");
 refuse("onePerDevice as a string", JSON.stringify({ notifications: [byOld(silent)], onePerDevice: "true" }), 400, "bad_request");
 refuse("onePerDevice with one alert in it", JSON.stringify({ notifications: [byOld(silent), oneNote], onePerDevice: true }), 400, "bad_request");
 must(checkRequest(JSON.stringify({ notifications: Array(100).fill(oneNote) })) === null, "100 are allowed");
 refuse("101 notifications", JSON.stringify({ notifications: Array(101).fill(oneNote) }), 413, "too_many", "the notification below, 101 times");
 refuse("a body over 1 MB", JSON.stringify({ notifications: [{ ...oneNote, payload: "x".repeat(1024 * 1024) }] }), 413, "too_large", "the notification below with a payload of 1,048,576 × \"x\"");
 
-// The signature once more by another library, so the vectors don't rest on one.
 const sig = /^(\d+)\.(.+)$/.exec(oneNote.signature!)!;
-must(await subtle.verify("Ed25519", await subtle.importKey("raw", K.A.pub, "Ed25519", false, ["verify"]), unb64url(sig[2]), utf8(signingInput(sig[1], oneNote))), "WebCrypto verifies the signature");
+must(ed25519.verify(unb64url(sig[2]), utf8(signingInput(sig[1], oneNote)), K.A.pub), "another library verifies the signature");
 
 export const vector = {
   about: "The v2 route (PROTOCOL.md § 14 to § 20), with Apple stubbed. The relay's clock is `now`.",

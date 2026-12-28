@@ -444,13 +444,12 @@
             "status": 200,
             "apns-id": "<Apple's>"
           }
-        ],
-        "retryAfter": 0
+        ]
       }
     },
     {
       "name": "signatures",
-      "about": "Each is of the handle A but the last two. The window is 300 seconds either way.",
+      "about": "Each is of the handle A but the last three. The window is 300 seconds either way.",
       "settings": {
         "PUSH_TYPES": "*",
         "SEALED_ONLY": false,
@@ -559,6 +558,42 @@
             "signature": "abc"
           },
           {
+            "handle": "AQIq8W0AyJxhEqL1UZ5Dmt8fYGrvFDQ6wXhDlQAI3LFPeakyaCWaJmGgU5BDFYWKIPlU-QURPD93a7vH99Ge1_MJGeGvhrhFfqIBs0RIj9st-gDVniY7ONbXQ-rASJBN-bsgc6CXY99Jk2Xb_VqhQZL1_yYdXoALCiZ46i4098Eo91Pw",
+            "headers": {
+              "apns-push-type": "alert",
+              "apns-priority": "10"
+            },
+            "payload": "{\"aps\":{\"alert\":{\"title\":\"Example\",\"body\":\"New message\"},\"mutable-content\":1,\"sound\":\"default\"},\"sealed\":\"ASh8vQePYeRaVjPvzhb1cGlV7vslgAFF1EXSeGuyN8Ni9kTyGblF7FmIwP6iKllBbe5UBmymLQ5YGS0sa_AKL5jJgJiAATCvDRpt8qC_bx8339NfPSgr0-qj6YcAp3hj1aGWwD1kmhHdQq0KWXbUx8UNZiWCRDU6rPrNh7glTslAg0oOy8NvdEKxZxboWS8GsuRl6S6evi0bZC-v4SPMMG6x60ahD7DyHGBGDzmcUI9CtbTaIsWsbsKdCBAKOg2_84-rTz-734rBK7g3onPpSr6epa-VK42R4LkLp-lPARIknAG5h8rqt8uZRhmo6A4hZBCt_LNrIFq6LAwdz6yDDiF4OQZNtToQQzuJ9I-1-yFn_dNovOJVntD7iH94Y5Q0WEUKWQqSrQzatXpcaz5LU74\"}",
+            "signature": "01796151700.fuOI-g8FlnJ2DD7F0oGRrkavJDtvho-j2eAY0m3AYAoFaoMGH1cubuDM9JwWNtf7J3e9mIqCMIvUvsnsBvHlBg"
+          },
+          {
+            "handle": "AQIq8W0AyJxhEqL1UZ5Dmt8fYGrvFDQ6wXhDlQAI3LFPeakyaCWaJmGgU5BDFYWKIPlU-QURPD93a7vH99Ge1_MJGeGvhrhFfqIBs0RIj9st-gDVniY7ONbXQ-rASJBN-bsgc6CXY99Jk2Xb_VqhQZL1_yYdXoALCiZ46i4098Eo91Pw",
+            "headers": {
+              "apns-push-type": "alert",
+              "apns-priority": "10"
+            },
+            "payload": "{\"aps\":{\"alert\":{\"title\":\"Example\",\"body\":\"New message\"},\"mutable-content\":1,\"sound\":\"default\"},\"sealed\":\"ASh8vQePYeRaVjPvzhb1cGlV7vslgAFF1EXSeGuyN8Ni9kTyGblF7FmIwP6iKllBbe5UBmymLQ5YGS0sa_AKL5jJgJiAATCvDRpt8qC_bx8339NfPSgr0-qj6YcAp3hj1aGWwD1kmhHdQq0KWXbUx8UNZiWCRDU6rPrNh7glTslAg0oOy8NvdEKxZxboWS8GsuRl6S6evi0bZC-v4SPMMG6x60ahD7DyHGBGDzmcUI9CtbTaIsWsbsKdCBAKOg2_84-rTz-734rBK7g3onPpSr6epa-VK42R4LkLp-lPARIknAG5h8rqt8uZRhmo6A4hZBCt_LNrIFq6LAwdz6yDDiF4OQZNtToQQzuJ9I-1-yFn_dNovOJVntD7iH94Y5Q0WEUKWQqSrQzatXpcaz5LU74\"}",
+            "signature": "1796151700.uSVldNW9zc31MlFnzANNUfjEzHCNplsXJoxPvUdHkc9IG7KbXMw_u_av899wk3P0px_lKcN3YgNekNH9e7_cGQ"
+          },
+          {
+            "handle": "AQIq8W0AyJxhEqL1UZ5Dmt8fYGrvFDQ6wXhDlQAI3LFPeakyaCWaJmGgU5BDFYWKIPlU-QURPD93a7vH99Ge1_MJGeGvhrhFfqIBs0RIj9st-gDVniY7ONbXQ-rASJBN-bsgc6CXY99Jk2Xb_VqhQZL1_yYdXoALCiZ46i4098Eo91Pw",
+            "headers": {
+              "apns-push-type": "alert",
+              "apns-priority": "10"
+            },
+            "payload": "{\"aps\":{\"alert\":{\"title\":\"Example\",\"body\":\"New message\"},\"mutable-content\":1,\"sound\":\"default\"},\"sealed\":\"ASh8vQePYeRaVjPvzhb1cGlV7vslgAFF1EXSeGuyN8Ni9kTyGblF7FmIwP6iKllBbe5UBmymLQ5YGS0sa_AKL5jJgJiAATCvDRpt8qC_bx8339NfPSgr0-qj6YcAp3hj1aGWwD1kmhHdQq0KWXbUx8UNZiWCRDU6rPrNh7glTslAg0oOy8NvdEKxZxboWS8GsuRl6S6evi0bZC-v4SPMMG6x60ahD7DyHGBGDzmcUI9CtbTaIsWsbsKdCBAKOg2_84-rTz-734rBK7g3onPpSr6epa-VK42R4LkLp-lPARIknAG5h8rqt8uZRhmo6A4hZBCt_LNrIFq6LAwdz6yDDiF4OQZNtToQQzuJ9I-1-yFn_dNovOJVntD7iH94Y5Q0WEUKWQqSrQzatXpcaz5LU74\"}",
+            "signature": "1796151700.gBGIht1c1Kq8AN_Xpw9tjBvszkC8tZsjG3hEI-LTJ87WI0Y2ADimHpE8xYvKzV0JFfpKR6sfzGsnrsFyPnUdDw"
+          },
+          {
+            "handle": "AQIq8W0AyJxhEqL1UZ5Dmt8fYGrvFDQ6wXhDlQAI3LFPeakyaCWaJmGgU5BDFYWKIPlU-QURPD93a7vH99Ge1_MJGeGvhrhFfqIBs0RIj9st-gDVniY7ONbXQ-rASJBN-bsgc6CXY99Jk2Xb_VqhQZL1_yYdXoALCiZ46i4098Eo91Pw",
+            "headers": {
+              "apns-push-type": "alert",
+              "apns-priority": "10"
+            },
+            "payload": "{\"aps\":{\"alert\":{\"title\":\"Example\",\"body\":\"New message\"},\"mutable-content\":1,\"sound\":\"default\"},\"sealed\":\"ASh8vQePYeRaVjPvzhb1cGlV7vslgAFF1EXSeGuyN8Ni9kTyGblF7FmIwP6iKllBbe5UBmymLQ5YGS0sa_AKL5jJgJiAATCvDRpt8qC_bx8339NfPSgr0-qj6YcAp3hj1aGWwD1kmhHdQq0KWXbUx8UNZiWCRDU6rPrNh7glTslAg0oOy8NvdEKxZxboWS8GsuRl6S6evi0bZC-v4SPMMG6x60ahD7DyHGBGDzmcUI9CtbTaIsWsbsKdCBAKOg2_84-rTz-734rBK7g3onPpSr6epa-VK42R4LkLp-lPARIknAG5h8rqt8uZRhmo6A4hZBCt_LNrIFq6LAwdz6yDDiF4OQZNtToQQzuJ9I-1-yFn_dNovOJVntD7iH94Y5Q0WEUKWQqSrQzatXpcaz5LU74\"}",
+            "signature": null
+          },
+          {
             "handle": "AQKvBgvTNF7UAmU73x66mI6nhDpaBtWI4v4L45FiMhFD7ByRxFNd6xTSOFj76DJMurmwC-P3-VJNzobXZHYXmsSfJJYG8S8NcnKUo75Zfp0Z5DdxqzGKoAq9_qBkzHkSmxcf5A",
             "headers": {
               "apns-push-type": "background",
@@ -574,6 +609,15 @@
             },
             "payload": "{\"aps\":{\"content-available\":1},\"sealed\":\"ASh8vQePYeRaVjPvzhb1cGlV7vslgAFF1EXSeGuyN8Ni9kTyGblF7FmIwP6iKllBbe5UBmymLQ5YGS0sa_AKL5jJgJiAATCvDRpt8qC_bx8339NfPSgr0-qj6YcAp3hj1aGWwD1kmhHdQq0KWXbUx8UNZiWCRDU6rPrNh7glTslAg0oOy8NvdEKxZxboWS8GsuRl6S6evi0bZC-v4SPMMG6x60ahD7DyHGBGDzmcUI9CtbTaIsWsbsKdCBAKOg2_84-rTz-734rBK7g3onPpSr6epa-VK42R4LkLp-lPARIknAG5h8rqt8uZRhmo6A4hZBCt_LNrIFq6LAwdz6yDDiF4OQZNtToQQzuJ9I-1-yFn_dNovOJVntD7iH94Y5Q0WEUKWQqSrQzatXpcaz5LU74\"}",
             "signature": "abc"
+          },
+          {
+            "handle": "AQKvBgvTNF7UAmU73x66mI6nhDpaBtWI4v4L45FiMhFD7ByRxFNd6xTSOFj76DJMurmwC-P3-VJNzobXZHYXmsSfJJYG8S8NcnKUo75Zfp0Z5DdxqzGKoAq9_qBkzHkSmxcf5A",
+            "headers": {
+              "apns-push-type": "background",
+              "apns-priority": "5"
+            },
+            "payload": "{\"aps\":{\"content-available\":1},\"sealed\":\"ASh8vQePYeRaVjPvzhb1cGlV7vslgAFF1EXSeGuyN8Ni9kTyGblF7FmIwP6iKllBbe5UBmymLQ5YGS0sa_AKL5jJgJiAATCvDRpt8qC_bx8339NfPSgr0-qj6YcAp3hj1aGWwD1kmhHdQq0KWXbUx8UNZiWCRDU6rPrNh7glTslAg0oOy8NvdEKxZxboWS8GsuRl6S6evi0bZC-v4SPMMG6x60ahD7DyHGBGDzmcUI9CtbTaIsWsbsKdCBAKOg2_84-rTz-734rBK7g3onPpSr6epa-VK42R4LkLp-lPARIknAG5h8rqt8uZRhmo6A4hZBCt_LNrIFq6LAwdz6yDDiF4OQZNtToQQzuJ9I-1-yFn_dNovOJVntD7iH94Y5Q0WEUKWQqSrQzatXpcaz5LU74\"}",
+            "signature": null
           }
         ]
       },
@@ -589,8 +633,13 @@
         "301 seconds ahead",
         "a time changed after signing",
         "not of the form",
+        "the seconds with a leading zero, signed as given",
+        "S plus the group order",
+        "R with a part of order 8",
+        "null",
         "a keyless handle needs none",
-        "one on a keyless handle isn't looked at"
+        "one on a keyless handle isn't looked at",
+        "null on a keyless handle"
       ],
       "appleRequests": [
         {
@@ -620,7 +669,7 @@
           }
         },
         {
-          "notification": 11,
+          "notification": 15,
           "url": "https://api.push.apple.com/3/device/6a60e1b834e795b2a17d785e39b413fc8888ba336c7bc1c18543e8244dde1ac0",
           "headers": {
             "apns-push-type": "background",
@@ -633,7 +682,20 @@
           }
         },
         {
-          "notification": 12,
+          "notification": 16,
+          "url": "https://api.push.apple.com/3/device/6a60e1b834e795b2a17d785e39b413fc8888ba336c7bc1c18543e8244dde1ac0",
+          "headers": {
+            "apns-push-type": "background",
+            "apns-priority": "5",
+            "apns-topic": "com.example.pushapp"
+          },
+          "body": "{\"aps\":{\"content-available\":1},\"sealed\":\"ASh8vQePYeRaVjPvzhb1cGlV7vslgAFF1EXSeGuyN8Ni9kTyGblF7FmIwP6iKllBbe5UBmymLQ5YGS0sa_AKL5jJgJiAATCvDRpt8qC_bx8339NfPSgr0-qj6YcAp3hj1aGWwD1kmhHdQq0KWXbUx8UNZiWCRDU6rPrNh7glTslAg0oOy8NvdEKxZxboWS8GsuRl6S6evi0bZC-v4SPMMG6x60ahD7DyHGBGDzmcUI9CtbTaIsWsbsKdCBAKOg2_84-rTz-734rBK7g3onPpSr6epa-VK42R4LkLp-lPARIknAG5h8rqt8uZRhmo6A4hZBCt_LNrIFq6LAwdz6yDDiF4OQZNtToQQzuJ9I-1-yFn_dNovOJVntD7iH94Y5Q0WEUKWQqSrQzatXpcaz5LU74\"}",
+          "appleAnswers": {
+            "status": 200
+          }
+        },
+        {
+          "notification": 17,
           "url": "https://api.push.apple.com/3/device/6a60e1b834e795b2a17d785e39b413fc8888ba336c7bc1c18543e8244dde1ac0",
           "headers": {
             "apns-push-type": "background",
@@ -684,6 +746,22 @@
             "error": "signature"
           },
           {
+            "error": "signature"
+          },
+          {
+            "error": "signature"
+          },
+          {
+            "error": "signature"
+          },
+          {
+            "error": "signature"
+          },
+          {
+            "status": 200,
+            "apns-id": "<Apple's>"
+          },
+          {
             "status": 200,
             "apns-id": "<Apple's>"
           },
@@ -691,8 +769,96 @@
             "status": 200,
             "apns-id": "<Apple's>"
           }
-        ],
-        "retryAfter": 0
+        ]
+      }
+    },
+    {
+      "name": "the order of the checks",
+      "about": "Two faults in one notification. The first check that fails gives the answer.",
+      "settings": {
+        "PUSH_TYPES": "background",
+        "SEALED_ONLY": false,
+        "OUTER_ALERT": null,
+        "sendBudget": 100,
+        "maxOpen": 100
+      },
+      "request": {
+        "notifications": [
+          {
+            "handle": "AQIq8W0AyJxhEqL1UZ5Dmt8fYGrvFDQ6wXhDlQAI3LFPeakyaCWaJmGgU5BDFYWKIPlU-QURPD93a7vH99Ge1_MJGeGvhrhFfqIBs0RIj9st-gDVniY7ONbXQ-rASJBN-bsgc6CXY99Jk2Xb_VqhQZL1_yYdXoALCiZ46i4098Eo91Pw",
+            "headers": {
+              "apns-push-type": "alert",
+              "apns-priority": "10"
+            },
+            "payload": "{",
+            "signature": "abc"
+          },
+          {
+            "handle": "AQIq8W0AyJxhEqL1UZ5Dmt8fYGrvFDQ6wXhDlQAI3LFPeakyaCWaJmGgU5BDFYWKIPlU-QURPD93a7vH99Ge1_MJGeGvhrhFfqIBs0RIj9st-gDVniY7ONbXQ-rASJBN-bsgc6CXY99Jk2Xb_VqhQZL1_yYdXoALCiZ46i4098Eo91Pw",
+            "headers": {
+              "apns-push-type": "background",
+              "apns-priority": "5",
+              "apns-topic": "com.example.other"
+            },
+            "payload": "{\"aps\":{\"content-available\":1},\"sealed\":\"ASh8vQePYeRaVjPvzhb1cGlV7vslgAFF1EXSeGuyN8Ni9kTyGblF7FmIwP6iKllBbe5UBmymLQ5YGS0sa_AKL5jJgJiAATCvDRpt8qC_bx8339NfPSgr0-qj6YcAp3hj1aGWwD1kmhHdQq0KWXbUx8UNZiWCRDU6rPrNh7glTslAg0oOy8NvdEKxZxboWS8GsuRl6S6evi0bZC-v4SPMMG6x60ahD7DyHGBGDzmcUI9CtbTaIsWsbsKdCBAKOg2_84-rTz-734rBK7g3onPpSr6epa-VK42R4LkLp-lPARIknAG5h8rqt8uZRhmo6A4hZBCt_LNrIFq6LAwdz6yDDiF4OQZNtToQQzuJ9I-1-yFn_dNovOJVntD7iH94Y5Q0WEUKWQqSrQzatXpcaz5LU74\"}",
+            "signature": "abc"
+          },
+          {
+            "handle": "AQIq8W0AyJxhEqL1UZ5Dmt8fYGrvFDQ6wXhDlQAI3LFPeakyaCWaJmGgU5BDFYWKIPlU-QURPD93a7vH99Ge1_MJGeGvhrhFfqIBs0RIj9st-gDVniY7ONbXQ-rASJBN-bsgc6CXY99Jk2Xb_VqhQZL1_yYdXoALCiZ46i4098Eo91Pw",
+            "headers": {
+              "apns-push-type": "alert",
+              "apns-priority": "10"
+            },
+            "payload": "{\"aps\":{\"alert\":{\"title\":\"Example\",\"body\":\"New message\"},\"mutable-content\":1,\"sound\":\"default\"},\"sealed\":\"ASh8vQePYeRaVjPvzhb1cGlV7vslgAFF1EXSeGuyN8Ni9kTyGblF7FmIwP6iKllBbe5UBmymLQ5YGS0sa_AKL5jJgJiAATCvDRpt8qC_bx8339NfPSgr0-qj6YcAp3hj1aGWwD1kmhHdQq0KWXbUx8UNZiWCRDU6rPrNh7glTslAg0oOy8NvdEKxZxboWS8GsuRl6S6evi0bZC-v4SPMMG6x60ahD7DyHGBGDzmcUI9CtbTaIsWsbsKdCBAKOg2_84-rTz-734rBK7g3onPpSr6epa-VK42R4LkLp-lPARIknAG5h8rqt8uZRhmo6A4hZBCt_LNrIFq6LAwdz6yDDiF4OQZNtToQQzuJ9I-1-yFn_dNovOJVntD7iH94Y5Q0WEUKWQqSrQzatXpcaz5LU74\"}",
+            "signature": "abc"
+          },
+          {
+            "handle": "AQIq8W0AyJxhEqL1UZ5Dmt8fYGrvFDQ6wXhDlQAI3LFPeakyaCWaJmGgU5BDFYWKIPlU-QURPD93a7vH99Ge1_MJGeGvhrhFfqIBs0RIj9st-gDVniY7ONbXQ-rASJBN-bsgc6CXY99Jk2Xb_VqhQZL1_yYdXoALCiZ46i4098Eo91Pw",
+            "headers": {
+              "apns-push-type": "alert",
+              "apns-priority": "10",
+              "apns-topic": "com.example.other"
+            },
+            "payload": "{\"aps\":{\"alert\":{\"title\":\"Example\",\"body\":\"New message\"},\"mutable-content\":1,\"sound\":\"default\"},\"sealed\":\"ASh8vQePYeRaVjPvzhb1cGlV7vslgAFF1EXSeGuyN8Ni9kTyGblF7FmIwP6iKllBbe5UBmymLQ5YGS0sa_AKL5jJgJiAATCvDRpt8qC_bx8339NfPSgr0-qj6YcAp3hj1aGWwD1kmhHdQq0KWXbUx8UNZiWCRDU6rPrNh7glTslAg0oOy8NvdEKxZxboWS8GsuRl6S6evi0bZC-v4SPMMG6x60ahD7DyHGBGDzmcUI9CtbTaIsWsbsKdCBAKOg2_84-rTz-734rBK7g3onPpSr6epa-VK42R4LkLp-lPARIknAG5h8rqt8uZRhmo6A4hZBCt_LNrIFq6LAwdz6yDDiF4OQZNtToQQzuJ9I-1-yFn_dNovOJVntD7iH94Y5Q0WEUKWQqSrQzatXpcaz5LU74\"}",
+            "signature": "1796151700.j3Fw4l1ZMZAekhz5eQkdop8H5oNVUt4cwKM6wKbAfv1B5ksk4vJB3-_KnX2MZbo1w5RRuEmmuXvJ_gm2Wq4WDw"
+          },
+          {
+            "handle": "AQIq8W0AyJxhEqL1UZ5Dmt8fYGrvFDQ6wXhDlQAI3LFPeakyaCWaJmGgU5BDFYWKIPlU-QURPD93a7vH99Ge1_MJGeGvhrhFfqIBs0RIj9st-gDVniY7ONbXQ-rASJBN-bsgc6CXY99Jk2Xb_VqhQZL1_yYdXoALCiZ46i4098Eo91Pw=",
+            "headers": {
+              "apns-push-type": "alert",
+              "apns-priority": "10"
+            },
+            "payload": "{",
+            "signature": "1796151700.DZS2DRrGfXbvQeX6ZDW-ltfN1SznOkLyCG_5eeSfWuHQ6lelTb3yX00dYjWIfYWi8LDXaAeHOxq05ur-Wu2EAg"
+          }
+        ]
+      },
+      "notes": [
+        "the form before the signature",
+        "the signature before the topic",
+        "the signature before what is allowed",
+        "the topic before what is allowed",
+        "the handle before the form"
+      ],
+      "appleRequests": [],
+      "response": {
+        "results": [
+          {
+            "error": "bad_notification"
+          },
+          {
+            "error": "signature"
+          },
+          {
+            "error": "signature"
+          },
+          {
+            "error": "bad_notification"
+          },
+          {
+            "error": "handle_dead"
+          }
+        ]
       }
     },
     {
@@ -856,6 +1022,22 @@
             "handle": "AQKvBgvTNF7UAmU73x66mI6nhDpaBtWI4v4L45FiMhFD7ByRxFNd6xTSOFj76DJMurmwC-P3-VJNzobXZHYXmsSfJJYG8S8NcnKUo75Zfp0Z5DdxqzGKoAq9_qBkzHkSmxcf5A",
             "headers": {
               "apns-push-type": "background",
+              "apns-priority": "5"
+            },
+            "payload": "{\"aps\":{\"content-available\":1},\"v\":\"\\ud800\"}"
+          },
+          {
+            "handle": "AQKvBgvTNF7UAmU73x66mI6nhDpaBtWI4v4L45FiMhFD7ByRxFNd6xTSOFj76DJMurmwC-P3-VJNzobXZHYXmsSfJJYG8S8NcnKUo75Zfp0Z5DdxqzGKoAq9_qBkzHkSmxcf5A",
+            "headers": {
+              "apns-push-type": "background",
+              "apns-priority": "5"
+            },
+            "payload": "{\"aps\\u0000\":{\"alert\":\"mine\"},\"aps\":{\"content-available\":1}}"
+          },
+          {
+            "handle": "AQKvBgvTNF7UAmU73x66mI6nhDpaBtWI4v4L45FiMhFD7ByRxFNd6xTSOFj76DJMurmwC-P3-VJNzobXZHYXmsSfJJYG8S8NcnKUo75Zfp0Z5DdxqzGKoAq9_qBkzHkSmxcf5A",
+            "headers": {
+              "apns-push-type": "background",
               "apns-priority": "5",
               "apns-topic": "com.example.pushapp"
             },
@@ -918,6 +1100,8 @@
         "the same letter as itself",
         "a key that is a whole number, not first",
         "the same key first",
+        "a lone surrogate, escaped",
+        "a key with a NUL in it",
         "the bundle ID as the topic",
         "another push type's topic",
         "another push type's topic, by a keyed handle",
@@ -978,7 +1162,7 @@
           }
         },
         {
-          "notification": 18,
+          "notification": 20,
           "url": "https://api.push.apple.com/3/device/6a60e1b834e795b2a17d785e39b413fc8888ba336c7bc1c18543e8244dde1ac0",
           "headers": {
             "apns-push-type": "background",
@@ -1052,6 +1236,12 @@
             "apns-id": "<Apple's>"
           },
           {
+            "error": "not_allowed"
+          },
+          {
+            "error": "not_allowed"
+          },
+          {
             "status": 200,
             "apns-id": "<Apple's>"
           },
@@ -1067,8 +1257,7 @@
           {
             "error": "not_allowed"
           }
-        ],
-        "retryAfter": 0
+        ]
       }
     },
     {
@@ -1140,8 +1329,7 @@
             "status": 200,
             "apns-id": "<Apple's>"
           }
-        ],
-        "retryAfter": 0
+        ]
       }
     },
     {
@@ -1441,8 +1629,7 @@
             "status": 200,
             "apns-id": "<Apple's>"
           }
-        ],
-        "retryAfter": 0
+        ]
       }
     },
     {
@@ -1500,6 +1687,45 @@
             "headers": {
               "apns-push-type": "alert",
               "apns-priority": "10",
+              "apns-collapse-id": " "
+            },
+            "payload": "{\"aps\":{\"alert\":{\"title\":\"Example\",\"body\":\"New message\"},\"mutable-content\":1,\"sound\":\"default\"},\"sealed\":\"ASh8vQePYeRaVjPvzhb1cGlV7vslgAFF1EXSeGuyN8Ni9kTyGblF7FmIwP6iKllBbe5UBmymLQ5YGS0sa_AKL5jJgJiAATCvDRpt8qC_bx8339NfPSgr0-qj6YcAp3hj1aGWwD1kmhHdQq0KWXbUx8UNZiWCRDU6rPrNh7glTslAg0oOy8NvdEKxZxboWS8GsuRl6S6evi0bZC-v4SPMMG6x60ahD7DyHGBGDzmcUI9CtbTaIsWsbsKdCBAKOg2_84-rTz-734rBK7g3onPpSr6epa-VK42R4LkLp-lPARIknAG5h8rqt8uZRhmo6A4hZBCt_LNrIFq6LAwdz6yDDiF4OQZNtToQQzuJ9I-1-yFn_dNovOJVntD7iH94Y5Q0WEUKWQqSrQzatXpcaz5LU74\"}",
+            "signature": "1796151700.CGuaVsjrf4tAagatVH3E1h3nMUImKavW2oIaLBzZKuiAgFRxju8IhG2TS0MKhONh49cfZeKP-s69gAbFVbPwCQ"
+          },
+          {
+            "handle": "AQIq8W0AyJxhEqL1UZ5Dmt8fYGrvFDQ6wXhDlQAI3LFPeakyaCWaJmGgU5BDFYWKIPlU-QURPD93a7vH99Ge1_MJGeGvhrhFfqIBs0RIj9st-gDVniY7ONbXQ-rASJBN-bsgc6CXY99Jk2Xb_VqhQZL1_yYdXoALCiZ46i4098Eo91Pw",
+            "headers": {
+              "apns-push-type": "alert",
+              "apns-priority": "10",
+              "apns-collapse-id": "a "
+            },
+            "payload": "{\"aps\":{\"alert\":{\"title\":\"Example\",\"body\":\"New message\"},\"mutable-content\":1,\"sound\":\"default\"},\"sealed\":\"ASh8vQePYeRaVjPvzhb1cGlV7vslgAFF1EXSeGuyN8Ni9kTyGblF7FmIwP6iKllBbe5UBmymLQ5YGS0sa_AKL5jJgJiAATCvDRpt8qC_bx8339NfPSgr0-qj6YcAp3hj1aGWwD1kmhHdQq0KWXbUx8UNZiWCRDU6rPrNh7glTslAg0oOy8NvdEKxZxboWS8GsuRl6S6evi0bZC-v4SPMMG6x60ahD7DyHGBGDzmcUI9CtbTaIsWsbsKdCBAKOg2_84-rTz-734rBK7g3onPpSr6epa-VK42R4LkLp-lPARIknAG5h8rqt8uZRhmo6A4hZBCt_LNrIFq6LAwdz6yDDiF4OQZNtToQQzuJ9I-1-yFn_dNovOJVntD7iH94Y5Q0WEUKWQqSrQzatXpcaz5LU74\"}",
+            "signature": "1796151700.uqgUFNssCSRJ8Yaan8ZjGhRizRb5dOE3XZeuvKrq2VfW9CfEcJOsObj1CxjTwflknOHy5suQCzTcunAtPMppBg"
+          },
+          {
+            "handle": "AQIq8W0AyJxhEqL1UZ5Dmt8fYGrvFDQ6wXhDlQAI3LFPeakyaCWaJmGgU5BDFYWKIPlU-QURPD93a7vH99Ge1_MJGeGvhrhFfqIBs0RIj9st-gDVniY7ONbXQ-rASJBN-bsgc6CXY99Jk2Xb_VqhQZL1_yYdXoALCiZ46i4098Eo91Pw",
+            "headers": {
+              "apns-push-type": "alert",
+              "apns-priority": "10",
+              "apns-collapse-id": " a"
+            },
+            "payload": "{\"aps\":{\"alert\":{\"title\":\"Example\",\"body\":\"New message\"},\"mutable-content\":1,\"sound\":\"default\"},\"sealed\":\"ASh8vQePYeRaVjPvzhb1cGlV7vslgAFF1EXSeGuyN8Ni9kTyGblF7FmIwP6iKllBbe5UBmymLQ5YGS0sa_AKL5jJgJiAATCvDRpt8qC_bx8339NfPSgr0-qj6YcAp3hj1aGWwD1kmhHdQq0KWXbUx8UNZiWCRDU6rPrNh7glTslAg0oOy8NvdEKxZxboWS8GsuRl6S6evi0bZC-v4SPMMG6x60ahD7DyHGBGDzmcUI9CtbTaIsWsbsKdCBAKOg2_84-rTz-734rBK7g3onPpSr6epa-VK42R4LkLp-lPARIknAG5h8rqt8uZRhmo6A4hZBCt_LNrIFq6LAwdz6yDDiF4OQZNtToQQzuJ9I-1-yFn_dNovOJVntD7iH94Y5Q0WEUKWQqSrQzatXpcaz5LU74\"}",
+            "signature": "1796151700.l4unnHj91nWZdKOoI12Vrvlqm83dOTJSYwsELhLEChmdfE87PO-1-vxifp7dSCdgVfEEaJq2eXdeN3r-DCyxAg"
+          },
+          {
+            "handle": "AQIq8W0AyJxhEqL1UZ5Dmt8fYGrvFDQ6wXhDlQAI3LFPeakyaCWaJmGgU5BDFYWKIPlU-QURPD93a7vH99Ge1_MJGeGvhrhFfqIBs0RIj9st-gDVniY7ONbXQ-rASJBN-bsgc6CXY99Jk2Xb_VqhQZL1_yYdXoALCiZ46i4098Eo91Pw",
+            "headers": {
+              "apns-push-type": "alert",
+              "Apns-Priority": "10"
+            },
+            "payload": "{\"aps\":{\"alert\":{\"title\":\"Example\",\"body\":\"New message\"},\"mutable-content\":1,\"sound\":\"default\"},\"sealed\":\"ASh8vQePYeRaVjPvzhb1cGlV7vslgAFF1EXSeGuyN8Ni9kTyGblF7FmIwP6iKllBbe5UBmymLQ5YGS0sa_AKL5jJgJiAATCvDRpt8qC_bx8339NfPSgr0-qj6YcAp3hj1aGWwD1kmhHdQq0KWXbUx8UNZiWCRDU6rPrNh7glTslAg0oOy8NvdEKxZxboWS8GsuRl6S6evi0bZC-v4SPMMG6x60ahD7DyHGBGDzmcUI9CtbTaIsWsbsKdCBAKOg2_84-rTz-734rBK7g3onPpSr6epa-VK42R4LkLp-lPARIknAG5h8rqt8uZRhmo6A4hZBCt_LNrIFq6LAwdz6yDDiF4OQZNtToQQzuJ9I-1-yFn_dNovOJVntD7iH94Y5Q0WEUKWQqSrQzatXpcaz5LU74\"}",
+            "signature": "1796151700.QFcskZbz8Z4b-PIOTSs6eMbJLa-05hTzSMC9tuwNJilonnPWi-__Ol79bkDuJ7DZ3v3Dx8CqORBsyJCDa3CsAg"
+          },
+          {
+            "handle": "AQIq8W0AyJxhEqL1UZ5Dmt8fYGrvFDQ6wXhDlQAI3LFPeakyaCWaJmGgU5BDFYWKIPlU-QURPD93a7vH99Ge1_MJGeGvhrhFfqIBs0RIj9st-gDVniY7ONbXQ-rASJBN-bsgc6CXY99Jk2Xb_VqhQZL1_yYdXoALCiZ46i4098Eo91Pw",
+            "headers": {
+              "apns-push-type": "alert",
+              "apns-priority": "10",
               "apns-topic": "com.example.other"
             },
             "payload": "{\"aps\":{\"alert\":{\"title\":\"Example\",\"body\":\"New message\"},\"mutable-content\":1,\"sound\":\"default\"},\"sealed\":\"ASh8vQePYeRaVjPvzhb1cGlV7vslgAFF1EXSeGuyN8Ni9kTyGblF7FmIwP6iKllBbe5UBmymLQ5YGS0sa_AKL5jJgJiAATCvDRpt8qC_bx8339NfPSgr0-qj6YcAp3hj1aGWwD1kmhHdQq0KWXbUx8UNZiWCRDU6rPrNh7glTslAg0oOy8NvdEKxZxboWS8GsuRl6S6evi0bZC-v4SPMMG6x60ahD7DyHGBGDzmcUI9CtbTaIsWsbsKdCBAKOg2_84-rTz-734rBK7g3onPpSr6epa-VK42R4LkLp-lPARIknAG5h8rqt8uZRhmo6A4hZBCt_LNrIFq6LAwdz6yDDiF4OQZNtToQQzuJ9I-1-yFn_dNovOJVntD7iH94Y5Q0WEUKWQqSrQzatXpcaz5LU74\"}",
@@ -1548,6 +1774,15 @@
               "apns-push-type": "alert",
               "apns-priority": "10"
             },
+            "payload": "{\"a\":\"ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééx\"}",
+            "signature": "1796151700.TyDbilkepRkS0WImv8xDAvEZUTINiVUjIeVlrVptRpSaDXKmd_nWRce5HQfw7OL3pd0kqDaxI-JcdukPqNcZAw"
+          },
+          {
+            "handle": "AQIq8W0AyJxhEqL1UZ5Dmt8fYGrvFDQ6wXhDlQAI3LFPeakyaCWaJmGgU5BDFYWKIPlU-QURPD93a7vH99Ge1_MJGeGvhrhFfqIBs0RIj9st-gDVniY7ONbXQ-rASJBN-bsgc6CXY99Jk2Xb_VqhQZL1_yYdXoALCiZ46i4098Eo91Pw",
+            "headers": {
+              "apns-push-type": "alert",
+              "apns-priority": "10"
+            },
             "payload": "{\"a\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}",
             "signature": "1796151700.247yt3gK6aDq1Egf2PkI7zTYXsf_ObJ7BGK5NYhjvaQsjz6AYVoVAp52teoIn55bSAlQpsyGCM7jkxUGVYWuAg"
           },
@@ -1559,6 +1794,16 @@
             },
             "payload": "{\"a\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}",
             "signature": "1796151700.fu6U8jS0gj0C38kOQig1rzpJLxV2ngMr6G_CvpjEO6_dGH8GGJCuJHcbRu73c1dq5z9-2lvEPLAqOSiVVLefAw"
+          },
+          {
+            "handle": "AQLqSaQzmFxpJoeU7nqOu6_pbD0tOy6SK0OszbbavJ560gI_Hd5MS6juUYuUXbnf7lnObSZ8Ya73lctFjmj-LMnQDjKc5lJN2oV_FhNYewhEIef9UCBJNAOvs5xGx8x3hHA7_zygXbbeS0KiDR53cNPTkW_752StlZJW5Eyi7nFNV5fh",
+            "headers": {
+              "apns-push-type": "alert",
+              "apns-priority": "10",
+              "apns-collapse-id": "a b"
+            },
+            "payload": "{\"aps\":{\"alert\":{\"title\":\"Example\",\"body\":\"New message\"},\"mutable-content\":1,\"sound\":\"default\"},\"sealed\":\"ASh8vQePYeRaVjPvzhb1cGlV7vslgAFF1EXSeGuyN8Ni9kTyGblF7FmIwP6iKllBbe5UBmymLQ5YGS0sa_AKL5jJgJiAATCvDRpt8qC_bx8339NfPSgr0-qj6YcAp3hj1aGWwD1kmhHdQq0KWXbUx8UNZiWCRDU6rPrNh7glTslAg0oOy8NvdEKxZxboWS8GsuRl6S6evi0bZC-v4SPMMG6x60ahD7DyHGBGDzmcUI9CtbTaIsWsbsKdCBAKOg2_84-rTz-734rBK7g3onPpSr6epa-VK42R4LkLp-lPARIknAG5h8rqt8uZRhmo6A4hZBCt_LNrIFq6LAwdz6yDDiF4OQZNtToQQzuJ9I-1-yFn_dNovOJVntD7iH94Y5Q0WEUKWQqSrQzatXpcaz5LU74\"}",
+            "signature": "1796151700.33gU-w46zfoerCf-xROzqqlx0dORJY-6tl9vyGS6Hm4JmJizAG7e2zpm2K_3lsm2x8H6HQVRelaC0NfiEZY3DA"
           }
         ]
       },
@@ -1567,13 +1812,19 @@
         "no push type",
         "a line feed in a header",
         "an empty header",
+        "a header of one space",
+        "a space at a header's end",
+        "a space at its beginning",
+        "a header's name in capitals",
         "another app's topic",
         "a topic that only begins alike",
         "an empty payload",
         "not JSON",
         "an array",
+        "5,121 bytes in fewer characters",
         "5,121 bytes",
-        "5,120 bytes: Apple judges it"
+        "5,120 bytes: Apple judges it",
+        "a space inside a header"
       ],
       "appleStub": {
         "96cb0240717d172ece93cab136bcbe93921467fc5b6dd93d7c6aed85ce48fe45": {
@@ -1583,7 +1834,7 @@
       },
       "appleRequests": [
         {
-          "notification": 10,
+          "notification": 15,
           "url": "https://api.push.apple.com/3/device/96cb0240717d172ece93cab136bcbe93921467fc5b6dd93d7c6aed85ce48fe45",
           "headers": {
             "apns-push-type": "alert",
@@ -1594,6 +1845,20 @@
           "appleAnswers": {
             "status": 413,
             "reason": "PayloadTooLarge"
+          }
+        },
+        {
+          "notification": 16,
+          "url": "https://api.sandbox.push.apple.com/3/device/79476f7ab1d823835a98781e2dcc7684165387c2976fd93312a39460f80425d9",
+          "headers": {
+            "apns-push-type": "alert",
+            "apns-priority": "10",
+            "apns-collapse-id": "a b",
+            "apns-topic": "com.example.pushapp"
+          },
+          "body": "{\"aps\":{\"alert\":{\"title\":\"Example\",\"body\":\"New message\"},\"mutable-content\":1,\"sound\":\"default\"},\"sealed\":\"ASh8vQePYeRaVjPvzhb1cGlV7vslgAFF1EXSeGuyN8Ni9kTyGblF7FmIwP6iKllBbe5UBmymLQ5YGS0sa_AKL5jJgJiAATCvDRpt8qC_bx8339NfPSgr0-qj6YcAp3hj1aGWwD1kmhHdQq0KWXbUx8UNZiWCRDU6rPrNh7glTslAg0oOy8NvdEKxZxboWS8GsuRl6S6evi0bZC-v4SPMMG6x60ahD7DyHGBGDzmcUI9CtbTaIsWsbsKdCBAKOg2_84-rTz-734rBK7g3onPpSr6epa-VK42R4LkLp-lPARIknAG5h8rqt8uZRhmo6A4hZBCt_LNrIFq6LAwdz6yDDiF4OQZNtToQQzuJ9I-1-yFn_dNovOJVntD7iH94Y5Q0WEUKWQqSrQzatXpcaz5LU74\"}",
+          "appleAnswers": {
+            "status": 200
           }
         }
       ],
@@ -1630,12 +1895,30 @@
             "error": "bad_notification"
           },
           {
+            "error": "bad_notification"
+          },
+          {
+            "error": "bad_notification"
+          },
+          {
+            "error": "bad_notification"
+          },
+          {
+            "error": "bad_notification"
+          },
+          {
+            "error": "bad_notification"
+          },
+          {
             "status": 413,
             "apns-id": "<Apple's>",
             "reason": "PayloadTooLarge"
+          },
+          {
+            "status": 200,
+            "apns-id": "<Apple's>"
           }
-        ],
-        "retryAfter": 0
+        ]
       }
     },
     {
@@ -1703,6 +1986,51 @@
             },
             "payload": "{\"aps\":{\"alert\":{\"title\":\"Example\",\"body\":\"New message\"},\"mutable-content\":1,\"sound\":\"default\"},\"sealed\":\"ASh8vQePYeRaVjPvzhb1cGlV7vslgAFF1EXSeGuyN8Ni9kTyGblF7FmIwP6iKllBbe5UBmymLQ5YGS0sa_AKL5jJgJiAATCvDRpt8qC_bx8339NfPSgr0-qj6YcAp3hj1aGWwD1kmhHdQq0KWXbUx8UNZiWCRDU6rPrNh7glTslAg0oOy8NvdEKxZxboWS8GsuRl6S6evi0bZC-v4SPMMG6x60ahD7DyHGBGDzmcUI9CtbTaIsWsbsKdCBAKOg2_84-rTz-734rBK7g3onPpSr6epa-VK42R4LkLp-lPARIknAG5h8rqt8uZRhmo6A4hZBCt_LNrIFq6LAwdz6yDDiF4OQZNtToQQzuJ9I-1-yFn_dNovOJVntD7iH94Y5Q0WEUKWQqSrQzatXpcaz5LU74\"}",
             "signature": "1796151700.ImAgJ-NZ7RhjYi0z4jwBkwpWqTq496wBMueHyxYTUO9nMdD64Qx-yB16gkW5aWUeqpln3YIqnZbfz6kxk5aODQ"
+          },
+          {
+            "handle": "AQK7DC669T6twATJr1w6H7gObjTrbb6yik9WqyF2g_x9n3Lc_CRtdBp_vyeN98QCMfzsSpqRL_WJ9jLks2xkJ_tiIcsZBB_Ikvp-OGkGo4dKPG63SGtfQMsfVe4Q-sLOCj3sDC0cvGOJZ3V2SQwDdaBlQ-2ZWtiIEkBorLxmfOdExUnp",
+            "headers": {
+              "apns-push-type": "alert",
+              "apns-priority": "10"
+            },
+            "payload": "{\"aps\":{\"alert\":{\"title\":\"Example\",\"body\":\"New message\"},\"mutable-content\":1,\"sound\":\"default\"},\"sealed\":\"ASh8vQePYeRaVjPvzhb1cGlV7vslgAFF1EXSeGuyN8Ni9kTyGblF7FmIwP6iKllBbe5UBmymLQ5YGS0sa_AKL5jJgJiAATCvDRpt8qC_bx8339NfPSgr0-qj6YcAp3hj1aGWwD1kmhHdQq0KWXbUx8UNZiWCRDU6rPrNh7glTslAg0oOy8NvdEKxZxboWS8GsuRl6S6evi0bZC-v4SPMMG6x60ahD7DyHGBGDzmcUI9CtbTaIsWsbsKdCBAKOg2_84-rTz-734rBK7g3onPpSr6epa-VK42R4LkLp-lPARIknAG5h8rqt8uZRhmo6A4hZBCt_LNrIFq6LAwdz6yDDiF4OQZNtToQQzuJ9I-1-yFn_dNovOJVntD7iH94Y5Q0WEUKWQqSrQzatXpcaz5LU74\"}",
+            "signature": "1796151700.p6ycOvcHKuBR7ysV--XK6UMlepmrQCc-xYEIufjdQS1YvZLYtyxA_-pkGiDQE-hesjQgBRKHBo_pcsjuzPfPBQ"
+          },
+          {
+            "handle": "AQI9bQLIkq1gj7XJY86AUyUu0nF4XM8s6I_AxuPVVlzPHWwoAd3xyzD2tETwPBsCc4p_eq6fFgvUmaUyQmUbeX9_gVoplCowH1DynHoga6rIjImm0rkfcqwJCUd89vnfvpe9m_09FxVTDhTlFyXt-UKy2sMryp1Gf105Fx7fDtDvv4VN",
+            "headers": {
+              "apns-push-type": "alert",
+              "apns-priority": "10"
+            },
+            "payload": "{\"aps\":{\"alert\":{\"title\":\"Example\",\"body\":\"New message\"},\"mutable-content\":1,\"sound\":\"default\"},\"sealed\":\"ASh8vQePYeRaVjPvzhb1cGlV7vslgAFF1EXSeGuyN8Ni9kTyGblF7FmIwP6iKllBbe5UBmymLQ5YGS0sa_AKL5jJgJiAATCvDRpt8qC_bx8339NfPSgr0-qj6YcAp3hj1aGWwD1kmhHdQq0KWXbUx8UNZiWCRDU6rPrNh7glTslAg0oOy8NvdEKxZxboWS8GsuRl6S6evi0bZC-v4SPMMG6x60ahD7DyHGBGDzmcUI9CtbTaIsWsbsKdCBAKOg2_84-rTz-734rBK7g3onPpSr6epa-VK42R4LkLp-lPARIknAG5h8rqt8uZRhmo6A4hZBCt_LNrIFq6LAwdz6yDDiF4OQZNtToQQzuJ9I-1-yFn_dNovOJVntD7iH94Y5Q0WEUKWQqSrQzatXpcaz5LU74\"}",
+            "signature": "1796151700.F8CY_7Hckh5sYYiZKt2LPIUhZTCKff17s_eQM2qAVHFGyhCzwgkouunfLo2lHlj4u4tgl-ePW0z8Pmp4jXH5BQ"
+          },
+          {
+            "handle": "AQL8mpZJUQ6TCpQPoF4hogBAdPetadFdEHK88cC419eRgCdgjyW7JCT0w1HxYbbSeSvt0NBdIl547YZtfXkJHKgZUokF4bVjYLu268llwWqmBFJdshEf4LWdzby3lLdjlXdYLsx_zZZb6j-cKxL14djrX7kgcSIimzwOMccSk0DEnIOB",
+            "headers": {
+              "apns-push-type": "alert",
+              "apns-priority": "10"
+            },
+            "payload": "{\"aps\":{\"alert\":{\"title\":\"Example\",\"body\":\"New message\"},\"mutable-content\":1,\"sound\":\"default\"},\"sealed\":\"ASh8vQePYeRaVjPvzhb1cGlV7vslgAFF1EXSeGuyN8Ni9kTyGblF7FmIwP6iKllBbe5UBmymLQ5YGS0sa_AKL5jJgJiAATCvDRpt8qC_bx8339NfPSgr0-qj6YcAp3hj1aGWwD1kmhHdQq0KWXbUx8UNZiWCRDU6rPrNh7glTslAg0oOy8NvdEKxZxboWS8GsuRl6S6evi0bZC-v4SPMMG6x60ahD7DyHGBGDzmcUI9CtbTaIsWsbsKdCBAKOg2_84-rTz-734rBK7g3onPpSr6epa-VK42R4LkLp-lPARIknAG5h8rqt8uZRhmo6A4hZBCt_LNrIFq6LAwdz6yDDiF4OQZNtToQQzuJ9I-1-yFn_dNovOJVntD7iH94Y5Q0WEUKWQqSrQzatXpcaz5LU74\"}",
+            "signature": "1796151700.JbH_uZVcRtGHbpqlgO60YycGjIE8Y9xKaZCUtyn6MCcO3vHojmfJPutabaNrdU79QWXSHxDhUmPnbeIesD4IDQ"
+          },
+          {
+            "handle": "AQKVmCEzIUYmRX0egTbE1b8WvhdvOr15Dp6FKOBBtuom1Sldp9c9SFxVGvXJtdzlydMZmL3T0tpajKvSIRbAPUrB_cRExSv5h80TUuRtkGmLMp0s4zGqcb5HA88FFTKM4PidXB2qVjvFMlt6QLAb7N_l-0NBWezuvsKZzOlNfyIKuGPn",
+            "headers": {
+              "apns-push-type": "alert",
+              "apns-priority": "10"
+            },
+            "payload": "{\"aps\":{\"alert\":{\"title\":\"Example\",\"body\":\"New message\"},\"mutable-content\":1,\"sound\":\"default\"},\"sealed\":\"ASh8vQePYeRaVjPvzhb1cGlV7vslgAFF1EXSeGuyN8Ni9kTyGblF7FmIwP6iKllBbe5UBmymLQ5YGS0sa_AKL5jJgJiAATCvDRpt8qC_bx8339NfPSgr0-qj6YcAp3hj1aGWwD1kmhHdQq0KWXbUx8UNZiWCRDU6rPrNh7glTslAg0oOy8NvdEKxZxboWS8GsuRl6S6evi0bZC-v4SPMMG6x60ahD7DyHGBGDzmcUI9CtbTaIsWsbsKdCBAKOg2_84-rTz-734rBK7g3onPpSr6epa-VK42R4LkLp-lPARIknAG5h8rqt8uZRhmo6A4hZBCt_LNrIFq6LAwdz6yDDiF4OQZNtToQQzuJ9I-1-yFn_dNovOJVntD7iH94Y5Q0WEUKWQqSrQzatXpcaz5LU74\"}",
+            "signature": "1796151700.sHAD87_Yd8WCyJHe3GygzZMsm42YSiOlchCBdCGCEtNe1aWlAmKMDhbs0M0nHZdchlS8MYqww3TAJ78QWfkfAg"
+          },
+          {
+            "handle": "AQKoCdectsrOU5wLyf3yYbkuvIChy1JmqbTH_GzokgjwcDHt-Sih8Fn0ELBFVa_F8uEbb_Xwnamwcd__ZRvxSdDk663c3bzX6O5hcKBUryvYZRJ5KaU0xBFURVdoypcsmGCi2_C1AAAoTH4Typ0eah0s6Osu7Au3ZzwXP8cieOZwUb7T",
+            "headers": {
+              "apns-push-type": "alert",
+              "apns-priority": "10"
+            },
+            "payload": "{\"aps\":{\"alert\":{\"title\":\"Example\",\"body\":\"New message\"},\"mutable-content\":1,\"sound\":\"default\"},\"sealed\":\"ASh8vQePYeRaVjPvzhb1cGlV7vslgAFF1EXSeGuyN8Ni9kTyGblF7FmIwP6iKllBbe5UBmymLQ5YGS0sa_AKL5jJgJiAATCvDRpt8qC_bx8339NfPSgr0-qj6YcAp3hj1aGWwD1kmhHdQq0KWXbUx8UNZiWCRDU6rPrNh7glTslAg0oOy8NvdEKxZxboWS8GsuRl6S6evi0bZC-v4SPMMG6x60ahD7DyHGBGDzmcUI9CtbTaIsWsbsKdCBAKOg2_84-rTz-734rBK7g3onPpSr6epa-VK42R4LkLp-lPARIknAG5h8rqt8uZRhmo6A4hZBCt_LNrIFq6LAwdz6yDDiF4OQZNtToQQzuJ9I-1-yFn_dNovOJVntD7iH94Y5Q0WEUKWQqSrQzatXpcaz5LU74\"}",
+            "signature": "1796151700.yclBPu_hc_5ctrNUZiBMTiZuxmOgvxMeWzA3lrC1EzKorIKczuz-lQojOP-Y4dSQxYtSozdkEM97Lu8Hqcw9AA"
           }
         ]
       },
@@ -1712,7 +2040,12 @@
         "bad token",
         "the instance's key is at fault",
         "too many",
-        "Apple's fault"
+        "Apple's fault",
+        "a 429 of another reason",
+        "the connection was idle",
+        "a path Apple doesn't know",
+        "a method Apple doesn't take",
+        "another 400"
       ],
       "appleStub": {
         "0132979569d994ee6fc99c2e7bf083ab2ad162f3b175057c8a9fda8ba3a96af9": {
@@ -1737,6 +2070,26 @@
         "f23aaed3bf412c37c8358adf3ca555082be0df471687eb5b36e296d6d12f4c22": {
           "status": 503,
           "reason": "ServiceUnavailable"
+        },
+        "ef286326fb7ac846d3cde5a7b05a9544f8ca0119072971cadd1b9756972e50a6": {
+          "status": 429,
+          "reason": "TooManyProviderTokenUpdates"
+        },
+        "730330f3498c1890a646ab5ba8c4bf92acbbaf6ca3a58cd261270b828322a484": {
+          "status": 400,
+          "reason": "IdleTimeout"
+        },
+        "76e160da856c7615cb5d838e4637f6374b009670f39a49e6c62161a88d70a106": {
+          "status": 404,
+          "reason": "BadPath"
+        },
+        "9a474aa6b3478726dc033dc9afdf52ef0d3918d52287729592f2e1e43da04904": {
+          "status": 405,
+          "reason": "MethodNotAllowed"
+        },
+        "392b106e5657320756de0bd80d3fda9acbe70995a882acc1206287c7034ab040": {
+          "status": 400,
+          "reason": "BadCollapseId"
         }
       },
       "appleRequests": [
@@ -1822,6 +2175,76 @@
             "status": 503,
             "reason": "ServiceUnavailable"
           }
+        },
+        {
+          "notification": 6,
+          "url": "https://api.push.apple.com/3/device/ef286326fb7ac846d3cde5a7b05a9544f8ca0119072971cadd1b9756972e50a6",
+          "headers": {
+            "apns-push-type": "alert",
+            "apns-priority": "10",
+            "apns-topic": "com.example.pushapp"
+          },
+          "body": "{\"aps\":{\"alert\":{\"title\":\"Example\",\"body\":\"New message\"},\"mutable-content\":1,\"sound\":\"default\"},\"sealed\":\"ASh8vQePYeRaVjPvzhb1cGlV7vslgAFF1EXSeGuyN8Ni9kTyGblF7FmIwP6iKllBbe5UBmymLQ5YGS0sa_AKL5jJgJiAATCvDRpt8qC_bx8339NfPSgr0-qj6YcAp3hj1aGWwD1kmhHdQq0KWXbUx8UNZiWCRDU6rPrNh7glTslAg0oOy8NvdEKxZxboWS8GsuRl6S6evi0bZC-v4SPMMG6x60ahD7DyHGBGDzmcUI9CtbTaIsWsbsKdCBAKOg2_84-rTz-734rBK7g3onPpSr6epa-VK42R4LkLp-lPARIknAG5h8rqt8uZRhmo6A4hZBCt_LNrIFq6LAwdz6yDDiF4OQZNtToQQzuJ9I-1-yFn_dNovOJVntD7iH94Y5Q0WEUKWQqSrQzatXpcaz5LU74\"}",
+          "appleAnswers": {
+            "status": 429,
+            "reason": "TooManyProviderTokenUpdates"
+          }
+        },
+        {
+          "notification": 7,
+          "url": "https://api.push.apple.com/3/device/730330f3498c1890a646ab5ba8c4bf92acbbaf6ca3a58cd261270b828322a484",
+          "headers": {
+            "apns-push-type": "alert",
+            "apns-priority": "10",
+            "apns-topic": "com.example.pushapp"
+          },
+          "body": "{\"aps\":{\"alert\":{\"title\":\"Example\",\"body\":\"New message\"},\"mutable-content\":1,\"sound\":\"default\"},\"sealed\":\"ASh8vQePYeRaVjPvzhb1cGlV7vslgAFF1EXSeGuyN8Ni9kTyGblF7FmIwP6iKllBbe5UBmymLQ5YGS0sa_AKL5jJgJiAATCvDRpt8qC_bx8339NfPSgr0-qj6YcAp3hj1aGWwD1kmhHdQq0KWXbUx8UNZiWCRDU6rPrNh7glTslAg0oOy8NvdEKxZxboWS8GsuRl6S6evi0bZC-v4SPMMG6x60ahD7DyHGBGDzmcUI9CtbTaIsWsbsKdCBAKOg2_84-rTz-734rBK7g3onPpSr6epa-VK42R4LkLp-lPARIknAG5h8rqt8uZRhmo6A4hZBCt_LNrIFq6LAwdz6yDDiF4OQZNtToQQzuJ9I-1-yFn_dNovOJVntD7iH94Y5Q0WEUKWQqSrQzatXpcaz5LU74\"}",
+          "appleAnswers": {
+            "status": 400,
+            "reason": "IdleTimeout"
+          }
+        },
+        {
+          "notification": 8,
+          "url": "https://api.push.apple.com/3/device/76e160da856c7615cb5d838e4637f6374b009670f39a49e6c62161a88d70a106",
+          "headers": {
+            "apns-push-type": "alert",
+            "apns-priority": "10",
+            "apns-topic": "com.example.pushapp"
+          },
+          "body": "{\"aps\":{\"alert\":{\"title\":\"Example\",\"body\":\"New message\"},\"mutable-content\":1,\"sound\":\"default\"},\"sealed\":\"ASh8vQePYeRaVjPvzhb1cGlV7vslgAFF1EXSeGuyN8Ni9kTyGblF7FmIwP6iKllBbe5UBmymLQ5YGS0sa_AKL5jJgJiAATCvDRpt8qC_bx8339NfPSgr0-qj6YcAp3hj1aGWwD1kmhHdQq0KWXbUx8UNZiWCRDU6rPrNh7glTslAg0oOy8NvdEKxZxboWS8GsuRl6S6evi0bZC-v4SPMMG6x60ahD7DyHGBGDzmcUI9CtbTaIsWsbsKdCBAKOg2_84-rTz-734rBK7g3onPpSr6epa-VK42R4LkLp-lPARIknAG5h8rqt8uZRhmo6A4hZBCt_LNrIFq6LAwdz6yDDiF4OQZNtToQQzuJ9I-1-yFn_dNovOJVntD7iH94Y5Q0WEUKWQqSrQzatXpcaz5LU74\"}",
+          "appleAnswers": {
+            "status": 404,
+            "reason": "BadPath"
+          }
+        },
+        {
+          "notification": 9,
+          "url": "https://api.push.apple.com/3/device/9a474aa6b3478726dc033dc9afdf52ef0d3918d52287729592f2e1e43da04904",
+          "headers": {
+            "apns-push-type": "alert",
+            "apns-priority": "10",
+            "apns-topic": "com.example.pushapp"
+          },
+          "body": "{\"aps\":{\"alert\":{\"title\":\"Example\",\"body\":\"New message\"},\"mutable-content\":1,\"sound\":\"default\"},\"sealed\":\"ASh8vQePYeRaVjPvzhb1cGlV7vslgAFF1EXSeGuyN8Ni9kTyGblF7FmIwP6iKllBbe5UBmymLQ5YGS0sa_AKL5jJgJiAATCvDRpt8qC_bx8339NfPSgr0-qj6YcAp3hj1aGWwD1kmhHdQq0KWXbUx8UNZiWCRDU6rPrNh7glTslAg0oOy8NvdEKxZxboWS8GsuRl6S6evi0bZC-v4SPMMG6x60ahD7DyHGBGDzmcUI9CtbTaIsWsbsKdCBAKOg2_84-rTz-734rBK7g3onPpSr6epa-VK42R4LkLp-lPARIknAG5h8rqt8uZRhmo6A4hZBCt_LNrIFq6LAwdz6yDDiF4OQZNtToQQzuJ9I-1-yFn_dNovOJVntD7iH94Y5Q0WEUKWQqSrQzatXpcaz5LU74\"}",
+          "appleAnswers": {
+            "status": 405,
+            "reason": "MethodNotAllowed"
+          }
+        },
+        {
+          "notification": 10,
+          "url": "https://api.push.apple.com/3/device/392b106e5657320756de0bd80d3fda9acbe70995a882acc1206287c7034ab040",
+          "headers": {
+            "apns-push-type": "alert",
+            "apns-priority": "10",
+            "apns-topic": "com.example.pushapp"
+          },
+          "body": "{\"aps\":{\"alert\":{\"title\":\"Example\",\"body\":\"New message\"},\"mutable-content\":1,\"sound\":\"default\"},\"sealed\":\"ASh8vQePYeRaVjPvzhb1cGlV7vslgAFF1EXSeGuyN8Ni9kTyGblF7FmIwP6iKllBbe5UBmymLQ5YGS0sa_AKL5jJgJiAATCvDRpt8qC_bx8339NfPSgr0-qj6YcAp3hj1aGWwD1kmhHdQq0KWXbUx8UNZiWCRDU6rPrNh7glTslAg0oOy8NvdEKxZxboWS8GsuRl6S6evi0bZC-v4SPMMG6x60ahD7DyHGBGDzmcUI9CtbTaIsWsbsKdCBAKOg2_84-rTz-734rBK7g3onPpSr6epa-VK42R4LkLp-lPARIknAG5h8rqt8uZRhmo6A4hZBCt_LNrIFq6LAwdz6yDDiF4OQZNtToQQzuJ9I-1-yFn_dNovOJVntD7iH94Y5Q0WEUKWQqSrQzatXpcaz5LU74\"}",
+          "appleAnswers": {
+            "status": 400,
+            "reason": "BadCollapseId"
+          }
         }
       ],
       "response": {
@@ -1843,34 +2266,74 @@
           {
             "status": 403,
             "apns-id": "<Apple's>",
-            "reason": "InvalidProviderToken"
+            "reason": "InvalidProviderToken",
+            "retryAfter": 60
           },
           {
             "status": 429,
             "apns-id": "<Apple's>",
-            "reason": "TooManyRequests"
+            "reason": "TooManyRequests",
+            "retryAfter": 1200
           },
           {
             "status": 503,
             "apns-id": "<Apple's>",
-            "reason": "ServiceUnavailable"
+            "reason": "ServiceUnavailable",
+            "retryAfter": 60
+          },
+          {
+            "status": 429,
+            "apns-id": "<Apple's>",
+            "reason": "TooManyProviderTokenUpdates",
+            "retryAfter": 60
+          },
+          {
+            "status": 400,
+            "apns-id": "<Apple's>",
+            "reason": "IdleTimeout",
+            "retryAfter": 60
+          },
+          {
+            "status": 404,
+            "apns-id": "<Apple's>",
+            "reason": "BadPath",
+            "retryAfter": 60
+          },
+          {
+            "status": 405,
+            "apns-id": "<Apple's>",
+            "reason": "MethodNotAllowed",
+            "retryAfter": 60
+          },
+          {
+            "status": 400,
+            "apns-id": "<Apple's>",
+            "reason": "BadCollapseId"
           }
-        ],
-        "retryAfter": 1200
+        ]
       }
     },
     {
-      "name": "Apple's answers, with no 429",
-      "about": "",
+      "name": "one phone's wait is its own",
+      "about": "The window is 2.",
       "settings": {
         "PUSH_TYPES": "*",
         "SEALED_ONLY": false,
         "OUTER_ALERT": null,
-        "sendBudget": 100,
+        "sendBudget": 2,
         "maxOpen": 100
       },
       "request": {
         "notifications": [
+          {
+            "handle": "AQI06ZNBwbSiSbJXp_JAcv3BnK7WKvg4ibpzmS5_jDQqh0UMtn-ouoK8gLguhksNpzQr1tfNB5NyyjMHZMd_TYVbC1oQ0z8LEBVjCJHgUeSUQjb3rDR9_EKoNe3MTIrznPzAyl8JRv1qZQdBRCpHv7ET8FVjzuub-77iGBsVe-_giLQD",
+            "headers": {
+              "apns-push-type": "alert",
+              "apns-priority": "10"
+            },
+            "payload": "{\"aps\":{\"alert\":{\"title\":\"Example\",\"body\":\"New message\"},\"mutable-content\":1,\"sound\":\"default\"},\"sealed\":\"ASh8vQePYeRaVjPvzhb1cGlV7vslgAFF1EXSeGuyN8Ni9kTyGblF7FmIwP6iKllBbe5UBmymLQ5YGS0sa_AKL5jJgJiAATCvDRpt8qC_bx8339NfPSgr0-qj6YcAp3hj1aGWwD1kmhHdQq0KWXbUx8UNZiWCRDU6rPrNh7glTslAg0oOy8NvdEKxZxboWS8GsuRl6S6evi0bZC-v4SPMMG6x60ahD7DyHGBGDzmcUI9CtbTaIsWsbsKdCBAKOg2_84-rTz-734rBK7g3onPpSr6epa-VK42R4LkLp-lPARIknAG5h8rqt8uZRhmo6A4hZBCt_LNrIFq6LAwdz6yDDiF4OQZNtToQQzuJ9I-1-yFn_dNovOJVntD7iH94Y5Q0WEUKWQqSrQzatXpcaz5LU74\"}",
+            "signature": "1796151700.UzQQJSARaHWYqy-U2K9X52DJ24yYLWFwxT3cs5oBorAmnAVRGD6qQx8fi6d-0VkFsOfKxuoGrVqWsHsKrG5xBA"
+          },
           {
             "handle": "AQL25a4T-yI58KQ_4zgZav5edQ7LAuz6-TC8psdnAascbAYiMDPRyKc_XBS46jcplubiRcaNmI_gnytTDE3tsMW17KGZ1iSnDrKSWDCMrg9gmVeEsvYru6vVDgFyjhJ3Z92z7MA7cT9oFJd0h5UQpeYr3xwfeAgMoCfWdhoqErZWv7hx",
             "headers": {
@@ -1881,19 +2344,20 @@
             "signature": "1796151700.jHzSERnQDssZQLpi5DGbzTAvxV-hmAyXbIJkcuu8esmX30yOz-epeTCFHMf2sDHa5C0cxyRHq-EaONQ-62_QCQ"
           },
           {
-            "handle": "AQJZ7hV7wMwrTPaZ6Lnr3sE6ZsXQ3OiGkLryTB0zPtCbHftp_A_1TxVWi9UB2P66n2NcFPVCICiUE1rFXfK_2h-AgEAWTurvGog2KYDkN32_Gj3NK5MC7tDDrz3dOQoosOu2Lq7BbOHav6I5jr_Jgd6X8CmOLhgGwSsWoc8SQAntq_VA",
+            "handle": "AQLqSaQzmFxpJoeU7nqOu6_pbD0tOy6SK0OszbbavJ560gI_Hd5MS6juUYuUXbnf7lnObSZ8Ya73lctFjmj-LMnQDjKc5lJN2oV_FhNYewhEIef9UCBJNAOvs5xGx8x3hHA7_zygXbbeS0KiDR53cNPTkW_752StlZJW5Eyi7nFNV5fh",
             "headers": {
               "apns-push-type": "alert",
               "apns-priority": "10"
             },
             "payload": "{\"aps\":{\"alert\":{\"title\":\"Example\",\"body\":\"New message\"},\"mutable-content\":1,\"sound\":\"default\"},\"sealed\":\"ASh8vQePYeRaVjPvzhb1cGlV7vslgAFF1EXSeGuyN8Ni9kTyGblF7FmIwP6iKllBbe5UBmymLQ5YGS0sa_AKL5jJgJiAATCvDRpt8qC_bx8339NfPSgr0-qj6YcAp3hj1aGWwD1kmhHdQq0KWXbUx8UNZiWCRDU6rPrNh7glTslAg0oOy8NvdEKxZxboWS8GsuRl6S6evi0bZC-v4SPMMG6x60ahD7DyHGBGDzmcUI9CtbTaIsWsbsKdCBAKOg2_84-rTz-734rBK7g3onPpSr6epa-VK42R4LkLp-lPARIknAG5h8rqt8uZRhmo6A4hZBCt_LNrIFq6LAwdz6yDDiF4OQZNtToQQzuJ9I-1-yFn_dNovOJVntD7iH94Y5Q0WEUKWQqSrQzatXpcaz5LU74\"}",
-            "signature": "1796151700.uOSAloG1sVD91u1v2nManHhUDHqUmWD3uSJSC_LiLyDt8tq68uiQ37rqE20kTmAbP_xKboquM3NcoQD4_niqCA"
+            "signature": "1796151700.-FgH0jvhghiDsUFGmEWfBbQVVIM6-0qqxF-zMz2aXPOYE0Dto5A9Ikkyn5igSVKP2hMDyHH-pzNb26OD6leLAw"
           }
         ]
       },
       "notes": [
+        "too many",
         "ok",
-        "the instance's key is at fault"
+        "past the window: sent again at once"
       ],
       "appleStub": {
         "0132979569d994ee6fc99c2e7bf083ab2ad162f3b175057c8a9fda8ba3a96af9": {
@@ -1918,11 +2382,45 @@
         "f23aaed3bf412c37c8358adf3ca555082be0df471687eb5b36e296d6d12f4c22": {
           "status": 503,
           "reason": "ServiceUnavailable"
+        },
+        "ef286326fb7ac846d3cde5a7b05a9544f8ca0119072971cadd1b9756972e50a6": {
+          "status": 429,
+          "reason": "TooManyProviderTokenUpdates"
+        },
+        "730330f3498c1890a646ab5ba8c4bf92acbbaf6ca3a58cd261270b828322a484": {
+          "status": 400,
+          "reason": "IdleTimeout"
+        },
+        "76e160da856c7615cb5d838e4637f6374b009670f39a49e6c62161a88d70a106": {
+          "status": 404,
+          "reason": "BadPath"
+        },
+        "9a474aa6b3478726dc033dc9afdf52ef0d3918d52287729592f2e1e43da04904": {
+          "status": 405,
+          "reason": "MethodNotAllowed"
+        },
+        "392b106e5657320756de0bd80d3fda9acbe70995a882acc1206287c7034ab040": {
+          "status": 400,
+          "reason": "BadCollapseId"
         }
       },
       "appleRequests": [
         {
           "notification": 0,
+          "url": "https://api.push.apple.com/3/device/1d43c6b6fd1412f6a1346c8e2a45fee8b3d64644987280583bb20ecbc8dea283",
+          "headers": {
+            "apns-push-type": "alert",
+            "apns-priority": "10",
+            "apns-topic": "com.example.pushapp"
+          },
+          "body": "{\"aps\":{\"alert\":{\"title\":\"Example\",\"body\":\"New message\"},\"mutable-content\":1,\"sound\":\"default\"},\"sealed\":\"ASh8vQePYeRaVjPvzhb1cGlV7vslgAFF1EXSeGuyN8Ni9kTyGblF7FmIwP6iKllBbe5UBmymLQ5YGS0sa_AKL5jJgJiAATCvDRpt8qC_bx8339NfPSgr0-qj6YcAp3hj1aGWwD1kmhHdQq0KWXbUx8UNZiWCRDU6rPrNh7glTslAg0oOy8NvdEKxZxboWS8GsuRl6S6evi0bZC-v4SPMMG6x60ahD7DyHGBGDzmcUI9CtbTaIsWsbsKdCBAKOg2_84-rTz-734rBK7g3onPpSr6epa-VK42R4LkLp-lPARIknAG5h8rqt8uZRhmo6A4hZBCt_LNrIFq6LAwdz6yDDiF4OQZNtToQQzuJ9I-1-yFn_dNovOJVntD7iH94Y5Q0WEUKWQqSrQzatXpcaz5LU74\"}",
+          "appleAnswers": {
+            "status": 429,
+            "reason": "TooManyRequests"
+          }
+        },
+        {
+          "notification": 1,
           "url": "https://api.push.apple.com/3/device/0132979569d994ee6fc99c2e7bf083ab2ad162f3b175057c8a9fda8ba3a96af9",
           "headers": {
             "apns-push-type": "alert",
@@ -1933,35 +2431,88 @@
           "appleAnswers": {
             "status": 200
           }
-        },
-        {
-          "notification": 1,
-          "url": "https://api.push.apple.com/3/device/56c314bfa9d79e08e6be88030a17014831ab582485671d69b3522aeebf826d37",
-          "headers": {
-            "apns-push-type": "alert",
-            "apns-priority": "10",
-            "apns-topic": "com.example.pushapp"
-          },
-          "body": "{\"aps\":{\"alert\":{\"title\":\"Example\",\"body\":\"New message\"},\"mutable-content\":1,\"sound\":\"default\"},\"sealed\":\"ASh8vQePYeRaVjPvzhb1cGlV7vslgAFF1EXSeGuyN8Ni9kTyGblF7FmIwP6iKllBbe5UBmymLQ5YGS0sa_AKL5jJgJiAATCvDRpt8qC_bx8339NfPSgr0-qj6YcAp3hj1aGWwD1kmhHdQq0KWXbUx8UNZiWCRDU6rPrNh7glTslAg0oOy8NvdEKxZxboWS8GsuRl6S6evi0bZC-v4SPMMG6x60ahD7DyHGBGDzmcUI9CtbTaIsWsbsKdCBAKOg2_84-rTz-734rBK7g3onPpSr6epa-VK42R4LkLp-lPARIknAG5h8rqt8uZRhmo6A4hZBCt_LNrIFq6LAwdz6yDDiF4OQZNtToQQzuJ9I-1-yFn_dNovOJVntD7iH94Y5Q0WEUKWQqSrQzatXpcaz5LU74\"}",
-          "appleAnswers": {
-            "status": 403,
-            "reason": "InvalidProviderToken"
-          }
         }
       ],
       "response": {
         "results": [
           {
+            "status": 429,
+            "apns-id": "<Apple's>",
+            "reason": "TooManyRequests",
+            "retryAfter": 1200
+          },
+          {
             "status": 200,
             "apns-id": "<Apple's>"
           },
           {
-            "status": 403,
-            "apns-id": "<Apple's>",
-            "reason": "InvalidProviderToken"
+            "error": "try_again",
+            "retryAfter": 0
           }
-        ],
-        "retryAfter": 60
+        ]
+      }
+    },
+    {
+      "name": "a handle this relay can't open yet",
+      "about": "",
+      "settings": {
+        "PUSH_TYPES": "*",
+        "SEALED_ONLY": false,
+        "OUTER_ALERT": null,
+        "sendBudget": 100,
+        "maxOpen": 100
+      },
+      "request": {
+        "notifications": [
+          {
+            "handle": "AQMVQAF4bKfAKI3KjSEnNBI0gL4sRu3uSK8b4H20Gk5d_9A3RLC1m3on0TOJJY9wu7BigrIgZtE_X6wx13RcO__rGOFc26FwoiluT2O1BTZ8185A7fbXjGzjYriqcBWSNJ2BvKf2ygikcoUTgY5xntYs8ZeHA0TvN3YMpp9U2lOSk6-V",
+            "headers": {
+              "apns-push-type": "alert",
+              "apns-priority": "10"
+            },
+            "payload": "{\"aps\":{\"alert\":{\"title\":\"Example\",\"body\":\"New message\"},\"mutable-content\":1,\"sound\":\"default\"},\"sealed\":\"ASh8vQePYeRaVjPvzhb1cGlV7vslgAFF1EXSeGuyN8Ni9kTyGblF7FmIwP6iKllBbe5UBmymLQ5YGS0sa_AKL5jJgJiAATCvDRpt8qC_bx8339NfPSgr0-qj6YcAp3hj1aGWwD1kmhHdQq0KWXbUx8UNZiWCRDU6rPrNh7glTslAg0oOy8NvdEKxZxboWS8GsuRl6S6evi0bZC-v4SPMMG6x60ahD7DyHGBGDzmcUI9CtbTaIsWsbsKdCBAKOg2_84-rTz-734rBK7g3onPpSr6epa-VK42R4LkLp-lPARIknAG5h8rqt8uZRhmo6A4hZBCt_LNrIFq6LAwdz6yDDiF4OQZNtToQQzuJ9I-1-yFn_dNovOJVntD7iH94Y5Q0WEUKWQqSrQzatXpcaz5LU74\"}",
+            "signature": "1796151700.uSVldNW9zc31MlFnzANNUfjEzHCNplsXJoxPvUdHkc9bR7w-QmktYyAT_DySmZTfpx_lKcN3YgNekNH9e7_cCQ"
+          },
+          {
+            "handle": "AQI2mDgfK25bJ7BQLFBEAAVeQN54HK0Wv3AvQq1II7z3WblXpU_J4TtSN2XAEkFBF4AhKPX_AYB-7vRGqiyijd2xAKNB7Ejpe1M7NPGdWoeZ_mivhQkRo3urNOI80e6MnmqygFhfb1yJ6aVttwcGHESDIfP6sQVbGO8eSSXjYdZinoKe",
+            "headers": {
+              "apns-push-type": "alert",
+              "apns-priority": "10"
+            },
+            "payload": "{\"aps\":{\"alert\":{\"title\":\"Example\",\"body\":\"New message\"},\"mutable-content\":1,\"sound\":\"default\"},\"sealed\":\"ASh8vQePYeRaVjPvzhb1cGlV7vslgAFF1EXSeGuyN8Ni9kTyGblF7FmIwP6iKllBbe5UBmymLQ5YGS0sa_AKL5jJgJiAATCvDRpt8qC_bx8339NfPSgr0-qj6YcAp3hj1aGWwD1kmhHdQq0KWXbUx8UNZiWCRDU6rPrNh7glTslAg0oOy8NvdEKxZxboWS8GsuRl6S6evi0bZC-v4SPMMG6x60ahD7DyHGBGDzmcUI9CtbTaIsWsbsKdCBAKOg2_84-rTz-734rBK7g3onPpSr6epa-VK42R4LkLp-lPARIknAG5h8rqt8uZRhmo6A4hZBCt_LNrIFq6LAwdz6yDDiF4OQZNtToQQzuJ9I-1-yFn_dNovOJVntD7iH94Y5Q0WEUKWQqSrQzatXpcaz5LU74\"}",
+            "signature": "1796151700.uSVldNW9zc31MlFnzANNUfjEzHCNplsXJoxPvUdHkc9bR7w-QmktYyAT_DySmZTfpx_lKcN3YgNekNH9e7_cCQ"
+          },
+          {
+            "handle": "AQR7MJ_rpNQgFOyiZRTornD8jDsbNk8u0kzC-zvN0TSjIKko5ejrwakrXpUci_Bqag9T57k3CGYcPDhen717rgU0TZEbgepMX928iA5YhmoafOZG_8SBOCKAuedSKYdGRASdsZcYhw0seNmCMVqNm8Bo18qzh9HXIyF1u2dZVSA3tvBr",
+            "headers": {
+              "apns-push-type": "alert",
+              "apns-priority": "10"
+            },
+            "payload": "{\"aps\":{\"alert\":{\"title\":\"Example\",\"body\":\"New message\"},\"mutable-content\":1,\"sound\":\"default\"},\"sealed\":\"ASh8vQePYeRaVjPvzhb1cGlV7vslgAFF1EXSeGuyN8Ni9kTyGblF7FmIwP6iKllBbe5UBmymLQ5YGS0sa_AKL5jJgJiAATCvDRpt8qC_bx8339NfPSgr0-qj6YcAp3hj1aGWwD1kmhHdQq0KWXbUx8UNZiWCRDU6rPrNh7glTslAg0oOy8NvdEKxZxboWS8GsuRl6S6evi0bZC-v4SPMMG6x60ahD7DyHGBGDzmcUI9CtbTaIsWsbsKdCBAKOg2_84-rTz-734rBK7g3onPpSr6epa-VK42R4LkLp-lPARIknAG5h8rqt8uZRhmo6A4hZBCt_LNrIFq6LAwdz6yDDiF4OQZNtToQQzuJ9I-1-yFn_dNovOJVntD7iH94Y5Q0WEUKWQqSrQzatXpcaz5LU74\"}",
+            "signature": "1796151700.uSVldNW9zc31MlFnzANNUfjEzHCNplsXJoxPvUdHkc9bR7w-QmktYyAT_DySmZTfpx_lKcN3YgNekNH9e7_cCQ"
+          }
+        ]
+      },
+      "notes": [
+        "under a key ID the relay doesn't hold",
+        "of a newer layout",
+        "under a retired key ID"
+      ],
+      "appleRequests": [],
+      "response": {
+        "results": [
+          {
+            "error": "try_again",
+            "retryAfter": 60
+          },
+          {
+            "error": "try_again",
+            "retryAfter": 60
+          },
+          {
+            "error": "handle_dead"
+          }
+        ]
       }
     },
     {
@@ -2091,7 +2642,8 @@
             "apns-id": "<Apple's>"
           },
           {
-            "error": "try_again"
+            "error": "try_again",
+            "retryAfter": 0
           },
           {
             "error": "handle_dead"
@@ -2100,10 +2652,10 @@
             "error": "signature"
           },
           {
-            "error": "try_again"
+            "error": "try_again",
+            "retryAfter": 0
           }
-        ],
-        "retryAfter": 0
+        ]
       }
     },
     {
@@ -2211,15 +2763,15 @@
             "reason": "Unregistered"
           },
           {
-            "error": "try_again"
+            "error": "try_again",
+            "retryAfter": 0
           }
-        ],
-        "retryAfter": 0
+        ]
       }
     },
     {
       "name": "the same without onePerDevice",
-      "about": "Every one is sent, and has an `apns-id`.",
+      "about": "`null` is the same as left out. Every one is sent, and has an `apns-id`.",
       "settings": {
         "PUSH_TYPES": "*",
         "SEALED_ONLY": false,
@@ -2247,7 +2799,8 @@
             "payload": "{\"aps\":{\"content-available\":1},\"sealed\":\"ASh8vQePYeRaVjPvzhb1cGlV7vslgAFF1EXSeGuyN8Ni9kTyGblF7FmIwP6iKllBbe5UBmymLQ5YGS0sa_AKL5jJgJiAATCvDRpt8qC_bx8339NfPSgr0-qj6YcAp3hj1aGWwD1kmhHdQq0KWXbUx8UNZiWCRDU6rPrNh7glTslAg0oOy8NvdEKxZxboWS8GsuRl6S6evi0bZC-v4SPMMG6x60ahD7DyHGBGDzmcUI9CtbTaIsWsbsKdCBAKOg2_84-rTz-734rBK7g3onPpSr6epa-VK42R4LkLp-lPARIknAG5h8rqt8uZRhmo6A4hZBCt_LNrIFq6LAwdz6yDDiF4OQZNtToQQzuJ9I-1-yFn_dNovOJVntD7iH94Y5Q0WEUKWQqSrQzatXpcaz5LU74\"}",
             "signature": "1796151700.1pR6sbFR8yglAsgVyIC5UArzZ5ugKlhqXvqrR33bEqCPv2bugIZOMQi_qarGSumaG3298hEWgQDOUqL2__CXCw"
           }
-        ]
+        ],
+        "onePerDevice": null
       },
       "notes": [
         "phone A",
@@ -2291,8 +2844,7 @@
             "status": 200,
             "apns-id": "<Apple's>"
           }
-        ],
-        "retryAfter": 0
+        ]
       }
     }
   ],
@@ -2342,6 +2894,24 @@
       {
         "name": "a header that is a number",
         "body": "{\"notifications\":[{\"handle\":\"AQIq8W0AyJxhEqL1UZ5Dmt8fYGrvFDQ6wXhDlQAI3LFPeakyaCWaJmGgU5BDFYWKIPlU-QURPD93a7vH99Ge1_MJGeGvhrhFfqIBs0RIj9st-gDVniY7ONbXQ-rASJBN-bsgc6CXY99Jk2Xb_VqhQZL1_yYdXoALCiZ46i4098Eo91Pw\",\"headers\":{\"apns-push-type\":\"alert\",\"apns-priority\":10},\"payload\":\"{\\\"aps\\\":{\\\"alert\\\":{\\\"title\\\":\\\"Example\\\",\\\"body\\\":\\\"New message\\\"},\\\"mutable-content\\\":1,\\\"sound\\\":\\\"default\\\"},\\\"sealed\\\":\\\"ASh8vQePYeRaVjPvzhb1cGlV7vslgAFF1EXSeGuyN8Ni9kTyGblF7FmIwP6iKllBbe5UBmymLQ5YGS0sa_AKL5jJgJiAATCvDRpt8qC_bx8339NfPSgr0-qj6YcAp3hj1aGWwD1kmhHdQq0KWXbUx8UNZiWCRDU6rPrNh7glTslAg0oOy8NvdEKxZxboWS8GsuRl6S6evi0bZC-v4SPMMG6x60ahD7DyHGBGDzmcUI9CtbTaIsWsbsKdCBAKOg2_84-rTz-734rBK7g3onPpSr6epa-VK42R4LkLp-lPARIknAG5h8rqt8uZRhmo6A4hZBCt_LNrIFq6LAwdz6yDDiF4OQZNtToQQzuJ9I-1-yFn_dNovOJVntD7iH94Y5Q0WEUKWQqSrQzatXpcaz5LU74\\\"}\",\"signature\":\"1796151700.uSVldNW9zc31MlFnzANNUfjEzHCNplsXJoxPvUdHkc9bR7w-QmktYyAT_DySmZTfpx_lKcN3YgNekNH9e7_cCQ\"}]}",
+        "status": 400,
+        "error": "bad_request"
+      },
+      {
+        "name": "no headers",
+        "body": "{\"notifications\":[{\"handle\":\"AQIq8W0AyJxhEqL1UZ5Dmt8fYGrvFDQ6wXhDlQAI3LFPeakyaCWaJmGgU5BDFYWKIPlU-QURPD93a7vH99Ge1_MJGeGvhrhFfqIBs0RIj9st-gDVniY7ONbXQ-rASJBN-bsgc6CXY99Jk2Xb_VqhQZL1_yYdXoALCiZ46i4098Eo91Pw\",\"payload\":\"{\\\"aps\\\":{\\\"alert\\\":{\\\"title\\\":\\\"Example\\\",\\\"body\\\":\\\"New message\\\"},\\\"mutable-content\\\":1,\\\"sound\\\":\\\"default\\\"},\\\"sealed\\\":\\\"ASh8vQePYeRaVjPvzhb1cGlV7vslgAFF1EXSeGuyN8Ni9kTyGblF7FmIwP6iKllBbe5UBmymLQ5YGS0sa_AKL5jJgJiAATCvDRpt8qC_bx8339NfPSgr0-qj6YcAp3hj1aGWwD1kmhHdQq0KWXbUx8UNZiWCRDU6rPrNh7glTslAg0oOy8NvdEKxZxboWS8GsuRl6S6evi0bZC-v4SPMMG6x60ahD7DyHGBGDzmcUI9CtbTaIsWsbsKdCBAKOg2_84-rTz-734rBK7g3onPpSr6epa-VK42R4LkLp-lPARIknAG5h8rqt8uZRhmo6A4hZBCt_LNrIFq6LAwdz6yDDiF4OQZNtToQQzuJ9I-1-yFn_dNovOJVntD7iH94Y5Q0WEUKWQqSrQzatXpcaz5LU74\\\"}\",\"signature\":\"1796151700.uSVldNW9zc31MlFnzANNUfjEzHCNplsXJoxPvUdHkc9bR7w-QmktYyAT_DySmZTfpx_lKcN3YgNekNH9e7_cCQ\"}]}",
+        "status": 400,
+        "error": "bad_request"
+      },
+      {
+        "name": "a signature that is a number, on a keyless handle",
+        "body": "{\"notifications\":[{\"handle\":\"AQKvBgvTNF7UAmU73x66mI6nhDpaBtWI4v4L45FiMhFD7ByRxFNd6xTSOFj76DJMurmwC-P3-VJNzobXZHYXmsSfJJYG8S8NcnKUo75Zfp0Z5DdxqzGKoAq9_qBkzHkSmxcf5A\",\"headers\":{\"apns-push-type\":\"background\",\"apns-priority\":\"5\"},\"payload\":\"{\\\"aps\\\":{\\\"content-available\\\":1},\\\"sealed\\\":\\\"ASh8vQePYeRaVjPvzhb1cGlV7vslgAFF1EXSeGuyN8Ni9kTyGblF7FmIwP6iKllBbe5UBmymLQ5YGS0sa_AKL5jJgJiAATCvDRpt8qC_bx8339NfPSgr0-qj6YcAp3hj1aGWwD1kmhHdQq0KWXbUx8UNZiWCRDU6rPrNh7glTslAg0oOy8NvdEKxZxboWS8GsuRl6S6evi0bZC-v4SPMMG6x60ahD7DyHGBGDzmcUI9CtbTaIsWsbsKdCBAKOg2_84-rTz-734rBK7g3onPpSr6epa-VK42R4LkLp-lPARIknAG5h8rqt8uZRhmo6A4hZBCt_LNrIFq6LAwdz6yDDiF4OQZNtToQQzuJ9I-1-yFn_dNovOJVntD7iH94Y5Q0WEUKWQqSrQzatXpcaz5LU74\\\"}\",\"signature\":5}]}",
+        "status": 400,
+        "error": "bad_request"
+      },
+      {
+        "name": "onePerDevice with no push type",
+        "body": "{\"notifications\":[{\"handle\":\"AQKvBgvTNF7UAmU73x66mI6nhDpaBtWI4v4L45FiMhFD7ByRxFNd6xTSOFj76DJMurmwC-P3-VJNzobXZHYXmsSfJJYG8S8NcnKUo75Zfp0Z5DdxqzGKoAq9_qBkzHkSmxcf5A\",\"headers\":{},\"payload\":\"{\\\"aps\\\":{\\\"content-available\\\":1},\\\"sealed\\\":\\\"ASh8vQePYeRaVjPvzhb1cGlV7vslgAFF1EXSeGuyN8Ni9kTyGblF7FmIwP6iKllBbe5UBmymLQ5YGS0sa_AKL5jJgJiAATCvDRpt8qC_bx8339NfPSgr0-qj6YcAp3hj1aGWwD1kmhHdQq0KWXbUx8UNZiWCRDU6rPrNh7glTslAg0oOy8NvdEKxZxboWS8GsuRl6S6evi0bZC-v4SPMMG6x60ahD7DyHGBGDzmcUI9CtbTaIsWsbsKdCBAKOg2_84-rTz-734rBK7g3onPpSr6epa-VK42R4LkLp-lPARIknAG5h8rqt8uZRhmo6A4hZBCt_LNrIFq6LAwdz6yDDiF4OQZNtToQQzuJ9I-1-yFn_dNovOJVntD7iH94Y5Q0WEUKWQqSrQzatXpcaz5LU74\\\"}\"}],\"onePerDevice\":true}",
         "status": 400,
         "error": "bad_request"
       },
