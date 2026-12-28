@@ -9,6 +9,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import * as L from "./lib.ts";
+import * as v2 from "./v2.ts";
 
 const { b64url, hex, unhex, testBytes, utf8 } = L;
 const here = import.meta.dirname;
@@ -156,7 +157,7 @@ const pushAnswerFor = (refused: string | undefined) => (refused === undefined ? 
   // Plaintexts that break the layout, each sealed properly under the current key.
   const sealRaw = (layout: Uint8Array, label: string) => L.seal(CURRENT.secret, CURRENT.id, "handle", layout, iv(label));
   const n = valid.layout[6];
-  const layoutV2 = valid.layout.slice(); layoutV2[0] = 2;
+  const layoutV3 = valid.layout.slice(); layoutV3[0] = 3; // 2 is § 14.2's
   const layoutV0 = valid.layout.slice(); layoutV0[0] = 0;
   const env2 = valid.layout.slice(); env2[5] = 2;
   const noToken = L.concat(valid.layout.slice(0, 7 + n), L.u8(0));
@@ -185,7 +186,7 @@ const pushAnswerFor = (refused: string | undefined) => (refused === undefined ? 
   await add("key ID byte changed", flippedHeader, "does_not_open", "Byte 1 changed from 2 to 1: the header is in the AAD and selects the other key.");
   await add("a newer seal version", newerSeal, "newer_version", "Byte 0 changed to 2: higher than any seal version this relay knows. Answers `again`, so a rollback deletes nothing.");
   await add("seal version 0", zeroSeal, "unknown_version", "Byte 0 changed to 0: never a seal version.");
-  await add("a newer layout version", await sealRaw(layoutV2, "handle layout v2"), "newer_version", "Opens; the plaintext's byte 0 is 2. Answers `again`.", ring, layoutV2);
+  await add("a newer layout version", await sealRaw(layoutV3, "handle layout v3"), "newer_version", "Opens; the plaintext's byte 0 is 3. Answers `again`.", ring, layoutV3);
   await add("layout version 0", await sealRaw(layoutV0, "handle layout v0"), "bad_layout", "Opens; the plaintext's byte 0 is 0.", ring, layoutV0);
   await add("an environment byte of 2", await sealRaw(env2, "handle env 2"), "bad_layout", "Opens; byte 5 is 2.", ring, env2);
   await add("a token length of 0", await sealRaw(noToken, "handle no token"), "bad_layout", "Opens; the token's length byte is 0 and no token follows.", ring, noToken);
@@ -587,8 +588,8 @@ function checkPushRequest(body: string): { status: number; error: string } | nul
   {
     const tampered = L.unb64url(await h("G", phone("G"))); tampered[30] ^= 0x80;
     const newerSeal = L.unb64url(await h("M", phone("M"))); newerSeal[0] = 2;
-    const layoutV2 = L.packHandle({ ...base, ...phone("N") }); layoutV2[0] = 2;
-    const newerLayout = b64url(await L.seal(CURRENT.secret, CURRENT.id, "handle", layoutV2, iv("push N")));
+    const layoutV3 = L.packHandle({ ...base, ...phone("N") }); layoutV3[0] = 3;
+    const newerLayout = b64url(await L.seal(CURRENT.secret, CURRENT.id, "handle", layoutV3, iv("push N")));
     const apple: Record<string, Apple> = {
       [hex(token("phone A"))]: { status: 200 },
       [hex(token("phone I"))]: { status: 200 },
@@ -616,7 +617,7 @@ function checkPushRequest(body: string): { status: number; error: string } | nul
       { note: "a blob in standard base64, padded", handle: await h("O", phone("O")), blob: L.b64(blobBytes), expect: "refused" },
       { note: "a blob in base64url with padding", handle: await h("P", phone("P")), blob: blob + "==", expect: "refused" },
       { note: "a handle whose seal version byte is 2, newer than the relay knows: again, never gone", handle: b64url(newerSeal), blob, expect: "again" },
-      { note: "a handle whose layout version byte is 2: again, never gone", handle: newerLayout, blob, expect: "again" },
+      { note: "a handle whose layout version byte is 3: again, never gone", handle: newerLayout, blob, expect: "again" },
     ], 60);
   }
 
@@ -689,6 +690,11 @@ function checkPushRequest(body: string): { status: number; error: string } | nul
     requestRefusals: { about: "Requests refused whole, before any pair is opened.", pair: one, cases: requestRefusals },
   };
 }
+
+// ---------- v2.json ----------
+
+vectors["v2.json"] = v2.vector;
+failures += v2.failures;
 
 // ---------- write or check ----------
 

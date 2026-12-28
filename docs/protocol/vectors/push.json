@@ -107,7 +107,7 @@
             "blob": "2fGsvaRn39g-grCUMxlbeDUL9pyH29aSdnKKqh4AxHVzPo2bzjOe79JCLFTsfhy1fH40I4R7pNcaJfMBjSHpXUk0fsHK7x_nEtxEm1vDJtQfE3cNoU_QHHQsp3tI5SMlRhnDptVAEcOQXRxxBXqJLkeUUneO1DKibAwegkfeQVy-3rSAfljHHDcsNezuShnenIwUyy9IIzTf06ZwqERVs-JHo2OrFDZzddDoTOlNROu88KfE44qSiO4uoFQusYViyZDdY4Bn6jfBYXUC0tr9EqG4ud9bDLIv1mxr1byzyBtJoeRVBJYymzZnM6aHpEue9zHYd3w7F51ZiTGzns9oz7zXvdIbFOKvdLarmhWYF6DfnixApTI89_e8N-qfVMyjr7VUmCdibkVUWO9oDnbIUBpp2Chw0HNj-UQZlXQ8qzAZEiIIHXjyR6sLcRrdJ55wX-jCRppXlkl2thdN5P3xWvmEUrxOFuTztm_Q0xyxs0wR4UvTg8Be_W1gJobmq_DtRYXGKx8CnJL7Sh42pJ3u3I6yA7HlKZKuLAx37Fvxq6z-lQABF8erM_UfBgRXG-uEuSqVlHbzZvfbmgTj4LReIc0jwHzlCIrclDxapfW5P9s45-N3FhpGKIbIX34S_cj1vw"
           },
           {
-            "handle": "AQLXpufcgGB_repewMpGD-z3JNBaznsCPO_hiKct2H9P3_KZrvjkgi7x7qd1Q1Qff345yc-J0rkVNQSSxwexfG20QnKSqXeXgC3fLAy8YOqruRO_GlpbxGaeeFIfGUNLUDosrg",
+            "handle": "AQLXpufcgGB_repewMpHD-z3JNBaznsCPO_hiKct2H9P3_KZrvjkgi7x7qd1Q1Qff345yc-J0rkVNQSSxwexfG20QnKSqXeXgC3fLAy8YOqruRO_S_LrqbFxh7g_INsAJXFc9Q",
             "blob": "2fGsvaRn39g-grCUMxlbeDUL9pyH29aSdnKKqh4AxHVzPo2bzjOe79JCLFTsfhy1fH40I4R7pNcaJfMBjSHpXUk0fsHK7x_nEtxEm1vDJtQfE3cNoU_QHHQsp3tI5SMlRhnDptVAEcOQXRxxBXqJLkeUUneO1DKibAwegkfeQVy-3rSAfljHHDcsNezuShnenIwUyy9IIzTf06ZwqERVs-JHo2OrFDZzddDoTOlNROu88KfE44qSiO4uoFQusYViyZDdY4Bn6jfBYXUC0tr9EqG4ud9bDLIv1mxr1byzyBtJoeRVBJYymzZnM6aHpEue9zHYd3w7F51ZiTGzns9oz7zXvdIbFOKvdLarmhWYF6DfnixApTI89_e8N-qfVMyjr7VUmCdibkVUWO9oDnbIUBpp2Chw0HNj-UQZlXQ8qzAZEiIIHXjyR6sLcRrdJ55wX-jCRppXlkl2thdN5P3xWvmEUrxOFuTztm_Q0xyxs0wR4UvTg8Be_W1gJobmq_DtRYXGKx8CnJL7Sh42pJ3u3I6yA7HlKZKuLAx37Fvxq6z-lQABF8erM_UfBgRXG-uEuSqVlHbzZvfbmgTj4LReIc0jwHzlCIrclDxapfW5P9s45-N3FhpGKIbIX34S_cj1vw"
           }
         ]
@@ -133,7 +133,7 @@
         "a blob in standard base64, padded",
         "a blob in base64url with padding",
         "a handle whose seal version byte is 2, newer than the relay knows: again, never gone",
-        "a handle whose layout version byte is 2: again, never gone"
+        "a handle whose layout version byte is 3: again, never gone"
       ],
       "appleStub": {
         "d58b60a4aff8e64b532400d91ebdf12435e21287e3d1b7d55e6856752304e633": {
