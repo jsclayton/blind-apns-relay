@@ -1,6 +1,6 @@
 # The relay protocol
 
-Version 1, and the text of a second push route, version 2, which no release serves yet (§ 14 to § 22). This document is the contract between the relay and the two kinds of client that call it:
+Version 1, and a second push route, version 2, which is in beta (§ 14 to § 22). This document is the contract between the relay and the two kinds of client that call it:
 
 - **The relay** (`blind-apns-relay`): a stateless Cloudflare Worker. It turns an app's APNs token into a sealed **handle**, and forwards opaque **blobs** to Apple as background pushes. It knows nothing about the apps it serves beyond their app IDs, and nothing about what a blob holds.
 - **The app**: an iOS app listed in the relay's configuration. It proves itself to the relay with App Attest, gets handles for its APNs token, and gives them to the senders it trusts.
@@ -26,7 +26,7 @@ Each route, byte layout, limit, error and version is below. The test vectors in 
 12. [Test vectors](#12-test-vectors)
 13. [The relay's configuration](#13-the-relays-configuration)
 
-[The v2 route](#the-v2-route-apples-notifications-passed-on), which no release serves yet:
+[The v2 route](#the-v2-route-apples-notifications-passed-on), which is in beta:
 
 14. [The v2 routes](#14-the-v2-routes)
 15. [The push](#15-the-push)
@@ -639,7 +639,7 @@ Removing an app from `APP_IDS` ends every handle for it, everywhere, at the firs
 
 ## The v2 route: Apple's notifications, passed on
 
-**No release of the relay serves this route yet.** § 14 to § 22 describe it, and `vectors/v2.json`, `proof.json` and `ended.json` hold its vectors. Until a release serves it, `<base>/v2/…` answers `404 unknown_version`.
+**This route is in beta.** § 14 to § 22 describe it, and `vectors/v2.json`, `proof.json` and `ended.json` hold its vectors. The pre-release `v2.0.0-beta.1` serves it, and it hasn't been proven with Apple or on a device yet. **Until the release `v2.0.0`, anything in these sections may change, the bytes on the wire too, with no new version number.** What was made at a beta, a handle for one, may then have to be made again. Version 1 doesn't change. An older relay answers `404 unknown_version` at `<base>/v2/…`.
 
 A relay from before § 18 and § 21 answers `404 not_found` at `prove`, `handles` and `end`, and ignores their settings: it takes no notice of a handle that was ended elsewhere.
 
