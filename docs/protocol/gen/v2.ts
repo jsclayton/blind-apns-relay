@@ -3,6 +3,7 @@
 
 import { createHash } from "node:crypto";
 import { ed25519, x25519 } from "@noble/curves/ed25519.js";
+import { p256 } from "@noble/curves/nist.js";
 import * as L from "./lib.ts";
 
 const { b64url, hex, unhex, testBytes, utf8, concat, u8, unb64url } = L;
@@ -85,8 +86,9 @@ function checkRequest(body: string): { status: number; error: string } | null {
   if (utf8(body).length > 1024 * 1024) return { status: 413, error: "too_large" };
   let r: any;
   try { r = JSON.parse(body); } catch { return bad; }
-  if (typeof r !== "object" || r === null || !Array.isArray(r.notifications) || !r.notifications.length || typeof (r.onePerDevice ?? false) !== "boolean") return bad;
+  if (typeof r !== "object" || r === null || !Array.isArray(r.notifications) || !r.notifications.length) return bad;
   if (r.notifications.length > 100) return { status: 413, error: "too_many" };
+  if (typeof (r.onePerDevice ?? false) !== "boolean") return bad;
   for (const n of r.notifications) {
     if (typeof n !== "object" || n === null || typeof n.handle !== "string" || typeof n.payload !== "string" || typeof (n.signature ?? "") !== "string") return bad;
     if (typeof n.headers !== "object" || n.headers === null || Array.isArray(n.headers) || Object.values(n.headers).some((v) => typeof v !== "string")) return bad;
@@ -247,6 +249,49 @@ const clientCases = ([
   ["a key with padding", cd({ senderKeys: [b64url(K.A.pub) + "="] }), "bad_request"], ["a key that is a number", cd({ senderKeys: [5] }), "bad_request"],
 ] as [string, string, string][]).map(([name, clientData, expect]) => { same(checkClientData(clientData), expect, `client data '${name}'`); return { name, clientData, expect }; });
 
+// ---------- attest and mint at v2 ----------
+
+// The App Attest key and the assertions are a stand-in's: attested-key.json's key, and signatures with RFC 6979's nonce.
+const attestScalar = testBytes("blind-relay test vectors: App Attest key (stand-in)"), attestPoint = L.p256PublicKey(attestScalar);
+const keyLayout = (expiresAt: number) => L.packAttestedKey({ expiresAt, attestEnv: "production", category: 4, appId: APP_ID, publicKey: attestPoint });
+const YEAR = 365 * 86400;
+const attestedKey = async (from: string, expiresAt: number) => b64url(await L.seal(CURRENT.secret, CURRENT.id, "attested-key", keyLayout(expiresAt), iv(`attested key, ${from}`)));
+const challenge = b64url(await L.seal(CURRENT.secret, CURRENT.id, "challenge", L.packChallenge(NOW + 120, testBytes("blind-relay test vectors: challenge nonce, v2", 16)), iv("challenge")));
+const cd2 = JSON.stringify({ v: 2, challenge, apnsToken: hex(token("v2 phone A")), apnsEnvironment: "production", senderKeys: twenty.slice(0, 20) });
+const cd1 = JSON.stringify({ v: 1, challenge, apnsToken: hex(token("v2 phone A")), apnsEnvironment: "production", handles: 2 });
+/** CBOR {signature, authenticatorData}, as generateAssertion gives it (§ 6.5). */
+function assertion(clientData: string): string {
+  const data = concat(L.sha256(utf8(APP_ID)), u8(0x40), L.u32(1)), nonce = L.sha256(concat(data, L.sha256(utf8(clientData))));
+  const der = p256.sign(nonce, attestScalar, { prehash: true, lowS: false, format: "der" });
+  must(p256.verify(der, nonce, attestPoint, { prehash: true, lowS: false, format: "der" }), "an assertion verifies");
+  const bytes = (b: Uint8Array) => concat(u8(0x58), u8(b.length), b), text = (t: string) => concat(u8(0x60 + t.length), utf8(t));
+  return b64url(concat(u8(0xa2), text("signature"), bytes(der), text("authenticatorData"), bytes(data)));
+}
+/** What a mint at `version` seals: a handle for each sender key in order at v2, `handles` keyless ones at v1. Null: `400`. */
+function handleLayouts(version: number, clientData: string): string[] | null {
+  const d = JSON.parse(clientData);
+  if (d.v !== version || (version === 2 && checkClientData(clientData) !== "ok")) return null;
+  const keys: (Uint8Array | null)[] = version === 2 ? d.senderKeys.map(unb64url) : Array(d.handles).fill(null);
+  return keys.map((key) => hex(packHandle2({ expiresAt: NOW + LIFE, apnsEnv: d.apnsEnvironment, appId: APP_ID, token: unhex(d.apnsToken), key })));
+}
+const mintCases: Record<string, unknown>[] = [];
+async function mint(name: string, version: number, from: string, keyExpiresAt: number, clientData: string, want: "ok" | "bad_request") {
+  const layouts = handleLayouts(version, clientData);
+  same(layouts ? "ok" : "bad_request", want, `mint '${name}'`);
+  mintCases.push({ name, route: `/v${version}/mint`, request: { attestedKey: await attestedKey(from, keyExpiresAt), assertion: assertion(clientData), clientData }, status: layouts ? 200 : 400, ...(layouts ? { handleLayoutsHex: layouts } : { error: want }) });
+}
+// A key that a v1 attest sealed a day ago, and the one that a v2 mint sealed again just now.
+await mint("at v2, by an attested key from v1", 2, "from v1", NOW - 86400 + YEAR, cd2, "ok");
+await mint("at v1, by an attested key from v2", 1, "from v2", NOW + YEAR, cd1, "ok");
+await mint("client data v1 at v2", 2, "from v1", NOW - 86400 + YEAR, cd1, "bad_request");
+await mint("client data v2 at v1", 1, "from v2", NOW + YEAR, cd2, "bad_request");
+const routes = {
+  about: "`attest` and `mint` at v2 (§ 14). An answer's handles and attested key carry random IVs, so each is given as the layout it opens to: `handleLayoutsHex` in the answer's order, which is `senderKeys`' at v2, and `attestedKeyLayoutHex`, the same at both versions.",
+  attestPrivateHex: hex(attestScalar), attestPublicHex: hex(attestPoint), challenge, attestedKeyLayoutHex: hex(keyLayout(NOW + YEAR)),
+  attest: { about: "The attestation over it is Apple's to make, so it isn't here (§ 12).", route: "/v2/attest", clientData: cd2, clientDataHashHex: hex(L.sha256(utf8(cd2))), handleLayoutsHex: handleLayouts(2, cd2) },
+  mints: mintCases,
+};
+
 // ---------- pushes ----------
 
 const OUTER = `{"title":"Example","body":"New message"}`;
@@ -334,7 +379,9 @@ await push("what a background push may hold", "Any handle, on any instance.", { 
   ["the bundle ID as the topic", byOld(silent, { ...quiet, "apns-topic": BUNDLE }), 200], ["another push type's topic", byOld(silent, { ...quiet, "apns-topic": `${BUNDLE}.voip` }), "not_allowed"],
   ["another push type's topic, by a keyed handle", byA(silent, { ...quiet, "apns-topic": `${BUNDLE}.push-type.liveactivity` }), "not_allowed"],
   ["alert, which this instance doesn't take", byA(shown), "not_allowed"], ["alert with a keyless handle", byOld(shown, alert), "not_allowed"],
-], { sent: [0, 1, 15, 17, 20] });
+  ["a lone surrogate in a key, escaped", byOld(`{"aps":{"content-available":1},"\\ud800":"a"}`), "not_allowed"], ["a lone surrogate below the first level", byOld(`{"aps":{"content-available":1},"v":{"w":["\\udc00"]}}`), "not_allowed"],
+  ["a key with a NUL in it below the first level", byOld(`{"aps":{"content-available":1},"v":[{"w\\u0000":1}]}`), "not_allowed"], ["a NUL in a value", byOld(`{"aps":{"content-available":1},"v":"\\u0000"}`), 200],
+], { sent: [0, 1, 15, 17, 20, 28] });
 await push("a keyless handle where every push type is taken", "", open, [["alert", byOld(shown, alert), "not_allowed"], ["liveactivity", byOld(`{"aps":{}}`, { "apns-push-type": "liveactivity" }), "not_allowed"], ["background", byOld(silent), 200]], { sent: [2] });
 
 const s2 = (aps: string, more = `,"sealed":"${SEALED}"`) => byA(`{"aps":${aps}${more}}`);
@@ -379,6 +426,9 @@ const bq = (n: (p: string, h: Record<string, string>) => Note) => n(silent, quie
 await push("one push for each device", "`onePerDevice`. A and A2 are two handles of one device. No result has an `apns-id`.", { ...open, sendBudget: 3 }, [
   ["phone A: sent", bq(byA), 200], ["phone A by its other handle: takes the first one's answer", bq(byA2), 200], ["phone B", bq(byB), 410], ["phone A again, past the window: it doesn't say that it is a duplicate", bq(byA), "try_again", 0],
 ], { onePerDevice: true, stub: { [tok(fields.B)]: { status: 410, reason: "Unregistered" } }, sent: [0, 2] });
+await push("one push for each device, and Apple says wait", "`onePerDevice`. The one that stands for the others gives them its `retryAfter` too.", open, [
+  ["phone A: sent", bq(byA), 429, 1200], ["phone B: sent", bq(byB), 503, 60], ["phone A by its other handle: takes the first one's answer, `retryAfter` and all", bq(byA2), 429, 1200],
+], { onePerDevice: true, stub: { [tok(fields.A)]: { status: 429, reason: "TooManyRequests" }, [tok(fields.B)]: { status: 503, reason: "ServiceUnavailable" } }, sent: [0, 1] });
 await push("the same without onePerDevice", "`null` is the same as left out. Every one is sent, and has an `apns-id`.", open, [["phone A", bq(byA), 200], ["phone A by its other handle", bq(byA2), 200]], { onePerDevice: null, sent: [0, 1] });
 
 const oneNote = byA(shown), refusals: Record<string, unknown>[] = [];
@@ -391,6 +441,7 @@ refuse("onePerDevice as a string", JSON.stringify({ notifications: [byOld(silent
 refuse("onePerDevice with one alert in it", JSON.stringify({ notifications: [byOld(silent), oneNote], onePerDevice: true }), 400, "bad_request");
 must(checkRequest(JSON.stringify({ notifications: Array(100).fill(oneNote) })) === null, "100 are allowed");
 refuse("101 notifications", JSON.stringify({ notifications: Array(101).fill(oneNote) }), 413, "too_many", "the notification below, 101 times");
+refuse("101 notifications, and a onePerDevice that is a string: the first check that fails", JSON.stringify({ notifications: Array(101).fill(oneNote), onePerDevice: "true" }), 413, "too_many", "the notification below, 101 times, with \"onePerDevice\": \"true\"");
 refuse("a body over 1 MB", JSON.stringify({ notifications: [{ ...oneNote, payload: "x".repeat(1024 * 1024) }] }), 413, "too_large", "the notification below with a payload of 1,048,576 × \"x\"");
 
 const sig = /^(\d+)\.(.+)$/.exec(oneNote.signature!)!;
@@ -401,6 +452,7 @@ export const vector = {
   now: NOW, listedAppIds: [APP_ID], ring: { current: { keyId: CURRENT.id, secretHex: hex(CURRENT.secret) } }, retiredKeyIds: [RETIRED.id],
   handle: { fields: { ...fields.A, token: tok(fields.A), key: b64url(K.A.pub) }, layoutHex: hex(layoutA), ivHex: hex(iv("A")), handle: H.A, cases: handleCases },
   clientData: { about: "`challenge` stands for a challenge in date (challenge.json).", cases: clientCases },
+  routes,
   signature: { privateSeedHex: hex(K.A.seed), publicKey: b64url(K.A.pub), notification: oneNote, signedText: signingInput(sig[1], oneNote), signedSha256: hex(L.sha256(utf8(signingInput(sig[1], oneNote)))) },
   sealed: {
     about: "§ 17.1's version 0x01. The ephemeral key is fixed for this vector alone.", info: INFO, aadHex: "01",
