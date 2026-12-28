@@ -5,7 +5,7 @@ import * as L from "./lib.ts";
 import { type Apple, type Handle, kit, type LookUp, type Note, openHandle, packHandle2, relay, type Settings } from "./v2.ts";
 
 const { b64url, hex, testBytes, utf8, concat, u8, unb64url } = L;
-const { NOW, APP_ID, BUNDLE, LIFE, CURRENT, STRANGER, RETIRED, ring, token, signer, sealHandle, sign, open, alert, quiet, shown, silent } = kit;
+const { NOW, APP_ID, BUNDLE, LIFE, CURRENT, STRANGER, RETIRED, token, signer, sealHandle, sign, open, alert, quiet, shown, silent } = kit;
 /** How many of the self-checks below failed. */
 export let failures = 0;
 const must = (ok: unknown, what: string) => { if (!ok) { failures++; console.error(`FAIL ended: ${what}`); } };
@@ -22,6 +22,9 @@ must(untils.every(({ expiresAt, until }) => until > expiresAt && until - expires
 
 // ---------- the handles ----------
 
+// The previous seal secret too, as during a rotation.
+const PREVIOUS = { id: 1, secret: testBytes("blind-relay test vectors: seal secret, key ID 1") };
+const ring: L.Keyring = new Map([[CURRENT.id, CURRENT.secret], [PREVIOUS.id, PREVIOUS.secret]]);
 const senders = { A: signer("ended A"), A2: signer("ended A2"), B: signer("ended B"), C: signer("ended C") };
 const base = { expiresAt: NOW + LIFE, apnsEnv: "production" as const, appId: APP_ID };
 const phoneA = token("ended phone A"), phoneB = token("ended phone B"), phoneC = token("ended phone C");
@@ -63,10 +66,11 @@ async function end(name: string, handle: unknown, of: Uint8Array | string, want:
 const GONE_APP = "ZYXWV98765.com.example.other", layoutA = packHandle2(fields.A);
 const flipped = unb64url(H.A); flipped[40] ^= 1;
 const newerSeal = unb64url(H.A); newerSeal[0] = 2;
-const unlisted = await sealHandle({ ...fields.A, appId: GONE_APP }, "ended unlisted"), expired = await sealHandle({ ...fields.A, expiresAt: NOW - 1 }, "ended expired"), lastSecond = await sealHandle({ ...fields.A, expiresAt: NOW }, "ended last second");
+const unlisted = await sealHandle({ ...fields.A, appId: GONE_APP }, "ended unlisted"), expired = await sealHandle({ ...fields.A, expiresAt: NOW - 1 }, "ended expired"), stranger = await sealHandle(fields.A, "ended stranger", STRANGER), lastSecond = await sealHandle({ ...fields.A, expiresAt: NOW }, "ended last second");
 await end("a keyed handle", H.A, phoneA, "200", "add");
 await end("the same again: nothing changes", H.A, phoneA, "200", "add");
 await end("a keyless handle", H.old, phoneB, "200", "add");
+await end("a handle under the previous seal secret", await sealHandle(fields.A, "ended previous", PREVIOUS), phoneA, "200", "add");
 await end("in its last second", lastSecond, phoneA, "200", "add");
 await end("a handle for an app that is no longer listed: it may be listed again", unlisted, phoneA, "200", "add");
 await end("another device's token: the same answer, and the handle goes on working", H.A, phoneB, "200", "look up");
@@ -74,7 +78,7 @@ await end("expired", expired, phoneA, "200", null);
 await end("changed", b64url(flipped), phoneA, "200", null);
 await end("not base64url", H.A + "=", phoneA, "200", null);
 await end("a retired key ID", await sealHandle(fields.A, "ended retired", RETIRED), phoneA, "200", null);
-await end("a key ID the relay doesn't hold", await sealHandle(fields.A, "ended stranger", STRANGER), phoneA, "503 unavailable", null);
+await end("a key ID the relay doesn't hold", stranger, phoneA, "503 unavailable", null);
 await end("a newer seal version", b64url(newerSeal), phoneA, "503 unavailable", null);
 await end("a newer layout", await sealHandle(fields.A, "ended layout 3", CURRENT, concat(u8(3), layoutA.subarray(1))), phoneA, "503 unavailable", null);
 await end("the store fails", H.A, phoneA, "503 unavailable", "add", true);
@@ -83,6 +87,11 @@ await end("the store fails, and the handle is dead: it isn't asked", expired, ph
 await end("a token in capitals", H.A, hex(phoneA).toUpperCase(), "400 bad_request", null);
 await end("an empty token", H.A, "", "400 bad_request", null);
 await end("a handle that is a number", 5, phoneA, "400 bad_request", null);
+{
+  const request = { handle: H.A, apnsToken: hex(phoneA), more: 1 }, got = await endRoute(JSON.stringify(request), false);
+  same([got.status, got.storeCalls.length], [200, 1], "a field that nobody knows is ignored");
+  endCases.push({ name: "a field that nobody knows is ignored", request, ...got });
+}
 const requestRefusals: Record<string, unknown>[] = [];
 for (const [name, body, want, make] of [["not JSON", "x", "400 bad_request"], ["null", "null", "400 bad_request"], ["no token", JSON.stringify({ handle: H.A }), "400 bad_request"], ["over 4 KB", JSON.stringify({ handle: "A".repeat(4096), apnsToken: hex(phoneA) }), "413 too_large", "the first case's request with a handle of 4,096 × \"A\""]]) {
   const { status, answer } = await endRoute(body!, false);
@@ -101,7 +110,7 @@ function store(fails: boolean): { looks: string[][]; lookUp: LookUp } {
   return { looks, lookUp: (handles) => { looks.push(handles.map(fingerprint)); return fails ? null : new Set(handles.filter((h) => list.includes(fingerprint(h)))); } };
 }
 const by = (x: "A" | "A2" | "B" | "C", payload = shown, headers: Record<string, string> = alert): Note => sign({ handle: H[x], headers, payload }, senders[x].seed);
-const settings: Settings = { ...open, sendBudget: 2, maxOpen: 9 };
+const settings: Settings = { ...open, sendBudget: 2, maxOpen: 10 };
 type Row = [name: string, note: Note, listRead: string, listFails: string];
 const rows: Row[] = [
   ["phone A by an ended handle", by("A"), "handle_dead", "try_again 60"],
@@ -109,6 +118,7 @@ const rows: Row[] = [
   ["an ended handle, with a signature that is wrong too: the handle comes first", { ...by("A"), signature: "abc" }, "handle_dead", "try_again 60"],
   ["an ended keyless handle, and a payload of the wrong form", { handle: H.old, headers: quiet, payload: "{" }, "handle_dead", "try_again 60"],
   ["a handle that doesn't open: the list isn't asked about it", { ...by("A"), handle: H.A + "=" }, "handle_dead", "handle_dead"],
+  ["a handle under a key ID the relay doesn't hold: the list isn't asked about it", { ...by("A"), handle: stranger }, "try_again 60", "try_again 60"],
   ["an ended handle whose app is no longer listed: dead before the list is asked", { ...by("A"), handle: unlisted }, "handle_dead", "handle_dead"],
   ["phone B: sent. An ended handle took no place in the window", by("B"), "200", "try_again 60"],
   ["phone C: past the window", by("C"), "try_again 0", "try_again 60"],
@@ -188,10 +198,10 @@ const settingsCases = ([
 
 export const vector = {
   about: "Ending a handle (PROTOCOL.md § 21), with Apple and the store stubbed. The relay's clock is `now`, and ENDED_HANDLES is `true` but where a case says otherwise.",
-  now: NOW, listedAppIds: [APP_ID], ring: { current: { keyId: CURRENT.id, secretHex: hex(CURRENT.secret) } }, retiredKeyIds: [RETIRED.id],
+  now: NOW, listedAppIds: [APP_ID], ring: { current: { keyId: CURRENT.id, secretHex: hex(CURRENT.secret) }, previous: { keyId: PREVIOUS.id, secretHex: hex(PREVIOUS.secret) } }, retiredKeyIds: [RETIRED.id],
   fingerprint: { label: LABEL, handle: H.A, handleBytesHex: hex(unb64url(H.A)), fingerprint: fingerprint(H.A), untils },
   end: { about: "`storeCalls`: what the relay asks the store before it answers.", cases: endCases, requestRefusals },
-  pushes: { about: `The list holds \`list\`. \`looks\`: each look at it, with what is asked; there is never more than one. \`appleRequests\` leaves out the headers that v2.json and push.json show. Apple answers each with 200. The bundle ID is ${BUNDLE}.`, list, cases: pushes },
+  pushes: { about: `The list holds \`list\`. \`looks\`: each look at it, with what is asked; there is never more than one. \`appleRequests\` leaves out the headers that v2.json and push.json show. Apple answers each with 200. The cases at \`/v1/push\` hold whatever VERSIONS says. The bundle ID is ${BUNDLE}.`, list, cases: pushes },
   settingsCases: { about: "§ 20. `handleExpiresAt`: that of a handle made at `now`.", cases: settingsCases },
   notServed: { about: "An instance with VERSIONS `1,2` and ENDED_HANDLES off.", settings: {}, routes: ["/v2/end"], status: 404, error: "not_found" },
 };

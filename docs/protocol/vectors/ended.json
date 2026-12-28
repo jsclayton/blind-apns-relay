@@ -8,6 +8,10 @@
     "current": {
       "keyId": 2,
       "secretHex": "87dcd659190a19d27994680d5314c8753bf141a0bce0905fa8ac49362f67da6d"
+    },
+    "previous": {
+      "keyId": 1,
+      "secretHex": "8efa58656ec4590a9a3a95e58c3abcd5b51a34e8b86474ec4409698105ecb076"
     }
   },
   "retiredKeyIds": [
@@ -86,6 +90,22 @@
           {
             "call": "add",
             "fingerprint": "4c30408422c67c35aaed44df5934f573860d5da61ef8f99a7f155326f7e44a51",
+            "until": 1801353600
+          }
+        ],
+        "status": 200,
+        "answer": {}
+      },
+      {
+        "name": "a handle under the previous seal secret",
+        "request": {
+          "handle": "AQFu55H2u-c5RewR14mtN_AFO1y0aHE0jYnPGcwKDarMcc6fDfO4Eu1d6DWE4_vV_HYXy2mP7bemtMgWtBTcNcVHtG87m-2jqymhTOOwKoqzQNCkmkbbiWXDk1rAwAUnANFfWn25zTmr-db7p5WT90g1VdAgGWm9rgb-g2gc70GPmQFm",
+          "apnsToken": "94bc30339a9e6add0f735e6e5219a87cdcf384ca49e893c778e804692fddef8a"
+        },
+        "storeCalls": [
+          {
+            "call": "add",
+            "fingerprint": "082c31f17a9004653c7719ee0d062b9bda2ae99489115bbae847a209c6deaccb",
             "until": 1801353600
           }
         ],
@@ -302,6 +322,23 @@
         "answer": {
           "error": "bad_request"
         }
+      },
+      {
+        "name": "a field that nobody knows is ignored",
+        "request": {
+          "handle": "AQJcmel6GlKDTpEq8gW596S8tef3qhn-GdPKIqmKnsp0idhy4fTda-B1UfbTT4dYhzJqXODwoHFZiKpD1DED2AgEw9UjMTkJRi8_0UUEB2GRFL8rK1NkVq-NyX0xXuP18xt4BcCRF0zSU6PMim4h1Z-tJjIiuVpVP5PhAVXFZmEBwTiM",
+          "apnsToken": "94bc30339a9e6add0f735e6e5219a87cdcf384ca49e893c778e804692fddef8a",
+          "more": 1
+        },
+        "storeCalls": [
+          {
+            "call": "add",
+            "fingerprint": "368ee202c4937d4854fa22f87067eadab021762bf417ba295d32b5050d0798c9",
+            "until": 1801353600
+          }
+        ],
+        "status": 200,
+        "answer": {}
       }
     ],
     "requestRefusals": [
@@ -340,7 +377,7 @@
     ]
   },
   "pushes": {
-    "about": "The list holds `list`. `looks`: each look at it, with what is asked; there is never more than one. `appleRequests` leaves out the headers that v2.json and push.json show. Apple answers each with 200. The bundle ID is com.example.pushapp.",
+    "about": "The list holds `list`. `looks`: each look at it, with what is asked; there is never more than one. `appleRequests` leaves out the headers that v2.json and push.json show. Apple answers each with 200. The cases at `/v1/push` hold whatever VERSIONS says. The bundle ID is com.example.pushapp.",
     "list": [
       "368ee202c4937d4854fa22f87067eadab021762bf417ba295d32b5050d0798c9",
       "4c30408422c67c35aaed44df5934f573860d5da61ef8f99a7f155326f7e44a51",
@@ -355,7 +392,7 @@
           "SEALED_ONLY": false,
           "OUTER_ALERT": null,
           "sendBudget": 2,
-          "maxOpen": 9
+          "maxOpen": 10
         },
         "request": {
           "notifications": [
@@ -396,6 +433,15 @@
             },
             {
               "handle": "AQJcmel6GlKDTpEq8gW596S8tef3qhn-GdPKIqmKnsp0idhy4fTda-B1UfbTT4dYhzJqXODwoHFZiKpD1DED2AgEw9UjMTkJRi8_0UUEB2GRFL8rK1NkVq-NyX0xXuP18xt4BcCRF0zSU6PMim4h1Z-tJjIiuVpVP5PhAVXFZmEBwTiM=",
+              "headers": {
+                "apns-push-type": "alert",
+                "apns-priority": "10"
+              },
+              "payload": "{\"aps\":{\"alert\":{\"title\":\"Example\",\"body\":\"New message\"},\"mutable-content\":1,\"sound\":\"default\"},\"sealed\":\"ASh8vQePYeRaVjPvzhb1cGlV7vslgAFF1EXSeGuyN8Ni9kTyGblF7FmIwP6iKllBbe5UBmymLQ5YGS0sa_AKL5jJgJiAATCvDRpt8qC_bx8339NfPSgr0-qj6YcAp3hj1aGWwD1kmhHdQq0KWXbUx8UNZiWCRDU6rPrNh7glTslAg0oOy8NvdEKxZxboWS8GsuRl6S6evi0bZC-v4SPMMG6x60ahD7DyHGBGDzmcUI9CtbTaIsWsbsKdCBAKOg2_84-rTz-734rBK7g3onPpSr6epa-VK42R4LkLp-lPARIknAG5h8rqt8uZRhmo6A4hZBCt_LNrIFq6LAwdz6yDDiF4OQZNtToQQzuJ9I-1-yFn_dNovOJVntD7iH94Y5Q0WEUKWQqSrQzatXpcaz5LU74\"}",
+              "signature": "1796151700.uiocmBT9MG856-XV_4C1j7pwDerCCghUFVh6ShlGxakFKx5TbU0tmA3dK96n66UDJHDXa3ZdmA7Q5LNOM6ZIDw"
+            },
+            {
+              "handle": "AQNpHjHphVjIQ8l4wXVRRAfhiZ8xpjKFiwtoyun6nYMXjOIdZwzMVca8EadiX_Uw1LI5idh5qubWuMFQhcIcKXEhp1qCdCd56kkGpXrL_VBVel7vk69V5SkaWHZ2goAlD4ARvSciO7CbI_rUigdpljW54XQ2hgO0a79SoWpi-W-nALI4",
               "headers": {
                 "apns-push-type": "alert",
                 "apns-priority": "10"
@@ -456,6 +502,7 @@
           "an ended handle, with a signature that is wrong too: the handle comes first",
           "an ended keyless handle, and a payload of the wrong form",
           "a handle that doesn't open: the list isn't asked about it",
+          "a handle under a key ID the relay doesn't hold: the list isn't asked about it",
           "an ended handle whose app is no longer listed: dead before the list is asked",
           "phone B: sent. An ended handle took no place in the window",
           "phone C: past the window",
@@ -488,7 +535,7 @@
             }
           },
           {
-            "notification": 6,
+            "notification": 7,
             "url": "https://api.push.apple.com/3/device/16188800bbd5ef6468ea54efdcb52d3dac36ad2e4b093ea0fa8b8e163083a910",
             "headers": {
               "apns-push-type": "alert",
@@ -520,6 +567,10 @@
               "error": "handle_dead"
             },
             {
+              "error": "try_again",
+              "retryAfter": 60
+            },
+            {
               "error": "handle_dead"
             },
             {
@@ -548,7 +599,7 @@
           "SEALED_ONLY": false,
           "OUTER_ALERT": null,
           "sendBudget": 2,
-          "maxOpen": 9
+          "maxOpen": 10
         },
         "storeFails": true,
         "request": {
@@ -590,6 +641,15 @@
             },
             {
               "handle": "AQJcmel6GlKDTpEq8gW596S8tef3qhn-GdPKIqmKnsp0idhy4fTda-B1UfbTT4dYhzJqXODwoHFZiKpD1DED2AgEw9UjMTkJRi8_0UUEB2GRFL8rK1NkVq-NyX0xXuP18xt4BcCRF0zSU6PMim4h1Z-tJjIiuVpVP5PhAVXFZmEBwTiM=",
+              "headers": {
+                "apns-push-type": "alert",
+                "apns-priority": "10"
+              },
+              "payload": "{\"aps\":{\"alert\":{\"title\":\"Example\",\"body\":\"New message\"},\"mutable-content\":1,\"sound\":\"default\"},\"sealed\":\"ASh8vQePYeRaVjPvzhb1cGlV7vslgAFF1EXSeGuyN8Ni9kTyGblF7FmIwP6iKllBbe5UBmymLQ5YGS0sa_AKL5jJgJiAATCvDRpt8qC_bx8339NfPSgr0-qj6YcAp3hj1aGWwD1kmhHdQq0KWXbUx8UNZiWCRDU6rPrNh7glTslAg0oOy8NvdEKxZxboWS8GsuRl6S6evi0bZC-v4SPMMG6x60ahD7DyHGBGDzmcUI9CtbTaIsWsbsKdCBAKOg2_84-rTz-734rBK7g3onPpSr6epa-VK42R4LkLp-lPARIknAG5h8rqt8uZRhmo6A4hZBCt_LNrIFq6LAwdz6yDDiF4OQZNtToQQzuJ9I-1-yFn_dNovOJVntD7iH94Y5Q0WEUKWQqSrQzatXpcaz5LU74\"}",
+              "signature": "1796151700.uiocmBT9MG856-XV_4C1j7pwDerCCghUFVh6ShlGxakFKx5TbU0tmA3dK96n66UDJHDXa3ZdmA7Q5LNOM6ZIDw"
+            },
+            {
+              "handle": "AQNpHjHphVjIQ8l4wXVRRAfhiZ8xpjKFiwtoyun6nYMXjOIdZwzMVca8EadiX_Uw1LI5idh5qubWuMFQhcIcKXEhp1qCdCd56kkGpXrL_VBVel7vk69V5SkaWHZ2goAlD4ARvSciO7CbI_rUigdpljW54XQ2hgO0a79SoWpi-W-nALI4",
               "headers": {
                 "apns-push-type": "alert",
                 "apns-priority": "10"
@@ -676,6 +736,10 @@
             },
             {
               "error": "handle_dead"
+            },
+            {
+              "error": "try_again",
+              "retryAfter": 60
             },
             {
               "error": "handle_dead"

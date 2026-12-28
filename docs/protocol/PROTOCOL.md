@@ -111,12 +111,13 @@ How each route reports these is in § 6, § 8, § 18 and § 21. A route never sa
 
 Every other refusal is final.
 
-**IVs are random**, so sealing the same value twice gives different bytes. The bound is per key, and each purpose has its own key: at 2³² seals under one purpose's key, the chance of an IV repeating reaches 2⁻³². The `handle` and `attested-key` keys seal only after a proof. Two keys are driven by callers who have proved nothing:
+**IVs are random**, so sealing the same value twice gives different bytes. The bound is per key, and each purpose has its own key: at 2³² seals under one purpose's key, the chance of an IV repeating reaches 2⁻³². Callers can drive these keys:
 
 - **`challenge`.** A repeated IV there could at worst let someone forge challenges, which only widens the replay window of § 11.
 - **`ticket`,** at an instance that allows § 18's proof. A repeated IV would matter more here: whoever held both tickets could work out how to forge one, and so get handles for any token they know. But only a device gets a ticket, and the relay sends one token at most 3 in a minute, which is 4,320 in a day. Someone who receives the pushes of 1,000 devices needs more than two years to collect 2³². Tickets for made-up tokens count toward the relay's own total, and nobody receives them. At 1,000 a second without a pause, that total reaches 2³² after 50 days, and the chance of any repeat is then still under 2⁻³².
+- **`handle`.** Each one comes after a proof, but a proof can be used again while it lasts: a ticket for its hour, a `mint` for its challenge's 120 seconds, for up to 20 handles each time. The caller receives them all, and a repeated IV could let them forge a handle for any token they know. At 1,000 requests a second, 2³² handles take 2.5 days. From one address at § 9.1's limit they take 3.4 years. The chance of any repeat is by then still under 2⁻³². A `mint` seals one attested key as well, so that key is always further from the bound.
 
-Rotate the secret long before any key nears the bound, and after a long flood of `prove` (§ 2.1).
+Rotate the secret long before any key nears the bound, and after a long flood of `prove`, `handles` or `mint` (§ 2.1).
 
 ### 2.1 Rotation
 
@@ -155,7 +156,7 @@ If either happens anyway, two answers keep handles from being dropped: the push 
 
 - **An `APP_IDS` that drops an app**: every handle for that app.
 - **A `SEAL_KEYS_RETIRED` that lists a key ID whose handles are still in use**, once the relay no longer holds that key: every handle under it.
-- **A wrong secret under a key ID that handles in use carry**: a mistyped copy, the two secrets mixed up, or a key ID used again for a new secret. The relay can't tell this from a changed handle, because in both cases the tag fails. § 13's check finds it only when both settings carry the same key ID, as in the middle step of a two-step rotation (§ 2.1).
+- **A wrong secret under a key ID that handles in use carry**: a mistyped copy, the two secrets mixed up, or a key ID used again for a new secret. The relay can't tell this from a changed handle, because in both cases the tag fails. § 13's check finds it only when both settings carry the same key ID, as in the middle step of a two-step rotation (§ 2.1). For the same reason, `end` (§ 21.2) answers `200` for such a handle and keeps nothing. Once the secret is mended, a handle that its app ended meanwhile works again.
 
 So check `APP_IDS`, `SEAL_KEYS_RETIRED`, the key IDs and the secrets themselves before every deployment, and roll back only code, never the secrets.
 
@@ -558,7 +559,7 @@ On Cloudflare, an instance can add a WAF rate limiting rule for its zone, which 
 - **It can't read a blob** encrypted to a key only the app holds. The relay checks a blob's encoding and size, and never looks inside it, whoever sealed it.
 - **It keeps nothing.** No storage of any kind: no KV, D1, Durable Objects, R2, Cache API or Analytics Engine binding. Every value it needs later, it seals and hands back. **Two parts of v2 are exceptions, each off until an instance turns it on:** § 18's proof keeps a count for a minute, and ending a handle keeps a fingerprint and a date. § 19 says exactly what they keep. An instance that turns on neither has no store.
 - **It logs nothing** about a token, a handle, a blob or an address. It writes nothing per request to the console. An error answers a code and never echoes the request. An instance's Wrangler file turns Cloudflare's logs off: `observability.enabled: false` with `logs.enabled: false`, `logs.invocation_logs: false`, `traces.enabled: false` and `issues.enabled: false`; `logpush: false`; no `tail_consumers` and no `streaming_tail_consumers`; `workers_dev: false`, `preview_urls: false`. A live tail (`wrangler tail`) by someone with access to the account can still watch requests while it runs; nothing is stored.
-- **What Cloudflare keeps.** Cloudflare's analytics keep a sample of the requests to the relay's path for up to 31 days, with each request's address, path and user agent, and Security Events record each request a rate limiting rule blocks. Neither holds a request's body, so neither holds a token, a handle or a blob.
+- **What Cloudflare keeps.** Cloudflare's analytics keep a sample of the requests to the relay's path for up to 31 days, with each request's address, path and user agent, and Security Events record each request a rate limiting rule blocks. Neither holds a request's body, so neither holds a token, a handle or a blob. Where an instance has a store, its host's backups may keep what the store has deleted (§ 19).
 - **It doesn't say which handles share a device.** The relay's answers never say which handles share a device (§ 8.3). Failures that come together for every handle on one device, such as a `410` once the app is deleted, could let a sender guess it over time.
 - **Its route fails closed** at the daily limit, so a request is never passed through to another Worker on the same hostname.
 - **What it can't prevent:**
@@ -592,7 +593,7 @@ It needs Node 24 or later, and `@noble/curves` (2.4.0, pinned). Before it writes
 | `jwt.json` | RFC 6979's own check, a test APNs key (`.p8`, scalar and public key), the window's `iat`, the token, the next window's token, and a window whose raw signature is high-S, with its raw and normalised tokens |
 | `push.json` | Three push requests, each with its `SEND_BUDGET` and `MAX_OPEN`, Apple's stub answers, the requests the relay must make to Apple (URL, headers, body), and the answer. The blob is 481 opaque bytes. **A mixed batch** (window 5): a duplicate inside the window, an expired handle, an oversize, empty, standard-base64 and padded blob, the previous key, Apple's `410` and `503`, pairs past the window, a duplicate of a sent device past the window (`again`), a changed handle, a key ID the relay doesn't hold (`again`), a retired key ID, an unlisted app, and a newer seal and layout version (`again`). **Apple's answers:** one pair per row of § 8.3's table, then a duplicate inside the window whose first pair Apple answered `again`. **The window and `MAX_OPEN`:** an expired handle past the window (`gone`) and past `MAX_OPEN` (`again`), and `retryAfter` 0. Then the request's own refusals: not JSON, no or empty `pairs`, a non-string or missing field, 101 pairs, and a body over 512 KB |
 | `v2.json` | The v2 route (§ 14 to § 20). A keyed handle's fields, layout and seal, and its refusals. Client data v2 with each kind of sender key that is refused. `attest` and `mint` at v2: what each seals for its client data, with a mint at each version by the other's attested key. The text a sender signs, and its signature. A sealed payload with its keys, and three that don't open. Push requests, each with its settings, Apple's stub answers, the requests the relay must make to Apple, and the answer: notifications passed on as given, signatures, the order of the checks, what a background push may hold, `SEALED_ONLY`, the form of a notification, Apple's answers with each one's `retryAfter`, handles this relay can't open yet, the window and `MAX_OPEN`, and `onePerDevice`. Then the request's own refusals. `inWords` tells of one case that some JSON readers couldn't load |
-| `proof.json` | § 18's proof. The key and AAD of the purpose `ticket`; a ticket's fields, layout and seal, and each kind that `handles` refuses: expired, changed, too new, sealed for another purpose, a wrong layout, an app that may no longer use the proof, and a sender's key that isn't one. `prove` with its bodies, its calls to the store, its answers, and the push that carries the ticket, byte for byte: for the third push in a minute and the fourth, for each of Apple's answers, and when the store fails. The key of a count. The settings `APP_PROOFS` and `PROOF_ALERT` |
+| `proof.json` | § 18's proof. The key and AAD of the purpose `ticket`; a ticket's fields, layout and seal, and each kind that `handles` refuses: expired, changed, too new, sealed for another purpose, a wrong layout, and an app that may no longer use the proof. A ticket with a sender's key that isn't good, which gives a `null` in its place. `prove` with its bodies, its calls to the store, its answers, and the push that carries the ticket, byte for byte: for the third push in a minute and the fourth, for each of Apple's answers, and when the store fails. The key of a count. The settings `APP_PROOFS` and `PROOF_ALERT` |
 | `ended.json` | § 21's end of a handle. The fingerprint and the day until which it is kept. `end` with its bodies, its calls to the store and its answers: a good one, a wrong token, dead handles, handles this relay can't open yet, and when the store fails. A batch at `/v1/push` and one at `/v2/push` with ended handles in them, with the one look at the list, and both again when the list can't be read. The settings `ENDED_HANDLES` and `HANDLE_DAYS` |
 
 **What isn't here:** App Attest attestations can't be made without a device and Apple, nor real assertions: `v2.json`'s are by a stand-in key. The relay's tests use Apple's public sample attestation and public assertion fixtures, and drive the routes end to end with a stand-in for Apple's certificate authority.
@@ -685,7 +686,7 @@ Purpose `handle`. § 5's layout with byte 0 as `0x02`, and 32 bytes more at the 
 This holds for both proofs, App Attest's and § 18's, and for ending a handle (§ 21).
 
 - **It can't get a handle by itself.** One comes from an attestation, or from a ticket that only the device receives. The app asks the relay itself, at an address that the app holds. It never takes the relay's address from a sender: that sender would be given the token.
-- **It can't turn a handle into a token.** No answer shows one. Only someone who already has the token can find out that it is a handle's, and it costs them the handle (§ 21.2).
+- **It can't turn a handle into a token.** No answer shows one. Only someone who already has the token can find out that it is a handle's, and it costs them the handle in all but one rare case (§ 21.2).
 - **It can't show anything with a handle that was made for another sender.** That takes the other one's private key (§ 15.2). A handle alone is good for background pushes, as § 14.2 says.
 - **It can't read a ticket,** and an app takes none that it didn't ask for (§ 18.3).
 - **It can't end another sender's handle,** and it can't go on using its own once the app has ended it.
@@ -882,7 +883,7 @@ POST <base>/v2/prove
 
 **The relay's steps, in order:**
 
-1. The body is at most 4 KB (`413 too_large`), and each field has its form (`400 bad_request`): `appId` a string, 1 to 20 `senderKeys` of 32 bytes, none twice, and a `nonce` of 16 bytes. Whether a key is one that § 14 takes is `handles`' to check, so that callers who have proved nothing can't make the relay do that work.
+1. The body is at most 4 KB (`413 too_large`), and each field has its form (`400 bad_request`): `appId` a string, 1 to 20 `senderKeys` of 32 bytes, none twice, and a `nonce` of 16 bytes. An app can see a key of another length, or one that stands twice, by itself: it leaves that key out, and tells the sender. Whether a key is one that § 14 takes is `handles`' to check, so that callers who have proved nothing can't make the relay do that work.
 2. The app is in `APP_IDS` and may use this proof, else `403 app_not_allowed`.
 3. The relay adds one to the token's count (§ 18.4). If the store fails, or the host can't let work go on after an answer (§ 22), it is `503 unavailable`, and nothing is sent.
 4. **It answers `200 {}`.**
@@ -918,7 +919,7 @@ authorization: bearer <the provider token, § 7>
 apns-push-type: alert
 apns-priority: 10
 apns-topic: <the app ID's bundle part>
-apns-expiration: <now + 60>
+apns-expiration: 0
 apns-collapse-id: blind-relay-proof
 content-type: application/json
 
@@ -929,6 +930,8 @@ The body is exactly that, with no spaces. It is under 3,000 bytes for the longes
 
 - **It is an alert, not a background push:** Apple holds those back too often for an app that waits for one. So the app asks for the permission to show notifications before it calls `prove`.
 - **The alert is passive and has no sound,** and its words are the instance's own (`PROOF_ALERT`, § 20). The one collapse ID makes several of them show as one.
+- **Apple tries it once and never stores it,** which is what `apns-expiration: 0` asks for. Apple stores one notification for an app while its device is offline, so a stored ticket, which any stranger with the token can cause, could push out an alert that waits. An app that waits for a ticket is online.
+- **A stranger who knows a token can put these words in that device's list at any time,** up to 4,320 times a day. So they ask for nothing and report no fault.
 - **`PUSH_TYPES`, `SEALED_ONLY` and `OUTER_ALERT` say nothing about this push.** They judge what senders send, and this is the relay's own. Naming an app in `APP_PROOFS` is what allows it.
 
 **What the app does with it:**
@@ -952,7 +955,7 @@ The store adds one to the number under `count`, gives it back, and may forget it
 - **It is exact:** the store gives no two requests the same number. As the minute is the clock's, up to 6 tickets can fall within any 60 seconds, across the end of one.
 - **The name of a count shows no token,** and differs from minute to minute, so two counts of one token can't be told to be one token's without the seal secret.
 - **A rotation of the seal secret starts the counts anew.** That is worth 3 more tickets, once.
-- **A stranger who knows a token can use up its limit,** and the app's own ticket then doesn't come. It loses only this renewal's try. An app renews at a third of a handle's life, so its handles go on working meanwhile.
+- **A stranger who knows a token can use up its limit,** with three calls at the start of each minute, and the app's own ticket then doesn't come. For as long as the stranger goes on, the app gets no new handle by this proof. The handles it has work until they expire.
 - **A token that somebody made up has a count of its own,** and the relay asks Apple about it. What holds back a flood of those is the limit for an address, in front of the relay (§ 9.1).
 
 ### 18.5 `handles`
@@ -961,16 +964,15 @@ The store adds one to the number under `count`, gives it back, and may forget it
 POST <base>/v2/handles
 {"ticket": "<base64url>"}
 
-200 {"handles": ["<base64url>", "…"], "handleExpiresAt": 1798743700}
+200 {"handles": ["<base64url>", null, "…"], "handleExpiresAt": 1798743700}
 ```
 
-One keyed handle for each of the ticket's keys, in order. It needs no store.
+One entry for each of the ticket's keys, in order: a keyed handle, or `null` for a key that isn't good. It needs no store.
 
 1. The body is at most 4 KB (`413 too_large`), and `ticket` is a string (`400 bad_request`).
 2. The ticket opens for the purpose `ticket`. A `newer_version` is `503 unavailable`, and any other refusal of § 2, or a string that isn't base64url, is `401 ticket_invalid`. Past `expiresAt` it is `401 ticket_expired`.
 3. Its app is still in `APP_IDS` and may still use this proof, else `403 app_not_allowed`.
-4. Each key is one that § 14 takes, else `400 bad_request`.
-5. The relay seals the handles.
+4. The relay seals a handle for each key. **A key that § 14 doesn't take gets `null` in its place,** and the others get their handles: one sender's bad key must not cost the other senders theirs (§ 14.3).
 
 **What the app does with an answer:**
 
@@ -979,7 +981,8 @@ One keyed handle for each of the ticket's keys, in order. It needs no store.
 | No answer, `500`, `503`, Cloudflare's `429` or 1027 | A new `prove` with a new nonce, after a minute at the earliest | The same ticket again, within its hour |
 | `ticket_invalid`, `ticket_expired` | n/a | A new `prove`, once |
 | `app_not_allowed` | Stop asking until the app updates, or for 7 days, whichever comes first | The same |
-| `400`, `405`, `413`, `404 not_found` | Nothing until the next renewal: it's a bug, or the instance doesn't allow this proof | The same. A `400` can also be one sender's bad key: the answer doesn't say which, so the app asks again without the key it added last |
+| A `null` in `handles` | n/a | That sender's fault. The app hands out the other handles, and asks that sender for another key |
+| `400`, `405`, `413`, `404 not_found` | Nothing until the next renewal: it's a bug, or the instance doesn't allow this proof | The same |
 
 A `404 unknown_version` is § 10's. In every case the app keeps the handles it has.
 
@@ -994,8 +997,9 @@ What § 11 says, and also: each notification's headers, its outer payload, its s
 | § 18's proof | A number, under a keyed hash of a token and a minute | The minute is over |
 | Ending a handle (§ 21) | A fingerprint of an ended handle, and a day | That day: the first midnight, UTC, after the handle would have expired |
 
-- **Never in it:** a token, a handle, an app ID, a sender's key, an address, or the time of a request.
+- **Never in the store:** a token, a handle, an app ID, a sender's key, an address, or the time of a request.
 - **What is over is deleted** the next time that either part writes to the store. So the last entries can stay longer than the table says, when nobody ends a handle or asks for a ticket after them. They no longer do anything.
+- **A host's backups keep more.** What the store has deleted stays in them for as long as they last, and they can show when each entry was written. Cloudflare's D1, for one, [always keeps such a history](https://developers.cloudflare.com/d1/reference/time-travel/): 30 days on Workers Paid, 7 on Free. An instance says so where it says what it keeps.
 - **Whoever reads the store learns** how many handles were ended, the day on which each runs out, and how many tickets were asked for in a minute. Someone who also has a handle can tell whether it was ended.
 
 `prove` also shows the relay what `mint` does, a token, an app ID, the senders' keys and the caller's address, with no proof yet that the caller has the app. `end` shows it a handle and its token again.
@@ -1019,7 +1023,7 @@ All of them leave an instance as it was at v1.
 | `ENDED_HANDLES` | `false` | `true`: an app can end a handle, and every push checks the list (§ 21) |
 | `HANDLE_DAYS` | `60` | The life of a new handle, in days. Over 60 only with `ENDED_HANDLES` (§ 21.4) |
 
-**An app whose proof is `push` alone** can't use App Attest at this instance: `attest` and `mint` answer `403 app_not_allowed` for it, at both versions.
+**An app whose proof is `push` alone** can't use App Attest at this instance: `attest` and `mint` answer `403 app_not_allowed` for it, at both versions: `attest` in § 6.3's step 3.4, as for an app that isn't listed, and `mint` in § 6.5's step 2.
 
 **Their forms:**
 
@@ -1027,7 +1031,7 @@ All of them leave an instance as it was at v1.
 - `PUSH_TYPES` is `*` alone, or one or more names of lowercase letters, with commas and no spaces.
 - `OUTER_ALERT` is a JSON object equal to its own `JSON.stringify(JSON.parse(…))`. With so much as one space more, no checked payload could hold it. As in § 15.1, no string in it holds a lone surrogate, and no key U+0000.
 - `APP_PROOFS` is one or more entries, with commas and no spaces. Each app ID in it is in `APP_IDS` too, and stands there once.
-- `PROOF_ALERT` has `OUTER_ALERT`'s form, and is at most 1,024 bytes.
+- `PROOF_ALERT` has `OUTER_ALERT`'s form, and is at most 1,024 bytes. At least one of `title`, `subtitle`, `body`, `title-loc-key`, `subtitle-loc-key` and `loc-key` in it is a string that isn't empty: Apple shows nothing without words, and then runs no extension either.
 - `ENDED_HANDLES` is a flag. `HANDLE_DAYS` is an integer from 60 to 365, with no sign or leading zero.
 - A setting that is needed and missing is out of form.
 
@@ -1074,20 +1078,20 @@ It takes a handle of either layout, from either version. Where `ENDED_HANDLES` i
 
 1. The body is at most 4 KB (`413 too_large`), `handle` is a string, and `apnsToken` has § 6.4's form (`400 bad_request`).
 2. The relay opens the handle. `newer_version` and `unknown_key` are `503 unavailable`: the handle may work again later, so the app must try again. **Any other handle that doesn't open, and one that has expired, is `200 {}`,** and nothing is kept. An app ID that is no longer listed changes nothing here: the app may be listed again.
-3. If `apnsToken` is the handle's own token, the relay adds the fingerprint and `until` to its list. If it isn't, the relay looks the fingerprint up instead and drops what it finds, so that a store that fails answers the same for both. When the store fails, it is `503 unavailable`.
-4. `200 {}`. From then on, no request that comes to a push route sends anything by that handle. One that looked at the list just before may still send.
+3. If `apnsToken` is the handle's own token, the relay adds the fingerprint and `until` to its list. If it isn't, the relay looks the fingerprint up instead and drops what it finds, so that a store that fails altogether answers the same for both. When the call fails, it is `503 unavailable`.
+4. `200 {}`. After an add, no request that then comes to a push route sends anything by that handle. One that looked at the list just before may still send.
 
 **Why the token is asked for.** The app has it, and no sender does (§ 14.3). If a handle alone were enough, someone with a copy of a sender's data could end all of its handles at once, and its people would get no notifications until their apps next renewed. A sender that is done with a handle only has to drop it.
 
-**What the answer doesn't say.** `200` comes for a handle that was just ended, for one that was ended before, for a dead one and for a wrong token. So the answer doesn't say that a token was wrong, and an app takes care to send the one that the handle was made for. Someone who holds a handle and guesses at its token can still find out that a guess was right: the handle is then dead at the next push. That ends the handle, and a token is too long to guess: they must have it already. Whether a handle opens can show, in a `503` or in the time an answer takes. That is no news to whoever holds it: a push says the same.
+**What the answer doesn't say.** `200` comes for a handle that was just ended, for one that was ended before, for a dead one and for a wrong token. So the answer doesn't say that a token was wrong, and an app takes care to send the one that the handle was made for. Someone who holds a handle and guesses at its token can still find out that a guess was right: the handle is then dead at the next push. That ends the handle, and a token is too long to guess: they must have it already. In one case it costs no handle: while a store takes no new entries and still answers look-ups (a full disk, say), a right token gets `503` and a wrong one `200`. Whether a handle opens can show, in a `503` or in the time an answer takes. That is no news to whoever holds it: a push says the same.
 
 **On a `503`, or no answer,** the app keeps the handle and tries again: after a minute, then at each start until it gets its `200`. Ending a handle twice changes nothing.
 
 ### 21.3 What a push does
 
-**One look at the list for each request,** at `/v1/push` and `/v2/push` alike, whatever `VERSIONS` says. The relay opens the handles up to `MAX_OPEN`, and asks the store at once for all that opened. When none did, it doesn't ask. This comes before every other check on a pair or notification (§ 8.3, § 15.1).
+**One look at the list for each request,** at `/v1/push` and `/v2/push` alike, whatever `VERSIONS` says. The relay opens the handles up to `MAX_OPEN`, and asks the store at once for all that opened. When none did, it doesn't ask. A handle that stands twice in a request may be asked about once or twice: no answer depends on it. This comes before every other check on a pair or notification (§ 8.3, § 15.1).
 
-- **An ended handle answers as a dead one does:** `gone` at v1, `handle_dead` at v2. The sender drops it, and isn't told why.
+- **An ended handle answers as a dead one does:** `gone` at v1, `handle_dead` at v2. The sender drops it. It isn't told why, though one that remembers when it got the handle can guess, since the handle died early.
 - **It takes no place in the window,** and doesn't stand for another handle of the same device, which is sent as if it stood alone.
 - **It fails closed.** When the list can't be read, nothing in the request is sent. Each handle that opened answers `again` at v1, and `try_again` at v2, with a `retryAfter` of 60. The others answer as always. No sender drops a good handle for it.
 
@@ -1102,7 +1106,7 @@ With a list, a stolen handle no longer has to be waited out, so an instance may 
 
 ### 21.5 When the list is lost
 
-**Ended handles work again until they expire,** if the store is emptied, if it is restored from an older copy (those ended since that copy), if `ENDED_HANDLES` is turned off, or if a release from before this section serves the instance. Turned on again with the same store, the list holds again.
+**Ended handles work again until they expire,** if the store is emptied, if it is restored from an older copy (those ended since that copy), if `ENDED_HANDLES` is turned off, or if a release from before this section serves the instance. Turned on again with the same store, the list holds again. The same is lost if the relay's clock was ahead for a time: what the store forgot by that clock doesn't come back when the clock is right.
 
 - The relay can't notice any of these. The operator can: after a loss, an emergency rotation (§ 2.1) ends every handle there is, and each app makes new ones.
 - Two instances with the same seal secret open each other's handles, so they need one list between them.
@@ -1123,7 +1127,7 @@ The store holds two small tables, and does four things. This protocol names no p
 
 A fingerprint and a count's name are 32 bytes each, and `until` is Unix seconds. No call needs another one to be part of the same transaction.
 
-**Any call may take time, and may fail.** One that hasn't answered after 5 seconds counts as failed, and so does every call at a host that gives no store. The relay doesn't call again by itself:
+**Any call may take time, and may fail.** One that hasn't answered after 5 seconds counts as failed, and so does every call at a host that gives no store. The relay doesn't call again by itself. **An answer that isn't whole is a failed call too:** a look-up made in parts fails when one part does, and a count that isn't a whole number from 1 is no count.
 
 | What fails | The relay answers | What may have happened anyway |
 |---|---|---|
@@ -1133,6 +1137,8 @@ A fingerprint and a count's name are 32 bytes each, and `until` is Unix seconds.
 | Count, at `prove` | `503 unavailable` | The count may have gone up. No ticket is sent |
 | Forget | As if it had worked | What is over stays until the next time |
 
-**The relay has the store forget** each time that `end` or `prove` has written to it, and no answer depends on how that goes. A host may also do it by its own clock.
+**The relay has the store forget** each time that `end` or `prove` has written to it, before or after the answer goes out: no answer depends on how that goes. A host may also do it by its own clock.
+
+**A flood at `prove` can reach the pushes.** Each `prove` writes to the store, and where both parts are on, every push needs a look-up from it. If a flood makes the store slow, look-ups fail, and pushes wait for everyone. The two tables need nothing from each other, so a host may keep them in two stores. The limit for an address (§ 9.1) comes first.
 
 **What else a host gives:** each request, the settings, a clock, random bytes, and a way to reach Apple over HTTP/2. For `prove` there is one thing more: **a way to finish work after the answer has gone out,** for at least 15 seconds. Without one, `prove` is `503 unavailable`. The relay never asks a host for the caller's address. Nothing here needs Cloudflare: where this text names it, another host does the same by its own means.

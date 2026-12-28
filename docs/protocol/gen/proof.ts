@@ -37,10 +37,11 @@ function appProofs(s: string | undefined): Proofs | null {
 }
 const mayPush = (p: Proofs, appId: string) => p.get(appId)?.endsWith("push") ?? false;
 const wellFormed = (v: unknown): boolean => typeof v === "string" ? (v as any).isWellFormed() : typeof v !== "object" || v === null || Object.entries(v).every(([k, x]) => (k as any).isWellFormed() && !k.includes("\0") && wellFormed(x));
+const WORDS = ["title", "subtitle", "body", "title-loc-key", "subtitle-loc-key", "loc-key"];
 function proofAlertPasses(s: string | undefined, needed: boolean): boolean {
   if (s === undefined) return !needed;
   if (utf8(s).length > 1024) return false;
-  try { const o = JSON.parse(s); return typeof o === "object" && o !== null && !Array.isArray(o) && JSON.stringify(o) === s && wellFormed(o); } catch { return false; }
+  try { const o = JSON.parse(s); return WORDS.some((k) => typeof o[k] === "string" && o[k] !== "") && typeof o === "object" && o !== null && !Array.isArray(o) && JSON.stringify(o) === s && wellFormed(o); } catch { return false; }
 }
 /** What § 20 makes of the two settings, at an instance whose VERSIONS is `1,2`. */
 function check(env: Env): string {
@@ -58,7 +59,11 @@ const settingsCases = ([
   ["an app with no proof", { ...ENV, APP_PROOFS: MAC }, "503 on every route"], ["another word", { ...ENV, APP_PROOFS: `${MAC}:both` }, "503 on every route"], ["the two in the other order", { ...ENV, APP_PROOFS: `${MAC}:push+attest` }, "503 on every route"],
   ["a space", { ...ENV, APP_PROOFS: `${MAC}:push, ${BOTH}:push` }, "503 on every route"], ["a comma at the end", { ...ENV, APP_PROOFS: `${MAC}:push,` }, "503 on every route"],
   ["no alert, and an app needs one", { APP_PROOFS: ENV.APP_PROOFS }, "503 on the v2 routes"], ["an alert that is a string", { ...ENV, PROOF_ALERT: `"Setting up"` }, "503 on the v2 routes"], ["an alert with a space", { ...ENV, PROOF_ALERT: `{"body": "a"}` }, "503 on the v2 routes"],
-  ["an alert of 1,025 bytes", { ...ENV, PROOF_ALERT: longest.replace("x", "xx") }, "503 on the v2 routes"], ["an alert that nothing needs, out of form", { PROOF_ALERT: "a" }, "503 on the v2 routes"],
+  ["an alert of 1,025 bytes", { ...ENV, PROOF_ALERT: longest.replace("x", "xx") }, "503 on the v2 routes"],
+  ["an alert of 1,025 bytes in fewer characters", { ...ENV, PROOF_ALERT: `{"body":"${"é".repeat(507)}"}` }, "503 on the v2 routes"], ["an alert whose words are a key for the app to look up", { ...ENV, PROOF_ALERT: `{"loc-key":"proof"}` }, "ok"],
+  ["an alert with no words", { ...ENV, PROOF_ALERT: "{}" }, "503 on the v2 routes"], ["an alert with empty words", { ...ENV, PROOF_ALERT: `{"title":"","body":""}` }, "503 on the v2 routes"], ["an alert whose words are a number", { ...ENV, PROOF_ALERT: `{"body":5}` }, "503 on the v2 routes"],
+  ["an alert with a lone surrogate, escaped", { ...ENV, PROOF_ALERT: `{"body":"\\ud800"}` }, "503 on the v2 routes"], ["an alert with a key U+0000", { ...ENV, PROOF_ALERT: `{"body":"a","\\u0000":"a"}` }, "503 on the v2 routes"],
+  ["an alert that nothing needs, out of form", { PROOF_ALERT: "a" }, "503 on the v2 routes"],
 ] as [string, Env, string][]).map(([name, settings, expect]) => { same(check(settings), expect, `settings '${name}'`); return { name, settings, expect }; });
 const proofs = appProofs(ENV.APP_PROOFS)!;
 
@@ -80,7 +85,7 @@ const sealTicket = async (layout: Uint8Array, label: string, by = CURRENT, purpo
 
 type Refused = { status: number; error: string };
 const no = (status: number, error: string): Refused => ({ status, error });
-async function handlesRoute(body: string): Promise<Refused | { status: 200; handleLayoutsHex: string[]; handleExpiresAt: number }> {
+async function handlesRoute(body: string): Promise<Refused | { status: 200; handleLayoutsHex: (string | null)[]; handleExpiresAt: number }> {
   if (utf8(body).length > 4096) return no(413, "too_large");
   let ticket: unknown;
   try { ticket = JSON.parse(body)?.ticket; } catch { return no(400, "bad_request"); }
@@ -91,8 +96,7 @@ async function handlesRoute(body: string): Promise<Refused | { status: 200; hand
   }
   if (NOW > t.expiresAt) return no(401, "ticket_expired");
   if (!APP_IDS.includes(t.appId) || !mayPush(proofs, t.appId)) return no(403, "app_not_allowed");
-  if (!t.keys.every(isSenderKey)) return no(400, "bad_request");
-  return { status: 200, handleLayoutsHex: t.keys.map((key) => hex(packHandle2({ ...t, expiresAt: NOW + LIFE, key }))), handleExpiresAt: NOW + LIFE };
+  return { status: 200, handleLayoutsHex: t.keys.map((key) => (isSenderKey(key) ? hex(packHandle2({ ...t, expiresAt: NOW + LIFE, key })) : null)), handleExpiresAt: NOW + LIFE };
 }
 
 const fields: Ticket = { expiresAt: NOW + 3600, apnsEnv: "production", appId: MAC, token: TOKEN, keys: keys.slice(0, 2) };
@@ -106,6 +110,9 @@ same(Math.ceil(largest * 4 / 3), 1586, "the longest ticket's characters");
 must(pushBody("A".repeat(1586), longest).length < 3000, "the longest push is under 3,000 bytes");
 const change = (s: string, at: number, to: (b: number) => number) => { const b = unb64url(s); b[at] = to(b[at]); return b64url(b); };
 const SMALL_ORDER = unhex("c7176a703d4dd84fba3c0b760d10670f2a2053fa2c39ccc64ec7fd7792ac037a");
+let NOT_A_POINT = testBytes("blind-relay test vectors: proof, not a point");
+const decodes = (k: Uint8Array) => { try { ed25519.Point.fromBytes(k); return true; } catch { return false; } };
+for (let i = 0; decodes(NOT_A_POINT); i++) NOT_A_POINT = testBytes(`blind-relay test vectors: proof, not a point ${i}`);
 const relaid = (more: Partial<Ticket>) => packTicket({ ...fields, ...more });
 const noKeys = concat(layout.subarray(0, layout.length - 65), u8(0));
 
@@ -142,7 +149,13 @@ await ticketCase("too short", b64url(unb64url(good).subarray(0, 29)), "401 ticke
 await sealed("an app that is no longer listed", relaid({ appId: GONE }), "403 app_not_allowed");
 await sealed("an app that may use App Attest alone", relaid({ appId: IPHONE }), "403 app_not_allowed");
 await sealed("expired, and for an app that isn't listed: the first check that fails", relaid({ appId: GONE, expiresAt: NOW - 1 }), "401 ticket_expired");
-await sealed("a sender's key of small order", relaid({ keys: [keys[0], SMALL_ORDER] }), "400 bad_request");
+const nulls = async (name: string, list: Uint8Array[], want: boolean[]) => {
+  await sealed(name, relaid({ keys: list }), "200");
+  same((ticketCases.at(-1)!.answer as { handleLayoutsHex: unknown[] }).handleLayoutsHex.map((h) => h === null), want, `the nulls in '${name}'`);
+};
+await nulls("a sender's key of small order: null in its place, and the others get theirs", [keys[0], SMALL_ORDER, keys[1]], [false, true, false]);
+await nulls("a sender's key that decodes to no point: the same", [NOT_A_POINT, keys[0]], [true, false]);
+await nulls("no good key at all", [SMALL_ORDER], [true]);
 const handlesRefusals: Record<string, unknown>[] = [];
 for (const [name, body, want, make] of [
   ["not JSON", "x", "400 bad_request"], ["null", "null", "400 bad_request"], ["no ticket", "{}", "400 bad_request"], ["a ticket that is a number", `{"ticket":5}`, "400 bad_request"],
@@ -193,7 +206,7 @@ async function proveRoute(body: string, store: Store, label: string, finishes = 
   return end(200, undefined, {
     ticketLayoutHex: hex(plain), ivHex: hex(iv(label)),
     url: `https://${L.APNS_HOST[r.apnsEnvironment as L.Env]}/3/device/${r.apnsToken}`,
-    headers: { authorization: `bearer ${JWT}`, "apns-push-type": "alert", "apns-priority": "10", "apns-topic": r.appId.slice(r.appId.indexOf(".") + 1), "apns-expiration": String(NOW + 60), "apns-collapse-id": "blind-relay-proof", "content-type": "application/json" },
+    headers: { authorization: `bearer ${JWT}`, "apns-push-type": "alert", "apns-priority": "10", "apns-topic": r.appId.slice(r.appId.indexOf(".") + 1), "apns-expiration": "0", "apns-collapse-id": "blind-relay-proof", "content-type": "application/json" },
     body: pushBody(ticket, ALERT).replace(b64url(NONCE), r.nonce),
   });
 }
@@ -213,7 +226,8 @@ same([first.status, first.answer], [fourth.status, fourth.answer], "an answer sa
 await prove("in development, with 20 keys, for an app that may use both proofs", ask({ appId: BOTH, apnsEnvironment: "development", senderKeys: keys.slice(0, 20).map(b64url) }), "200", { sends: true });
 await prove("Apple says the token is dead: the same answer", ask(), "200", { sends: true, apple: { status: 410, reason: "Unregistered" } });
 await prove("Apple can't be reached: the same answer, and no second try", ask(), "200", { sends: true, apple: { network: "the connection failed" } });
-await prove("a sender's key that § 14 doesn't take: `handles` refuses it, not `prove`", ask({ senderKeys: [b64url(SMALL_ORDER)] }), "200", { sends: true });
+await prove("a sender's key that § 14 doesn't take: `handles` gives null for it, and `prove` says nothing", ask({ senderKeys: [b64url(SMALL_ORDER)] }), "200", { sends: true });
+await prove("a field that nobody knows is ignored", ask({ more: 1 }), "200", { sends: true });
 await prove("the store fails", ask(), "503 unavailable", { store: "fails" });
 await prove("a host that can't let work go on after the answer", ask(), "503 unavailable", { finishes: false });
 await prove("an app that may use App Attest alone", ask({ appId: IPHONE }), "403 app_not_allowed");
@@ -243,8 +257,8 @@ export const vector = {
   },
   count: { about: "§ 18.4. The minute in which `now` falls, and the next.", keyHex: hex(await countKey(CURRENT.secret)), apnsToken: hex(TOKEN), minute, ...own, next: await countOf(TOKEN, NOW + 60) },
   prove: { about: "`storeCalls`: what the relay asks the store, and what the store gives. `afterAnswer`: what goes to Apple once the answer is out, byte for byte, or null. The authorization is jwt.json's `token`.", cases: proveCases },
-  handles: { about: "`handleLayoutsHex`: what each handle in the answer's `handles` opens to, in order, since a handle's IV is random.", cases: ticketCases, ofTheFirstProve: { request: { ticket: given }, ...back }, requestRefusals: handlesRefusals },
+  handles: { about: "`handleLayoutsHex`: what each handle in the answer's `handles` opens to, in order, since a handle's IV is random. A `null` is a `null` there too.", cases: ticketCases, ofTheFirstProve: { request: { ticket: given }, ...back }, requestRefusals: handlesRefusals },
   settingsCases: { about: "§ 20, where VERSIONS is `1,2`. While it is `1`, the v2 routes answer `404 unknown_version` in place of a `503` of their own.", cases: settingsCases },
-  attestRefused: { about: "§ 20: an app whose proof is `push` alone has no App Attest here. The settings are these, and the request is one that is good without them (v2.json).", settings: { APP_PROOFS: `${IPHONE}:push`, PROOF_ALERT: ALERT }, route: "/v2/mint", request: v2.routes.mints[0].request, status: 403, error: "app_not_allowed" },
+  attestRefused: { about: "§ 20: an app whose proof is `push` alone has no App Attest here. The settings are these, and each request is one that is good without them (v2.json).", settings: { APP_PROOFS: `${IPHONE}:push`, PROOF_ALERT: ALERT }, requests: v2.routes.mints.slice(0, 2).map(({ route, request }) => ({ route, request })), status: 403, error: "app_not_allowed" },
   notServed: { about: "An instance with VERSIONS `1,2` where no app may use this proof.", settings: {}, routes: ["/v2/prove", "/v2/handles"], status: 404, error: "not_found" },
 };

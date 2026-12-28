@@ -253,10 +253,10 @@ These are for a Worker that is already warm. The first push after a start took 6
 
 The protocol describes two more parts of v2. **No code serves them yet**, and this relay ignores their settings. Both are off by default, and an instance that turns on neither goes on keeping nothing.
 
-- **A second proof, for apps without App Attest** (§ 18), such as Mac apps. The relay sends a sealed ticket to the app's token, and the app gives it back for its handles. `APP_PROOFS` says for each app which proof it may use, and `PROOF_ALERT` holds the words of the push. For this the store holds a number for a minute, under a keyed hash of the token. The instance must also limit requests for each address, as under [Deploy by hand](#4-deploy-by-hand).
+- **A second proof, for apps without App Attest** (§ 18), such as Mac apps. The relay sends a sealed ticket to the app's token, and the app gives it back for its handles. `APP_PROOFS` says for each app which proof it may use, and `PROOF_ALERT` holds the words of the push. Anyone who knows a token can make them appear on that device, so let them ask for nothing and report no fault. For this the store holds a number for a minute, under a keyed hash of the token. The instance must also limit requests for each address, as under [Deploy by hand](#4-deploy-by-hand).
 - **Ending a handle early** (§ 21). An app that no longer trusts a sender ends the handle it gave it. For this the store holds a fingerprint of the handle until the day on which it would have expired anyway, and every push checks it. `ENDED_HANDLES` turns it on, and `HANDLE_DAYS` can then make handles live longer than 60 days. If the list is lost, ended handles work again until they expire.
 
-§ 19 says exactly what the store holds, and § 22 what it must do. The protocol names no product, so that a relay can keep it in a database of its host's or in a file on a server.
+§ 19 says exactly what the store holds, and § 22 what it must do. A host's backups can keep what the store has deleted: Cloudflare's D1 always keeps 30 days of history on Workers Paid, and 7 on Free. Say so where you tell people what your instance keeps. The protocol names no product, so that a relay can keep it in a database of its host's or in a file on a server.
 
 ## Work on the library
 
