@@ -37,17 +37,17 @@ An instance is a small repository with four files: `package.json`, `src/index.ts
     "lint": "tsc --noEmit"
   },
   "dependencies": {
-    "blind-apns-relay": "github:jsclayton/blind-apns-relay#v1.0.0"
+    "blind-apns-relay": "github:jsclayton/blind-apns-relay#v1.1.0"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "5.20261129.1",
+    "@cloudflare/workers-types": "5.20261201.1",
     "typescript": "7.0.2",
-    "wrangler": "4.170.0"
+    "wrangler": "4.171.0"
   }
 }
 ```
 
-The `#v1.0.0` names a release tag. `npm install` records the commit that tag points to in `package-lock.json`, and `npm ci` installs exactly that commit, so a moved tag can't change what you deploy. To upgrade, change the tag, run `npm install`, and read what changed before you deploy.
+The `#v1.1.0` names a release tag. `npm install` records the commit that tag points to in `package-lock.json`, and `npm ci` installs exactly that commit, so a moved tag can't change what you deploy. To upgrade, change the tag, run `npm install`, and read what changed before you deploy.
 
 `src/index.ts` is one line. The relay reads every setting from the Worker's environment:
 

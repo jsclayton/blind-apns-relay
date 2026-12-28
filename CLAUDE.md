@@ -46,4 +46,4 @@ Keep notes, hand-offs and scratch files in the gitignored `.agent/` and `.scratc
 
 ## Releases
 
-Instances import a release tag (`v1.0.0`). A tag is made only on the maintainer's word. Nothing deploys from this repository: each instance deploys itself, by hand.
+Instances import a release tag (`v1.1.0`). A tag is made only on the maintainer's word. Nothing deploys from this repository: each instance deploys itself, by hand.
