@@ -22,6 +22,8 @@ test("the README's instance passes its own lint", (t) => {
   mkdirSync(join(dir, "src"));
   writeFileSync(join(dir, "tsconfig.json"), tsconfig);
   writeFileSync(join(dir, "src", "index.ts"), worker.replace("blind-apns-relay", "../../../src/index.ts"));
-  const r = spawnSync(join(ROOT, "node_modules", ".bin", "tsc"), ["--noEmit", "-p", dir], { encoding: "utf8", timeout: 60_000 });
+  // SIGKILL, because a `tsc` that is stuck outlives the default SIGTERM, and the wait for it would have no end.
+  const r = spawnSync(join(ROOT, "node_modules", ".bin", "tsc"), ["--noEmit", "-p", dir], { encoding: "utf8", timeout: 60_000, killSignal: "SIGKILL" });
+  assert.ifError(r.error);
   assert.equal(r.status, 0, r.stdout + r.stderr);
 });
