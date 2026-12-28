@@ -11,7 +11,9 @@ export type Store = {
   findEnded(fingerprints: Uint8Array[]): Promise<Uint8Array[]>;
   /** Adds a fingerprint, kept until `until` (Unix seconds). Adding one that is there changes nothing. */
   addEnded(fingerprint: Uint8Array, until: number): Promise<void>;
-  /** Adds one to the number under `name`, and gives it, from 1. No two calls for one name get the same number. */
+  /**
+   * Adds one to the number under `name`, and gives it, from 1. No two calls for one name get the same number, and
+   * one name always comes with the same `until`. */
   count(name: Uint8Array, until: number): Promise<number>;
   /** Deletes every entry and count whose `until` is `now` or earlier, and no other. */
   forget(now: number): Promise<void>;

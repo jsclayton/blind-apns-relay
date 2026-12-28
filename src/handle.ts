@@ -118,7 +118,8 @@ export async function sealHandle(ring: SealRing, h: Handle): Promise<string> {
 
 /**
  * Why a string that is too long to be a handle is refused, found without decoding or opening it. The header still
- * counts: a newer relay may make longer handles, and one of those must not read as dead.
+ * counts: a newer relay may make longer handles, and one of those must not read as dead. Only the header can say so,
+ * as the layout version is sealed: a layout whose handles can be this long takes a new seal version too (§ 14.2).
  */
 function refusalOfTooLong(ring: SealRing, s: string): HandleRefusal {
   // Strict base64url is its alphabet, and a last group that decodes (§ 1).

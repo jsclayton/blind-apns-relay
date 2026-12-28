@@ -68,13 +68,16 @@ export function storeSuite(name: string, open: () => Promise<OpenStore>) {
 
     test("forget takes every entry and count whose until is that time or earlier, and no other", async () => {
       const [past, now, next] = ids("forget", 3);
-      for (const [f, until] of [[past, 9998], [now, 10000], [next, 10001]] as const) {
+      const all = [[past, 9998], [now, 10000], [next, 10001]] as const;
+      for (const [f, until] of all) {
         await store.addEnded(f, until);
         assert.equal(await store.count(f, until), 1);
       }
       await store.forget(10000);
       assert.deepEqual(inOrder(await store.findEnded([past, now, next])), [hex(next)]);
-      assert.deepEqual([await store.count(past, 20000), await store.count(now, 20000), await store.count(next, 20000)], [1, 1, 2]);
+      const counts: number[] = [];
+      for (const [f, until] of all) counts.push(await store.count(f, until));
+      assert.deepEqual(counts, [1, 1, 2]);
     });
 
     test("a count and an entry of one name are two things", async () => {

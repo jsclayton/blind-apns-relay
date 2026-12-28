@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Env } from "../src/config.ts";
 import { fingerprintOf, untilOf } from "../src/ended.ts";
+import { readSealConfig, seal } from "../src/seal.ts";
 import { ENV, NOW, relay } from "./relay-env.ts";
 import { host, vectorEnv } from "./store-kit.ts";
 import { apple, handleOf, QUIET, SILENT, tokenHex, V2 } from "./v2-kit.ts";
@@ -159,12 +160,14 @@ test("with the list on and empty, every push vector of v1 and v2 is as with it o
 
 // ---------- the longest handle ----------
 
-test("a string too long to be a handle is refused before it is decoded or opened, and v1 answers as ever", async () => {
+test("a string too long to be a handle is refused before it is decoded or opened, and v1 answers as ever but for a newer layout", async () => {
   const dead = { answers: ["gone"], retryAfter: 0 };
   const later = { answers: ["again"], retryAfter: 60 };
   const header = (seal: number, keyId: number) => Buffer.from([seal, keyId, 0]).toString("base64url");
   const long = (first: string, tail = "A") => first + "A".repeat(775 - first.length - tail.length) + tail;
-  // What v1.1.0 answers for each: by the header alone where that settles it, and else that it doesn't open.
+  const ring = readSealConfig({ SEAL_KEY_CURRENT: ENV.SEAL_KEY_CURRENT as string })!;
+  const newerLayout = Buffer.from(await seal(ring, "handle", new Uint8Array(600).fill(3, 0, 1))).toString("base64url");
+  // What v1.1.0 answers for each, but the last: by the header alone where that settles it, and else that it doesn't open.
   const cases: [string, string, object][] = [
     ["a header that is good", long(header(1, 2)), dead],
     ["seal version 0", long(header(0, 2)), dead],
@@ -176,6 +179,9 @@ test("a string too long to be a handle is refused before it is decoded or opened
     ["a newer seal version, with spare bits set", long(header(2, 2), "B"), dead],
     ["a newer seal version, of a length that base64url hasn't", long(header(2, 2)) + "AA", dead],
     ["very long", long(header(1, 2)) + "A".repeat(400_000), dead],
+    // The one that v1.1.0 answers `again`: the header can't tell a newer layout, which only opening it shows. No relay
+    // makes such a handle, as a layout this long takes a new seal version too (§ 14.2).
+    ["a newer layout under a header that is good", newerLayout, dead],
   ];
   const proto = Object.getPrototypeOf(crypto.subtle) as SubtleCrypto;
   const { decrypt } = proto;
@@ -198,7 +204,6 @@ test("a string too long to be a handle is refused before it is decoded or opened
 
 test("the longest handle there is still opens", async () => {
   const { packHandle, sealHandle } = await import("../src/handle.ts");
-  const { readSealConfig } = await import("../src/seal.ts");
   const appId = `ABCDE12345.${"a".repeat(244)}`;
   const fields = { expiresAt: NOW, apnsEnvironment: "production" as const, appId, token: new Uint8Array(255).fill(7), senderKey: unhex("01".repeat(32)) };
   assert.equal(packHandle(fields).length, 550);

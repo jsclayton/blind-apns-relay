@@ -18,7 +18,7 @@ export function d1Store(db: D1Database): Store {
       await db.prepare("INSERT INTO ended (fingerprint, until) VALUES (?, ?) ON CONFLICT (fingerprint) DO NOTHING").bind(fingerprint, until).run();
     },
     async count(name, until) {
-      const row = await db.prepare("INSERT INTO counts (name, until, n) VALUES (?, ?, 1) ON CONFLICT (name) DO UPDATE SET n = n + 1 RETURNING n").bind(name, until).first<{ n: number }>();
+      const row = await db.prepare("INSERT INTO counts (until, name, n) VALUES (?, ?, 1) ON CONFLICT (until, name) DO UPDATE SET n = n + 1 RETURNING n").bind(until, name).first<{ n: number }>();
       return row!.n;
     },
     async forget(now) {

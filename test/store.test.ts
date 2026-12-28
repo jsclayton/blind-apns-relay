@@ -29,6 +29,23 @@ test("D1: two tables that name no order of writing, and making them again change
   }
 });
 
+test("D1: a forget reads what it deletes and no more, however many counts and entries are live", async (t) => {
+  const d = await localD1();
+  t.after(d.close);
+  const many = (table: string, columns: string, values: string) => d.db.prepare(`WITH RECURSIVE i (x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM i WHERE x < 12000) INSERT INTO ${table} (${columns}) SELECT ${values} FROM i`).run();
+  await many("counts", "name, until, n", "randomblob(32), 100 + x % 2 * 60, 1");
+  await many("ended", "fingerprint, until", "randomblob(32), 1000");
+  const used: { rows_read: number; rows_written: number }[] = [];
+  const watched = { prepare: (sql: string) => d.db.prepare(sql), batch: async (all: D1PreparedStatement[]) => { const r = await d.db.batch(all); used.push(...r.map((x) => x.meta)); return r; } } as unknown as D1Database;
+  const store = d1Store(watched);
+  await store.forget(99);
+  assert.ok(used.length === 2 && used.every((u) => u.rows_read <= 1 && u.rows_written === 0), JSON.stringify(used));
+  await store.count(new Uint8Array(32), 99);
+  used.length = 0;
+  await store.forget(99);
+  assert.ok(used[0].rows_read <= 2 && used[0].rows_written === 1, JSON.stringify(used));
+});
+
 test("D1 without its tables fails, and no call passes for an empty list", async () => {
   const d = await localD1();
   try {

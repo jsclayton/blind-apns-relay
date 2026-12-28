@@ -544,7 +544,7 @@ On Cloudflare, an instance can add a WAF rate limiting rule for its zone, which 
 **How a newer part meets an older one:**
 
 - **An old app, a newer relay.** The relay keeps serving every route version that a supported app release still uses. It reads every seal and layout version it ever wrote for at least one handle life (60 days, or the instance's own, § 21.4) after it stops writing it, and attested keys for their full 365 days, or until the apps re-attest.
-- **A newer sealed value, an older relay** (a rollback, or two versions serving at once). A seal or layout version byte higher than the relay knows is `newer_version` (§ 2): `again` at push, `503 unavailable` at `attest`, `mint`, `handles` and `end`. Nothing is deleted, and the deployment rules of § 2.2 keep it from happening. A keyed handle (§ 14.2) is such a value at a relay from before it.
+- **A newer sealed value, an older relay** (a rollback, or two versions serving at once). A seal or layout version byte higher than the relay knows is `newer_version` (§ 2): `again` at push, `503 unavailable` at `attest`, `mint`, `handles` and `end`. Nothing is deleted, and the deployment rules of § 2.2 keep it from happening. A keyed handle (§ 14.2) is such a value at a relay from before it. A relay refuses a handle over 774 characters by its header alone, so a layout whose handles can be longer takes a new seal version as well as its own: with the layout version alone, such a handle would be dead at the older relay.
 - **A new app, an old relay.** The app calls its newest route version. A `404 unknown_version` lists what the relay serves, and the app uses the newest it also speaks. If none, it mints nothing.
 - **A newer sender, an old relay.** A sender uses the relay's newest route version it speaks. A relay version it doesn't speak is a `404`: it sends nothing and keeps its handles (§ 8.2).
 - **A push answer a sender doesn't know.** A v1 relay answers only `accepted`, `gone`, `again` and `refused`. A sender treats any other string as `again` (§ 8.2).
@@ -641,7 +641,7 @@ Removing an app from `APP_IDS` ends every handle for it, everywhere, at the firs
 
 **No release of the relay serves this route yet.** § 14 to § 22 describe it, and `vectors/v2.json`, `proof.json` and `ended.json` hold its vectors. Until a release serves it, `<base>/v2/…` answers `404 unknown_version`.
 
-**§ 18 and § 21 are text and vectors alone, with no code yet.** A relay that doesn't know them answers `404 not_found` at `prove`, `handles` and `end`, and ignores their settings: it takes no notice of a handle that was ended elsewhere.
+A relay from before § 18 and § 21 answers `404 not_found` at `prove`, `handles` and `end`, and ignores their settings: it takes no notice of a handle that was ended elsewhere.
 
 The v2 route sends what Apple's own API takes: a sender gives Apple's headers and Apple's payload, with a handle in place of the device token, and gets Apple's answer. The relay adds the token and its provider token, and nothing else. What is sent is between a sender and its app.
 
@@ -677,7 +677,7 @@ A sender needs two private keys for each subscription: one that signs (§ 15.2) 
 
 Purpose `handle`. § 5's layout with byte 0 as `0x02`, and 32 bytes more at the end: the sender's public key.
 
-- **No handle is longer than 774 characters:** a keyed one with the longest app ID and token. A longer string is no handle, and the relay refuses it without decoding or opening it. Its header (§ 2) still counts, as for any string: a newer relay may make longer handles, so a newer seal version, or a key ID that the relay doesn't hold, is `again` at v1 and `try_again` at v2. Any other is dead.
+- **No handle is longer than 774 characters:** a keyed one with the longest app ID and token. A longer string is no handle, and the relay refuses it without decoding or opening it. Its header (§ 2) still counts, as for any string: a newer relay may make longer handles, so a newer seal version, or a key ID that the relay doesn't hold, is `again` at v1 and `try_again` at v2. Any other is dead. The layout version isn't read, since it is inside what the relay doesn't open. So **a layout whose handles can pass 774 characters takes a new seal version too** (§ 10), and the header tells it.
 - A handle of layout 2 is a **keyed** handle, and one of layout 1 is **keyless**.
 - **A keyless handle sends background pushes alone at v2.** Whoever holds one can push with it. Nothing shows, but it isn't harmless: Apple allows an app only a few background pushes, and keeps only one notification for an app while its device is offline, so a thief's push may push out an alert that waits.
 - **A keyed handle works at `/v1/push` too,** with no signature. What v1 sends is silent, and a sender keeps a way back.
@@ -1085,7 +1085,7 @@ It takes a handle of either layout, from either version. Where `ENDED_HANDLES` i
 
 **Why the token is asked for.** The app has it, and no sender does (§ 14.3). If a handle alone were enough, someone with a copy of a sender's data could end all of its handles at once, and its people would get no notifications until their apps next renewed. A sender that is done with a handle only has to drop it.
 
-**What the answer doesn't say.** `200` comes for a handle that was just ended, for one that was ended before, for a dead one and for a wrong token. So the answer doesn't say that a token was wrong, and an app takes care to send the one that the handle was made for. Someone who holds a handle and guesses at its token can still find out that a guess was right: the handle is then dead at the next push. That ends the handle, and a token is too long to guess: they must have it already. In one case it costs no handle: while a store takes no new entries and still answers look-ups (a full disk, say), a right token gets `503` and a wrong one `200`. Whether a handle opens can show, in a `503` or in the time an answer takes. That is no news to whoever holds it: a push says the same.
+**What the answer doesn't say.** `200` comes for a handle that was just ended, for one that was ended before, for a dead one and for a wrong token. So the answer doesn't say that a token was wrong, and an app takes care to send the one that the handle was made for. Someone who holds a handle and guesses at its token can still find out that a guess was right: the handle is then dead at the next push. That ends the handle, and a token is too long to guess: they must have it already. In one case it costs no handle: while a store takes no new entries and still answers look-ups (a full disk, say), a right token gets `503` and a wrong one `200`. The time an answer takes can show a right token too, at the same cost: that request ends the handle. Whether a handle opens can show, in a `503` or in the time an answer takes. That is no news to whoever holds it: a push says the same.
 
 **On a `503`, or no answer,** the app keeps the handle and tries again: after a minute, then at each start until it gets its `200`. Ending a handle twice changes nothing.
 
@@ -1124,7 +1124,7 @@ The store holds two small tables, and does four things. This protocol names no p
 |---|---|---|---|
 | Look up | 1 to 100 fingerprints | Those that are in the list | It sees every entry whose adding was answered before, from anywhere. A copy that lags behind won't do |
 | Add | A fingerprint and its `until` | Nothing | Once it answers, the entry stays until `until`. Adding one that is there changes nothing |
-| Count | A count's name and its `until` | The number, this one included, from 1 | No two calls for one name get the same number, also when they come at once |
+| Count | A count's name and its `until` | The number, this one included, from 1 | No two calls for one name get the same number, also when they come at once. One name always comes with the same `until` |
 | Forget | The relay's clock | Nothing | Every entry and count whose `until` is that time or earlier goes, and no other |
 
 A fingerprint and a count's name are 32 bytes each, and `until` is Unix seconds. No call needs another one to be part of the same transaction.
