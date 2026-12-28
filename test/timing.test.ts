@@ -27,8 +27,9 @@ import type { ApnsFetch } from "../src/apns.ts";
 import { APPLE_ROOT, verifyAttestation } from "../src/appattest.ts";
 import { HANDLE_LIFE_S, openHandle, sealHandle } from "../src/handle.ts";
 import { readSealConfig } from "../src/seal.ts";
-import { keyFromLabel, makeAttestation, makeAuthority, sha256, utf8 } from "./attest-kit.ts";
+import { keyFromLabel, makeAssertion, makeAttestation, makeAuthority, sha256, utf8 } from "./attest-kit.ts";
 import { APP_ID, ENV, NOW, relay } from "./relay-env.ts";
+import { ALERT, handleOf, senderKey, signed, V2 } from "./v2-kit.ts";
 import { toB64url } from "./vectors.ts";
 
 const LIMIT_MS = 10;
@@ -163,6 +164,61 @@ test("timing: a warm push of 100 pairs, at Free's window of 48 and at a window o
     t.diagnostic(`a push of 100 pairs, window ${budget}, warm, ms: ${JSON.stringify(results[budget])}`);
   }
   for (const [budget, s] of Object.entries(results)) assert.ok(s.cpu.p50 < WARM_BOUND_MS, `window ${budget}: push CPU p50 ${s.cpu.p50} ms`);
+});
+
+// ---------- push at v2 ----------
+//
+// Each keyed notification costs an Ed25519 check over its whole payload, and every check comes before the first push
+// (PROTOCOL.md § 20). The README's advice on MAX_OPEN comes from a measurement in `workerd`. This one is Node's, and a
+// report only: test/v2-push.test.ts counts the checks instead, which is exact on any machine.
+
+const pushV2Body = async (n: number, bytes: number) => {
+  const head = `{"aps":{"alert":"`;
+  const payload = `${head}${"x".repeat(bytes - head.length - 3)}"}}`;
+  const notifications = [];
+  for (let i = 0; i < n; i++) {
+    const key = senderKey(`timing ${i}`);
+    notifications.push(signed({ handle: await handleOf(`timing ${i}`, key), headers: ALERT, payload }, key));
+  }
+  return JSON.stringify({ notifications });
+};
+
+test("timing: a warm v2 push of 25 and 100 keyed notifications, at a small and at a full payload", async (t) => {
+  const env = { ...V2, SEND_BUDGET: "100" };
+  const post = relay(APPLE_ROOT, NOW, { fetch: instantApple });
+  for (const bytes of [300, 4096]) {
+    for (const n of [25, 100]) {
+      const body = await pushV2Body(n, bytes);
+      const samples = sampler();
+      for (let i = 0; i < 15; i++) {
+        const r = await samples.time(() => post("/v2/push", { body, env }), i >= 5);
+        assert.deepEqual((r.body!.results as { status: number }[]).map((x) => x.status), Array(n).fill(200));
+      }
+      t.diagnostic(`a v2 push of ${n} keyed notifications of ${bytes} bytes, warm, ms: ${JSON.stringify(samples.stats())}`);
+    }
+  }
+});
+
+test("timing: a warm v2 mint for 20 senders' keys", async (t) => {
+  const authority = await makeAuthority(NOW);
+  const key = await keyFromLabel("P-256", "blind-relay tests: an App Attest key");
+  const post = relay(authority.anchor);
+  const senderKeys = Array.from({ length: 20 }, (_, i) => toB64url(senderKey(`timing ${i}`).publicKey));
+  const clientDataOf = async () => JSON.stringify({ v: 2, challenge: (await post("/v2/challenge", { env: V2 })).body!.challenge, apnsToken: "ab".repeat(32), apnsEnvironment: "production", senderKeys });
+  const attest = sampler();
+  const mint = sampler();
+  for (let i = 0; i < 60; i++) {
+    const clientData = await clientDataOf();
+    const { attestation, keyId } = await makeAttestation({ authority, key, clientDataHash: sha256(utf8(clientData)), appId: APP_ID, now: NOW });
+    const attested = await attest.time(() => post("/v2/attest", { env: V2, body: JSON.stringify({ keyId: toB64url(keyId), attestation: toB64url(attestation), clientData }) }), i >= 20);
+    assert.equal(attested.status, 200);
+    const assertion = toB64url(await makeAssertion({ key, clientDataHash: sha256(utf8(clientData)), appId: APP_ID }));
+    const minted = await mint.time(() => post("/v2/mint", { env: V2, body: JSON.stringify({ attestedKey: attested.body!.attestedKey, assertion, clientData }) }), i >= 20);
+    assert.equal(minted.status, 200);
+  }
+  t.diagnostic(`a v2 attest with 20 keys, warm, ms: ${JSON.stringify(attest.stats())}`);
+  t.diagnostic(`a v2 mint with 20 keys, warm, ms: ${JSON.stringify(mint.stats())}`);
+  for (const [name, s] of [["attest", attest.stats()], ["mint", mint.stats()]] as const) assert.ok(s.cpu.p50 < WARM_BOUND_MS, `v2 ${name}: CPU p50 ${s.cpu.p50} ms`);
 });
 
 test("timing: opening 100 handles on a ring that has derived no key yet, and on a warm one", async (t) => {

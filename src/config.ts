@@ -1,6 +1,7 @@
-// The relay's configuration (PROTOCOL.md § 13), and its check. When any setting fails the check, every route
+// The relay's configuration (PROTOCOL.md § 13, § 20), and its check. When any setting fails the check, every route
 // answers `503 unavailable` and nothing is sealed, opened or sent, so a setting that fails the check never
 // makes a handle or an attested key look dead. One that passes it still can: § 2.2 lists those mistakes.
+// The settings that only v2 reads are the exception: one that fails its check does so to the v2 routes alone.
 //
 // The check runs once per isolate for a given set of settings: the parsed configuration is kept in memory
 // until the settings change. Nothing is ever written anywhere.
@@ -8,12 +9,13 @@
 import { ProviderTokens } from "./apns.ts";
 import { type AttestPolicy, INVALID_CATEGORIES } from "./appattest.ts";
 import { decodeBase64, decodeBase64url } from "./base64.ts";
+import { isCompact, parseObject } from "./compact-json.ts";
 import { readSealConfig, type SealRing } from "./seal.ts";
 
 /** A Worker setting: a string from a secret or a variable, or a JSON value from `vars`. */
 type Setting = string | number | boolean | undefined;
 
-/** The Worker's settings, as § 13 names them. */
+/** The Worker's settings, as § 13 and § 20 name them. */
 export type Env = {
   APP_IDS?: Setting;
   SEAL_KEY_CURRENT?: Setting;
@@ -28,6 +30,22 @@ export type Env = {
   SEND_BUDGET?: Setting;
   MAX_OPEN?: Setting;
   BASE_PATH?: Setting;
+  VERSIONS?: Setting;
+  PUSH_TYPES?: Setting;
+  SEALED_ONLY?: Setting;
+  OUTER_ALERT?: Setting;
+};
+
+/** A route version this relay can serve (§ 10). */
+export type Version = 1 | 2;
+
+/** The settings that only v2 reads (§ 20). */
+export type V2Settings = {
+  /** The push types taken, or `*` for any. */
+  pushTypes: ReadonlySet<string> | "*";
+  sealedOnly: boolean;
+  /** The one outer `alert`, as compact JSON. */
+  outerAlert: string | null;
 };
 
 export type Config = {
@@ -43,6 +61,10 @@ export type Config = {
   maxOpen: number;
   /** The mount, `""` or a path such as `/apns` with no trailing slash. */
   basePath: string;
+  /** The route versions served, in order. */
+  versions: readonly Version[];
+  /** Null when one of them is out of form: the v2 routes then answer `503 unavailable`. */
+  v2: V2Settings | null;
 };
 
 export const DEFAULTS = {
@@ -52,6 +74,9 @@ export const DEFAULTS = {
   SEND_BUDGET: "48",
   MAX_OPEN: "100",
   BASE_PATH: "",
+  VERSIONS: "1",
+  PUSH_TYPES: "background",
+  SEALED_ONLY: "false",
 } as const;
 
 const KEYS = [
@@ -68,12 +93,21 @@ const KEYS = [
   "SEND_BUDGET",
   "MAX_OPEN",
   "BASE_PATH",
+  "VERSIONS",
+  "PUSH_TYPES",
+  "SEALED_ONLY",
+  "OUTER_ALERT",
 ] as const satisfies readonly (keyof Env)[];
 
 const TEAM_ID = /^[A-Z0-9]{10}$/;
 const KEY_ID = /^[A-Z0-9]{10}$/;
 const BUNDLE_ID = /^[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*$/;
 const BASE_PATH = /^(?:\/[A-Za-z0-9._~-]+)*$/;
+const PUSH_TYPES = /^[a-z]+(?:,[a-z]+)*$/;
+const VERSIONS: ReadonlyMap<string, readonly Version[]> = new Map([
+  ["1", [1]],
+  ["1,2", [1, 2]],
+]);
 const encoder = new TextEncoder();
 
 const text = (v: Setting): string | undefined => (v === undefined ? undefined : String(v));
@@ -147,6 +181,26 @@ async function apnsScalar(v: Setting): Promise<Uint8Array | null> {
   }
 }
 
+/** `OUTER_ALERT`: a JSON object in the one form that a checked payload can hold it in. */
+function isOuterAlert(s: string): boolean {
+  const alert = parseObject(s);
+  return alert !== null && isCompact(s, alert);
+}
+
+/** § 20's check on the settings that only v2 reads. Null when one is out of form, or needed and missing. */
+function v2Settings(env: Env): V2Settings | null {
+  const types = text(env.PUSH_TYPES) ?? DEFAULTS.PUSH_TYPES;
+  if (types !== "*" && !PUSH_TYPES.test(types)) return null;
+  const pushTypes = types === "*" ? types : new Set(types.split(","));
+  const sealedOnly = flag(env.SEALED_ONLY, DEFAULTS.SEALED_ONLY);
+  if (sealedOnly === null) return null;
+  const outerAlert = text(env.OUTER_ALERT) ?? null;
+  if (outerAlert !== null && !isOuterAlert(outerAlert)) return null;
+  const backgroundAlone = pushTypes !== "*" && pushTypes.size === 1 && pushTypes.has("background");
+  if (sealedOnly && !backgroundAlone && outerAlert === null) return null;
+  return { pushTypes, sealedOnly, outerAlert };
+}
+
 async function sha256(s: string): Promise<Uint8Array> {
   return new Uint8Array(await crypto.subtle.digest("SHA-256", encoder.encode(s)));
 }
@@ -172,6 +226,8 @@ export async function checkConfig(env: Env): Promise<Config | null> {
   if (sendBudget === null || maxOpen === null) return null;
   const basePath = text(env.BASE_PATH) ?? DEFAULTS.BASE_PATH;
   if (!BASE_PATH.test(basePath)) return null;
+  const versions = VERSIONS.get(text(env.VERSIONS) ?? DEFAULTS.VERSIONS);
+  if (!versions) return null;
   const scalar = await apnsScalar(env.APNS_KEY);
   if (!scalar) return null;
   const apps = await Promise.all(ids.map(async (appId) => ({ appId, rpIdHash: await sha256(appId) })));
@@ -185,6 +241,8 @@ export async function checkConfig(env: Env): Promise<Config | null> {
     sendBudget,
     maxOpen,
     basePath,
+    versions,
+    v2: v2Settings(env),
   };
 }
 
