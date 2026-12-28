@@ -40,7 +40,7 @@ An instance is a small repository with four files: `package.json`, `src/index.ts
     "blind-apns-relay": "github:jsclayton/blind-apns-relay#v1.1.0"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "5.20261129.1",
+    "@cloudflare/workers-types": "5.20261201.1",
     "typescript": "7.0.2",
     "wrangler": "4.171.0"
   }
