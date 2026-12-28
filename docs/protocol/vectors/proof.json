@@ -458,6 +458,16 @@
         "afterAnswer": null
       },
       {
+        "name": "a key with spare bits set",
+        "body": "{\"appId\":\"ABCDE12345.com.example.macapp\",\"apnsToken\":\"cc6913f5f49f485050038861cf0c2d89e70185a13b0d1574583709a1a0e7b192\",\"apnsEnvironment\":\"production\",\"senderKeys\":[\"QxbFx-1QvADJqKqaVA5Q1VMZ3shjJQwJJiQ4GI87uv7\"],\"nonce\":\"E_Fg1ZAsqmk7fxHCoH4_UQ\"}",
+        "storeCalls": [],
+        "status": 400,
+        "answer": {
+          "error": "bad_request"
+        },
+        "afterAnswer": null
+      },
+      {
         "name": "a key that is a number",
         "body": "{\"appId\":\"ABCDE12345.com.example.macapp\",\"apnsToken\":\"cc6913f5f49f485050038861cf0c2d89e70185a13b0d1574583709a1a0e7b192\",\"apnsEnvironment\":\"production\",\"senderKeys\":[5],\"nonce\":\"E_Fg1ZAsqmk7fxHCoH4_UQ\"}",
         "storeCalls": [],
@@ -899,6 +909,21 @@
         "answer": {
           "handleLayoutsHex": [
             null
+          ],
+          "handleExpiresAt": 1801335700
+        }
+      },
+      {
+        "name": "a field that nobody knows is ignored",
+        "request": {
+          "ticket": "AQLz80TrWpZ2v-fJjRALTMMBevVuPGXyHN7kN9oDQoYojfKPmaInQ75ipXw736NuzMuty0TFez4F9yRFKU2YKqKFPUdDsuB3MPvyJgLvHsXr_xUGeAuUzue69ZURI0dUtCy6Jm1AIlymPqX2Jqi5Ht23-AonuBib-oFUfdDIrvdwwjuv3bkq_fdwEi6sXMZENSxeWMDbAzui2gMlfyxcWl0SFno",
+          "more": 1
+        },
+        "status": 200,
+        "answer": {
+          "handleLayoutsHex": [
+            "026b5e3394011d414243444531323334352e636f6d2e6578616d706c652e6d616361707020cc6913f5f49f485050038861cf0c2d89e70185a13b0d1574583709a1a0e7b1924316c5c7ed50bc00c9a8aa9a540e50d55319dec863250c09262438188f3bbafe",
+            "026b5e3394011d414243444531323334352e636f6d2e6578616d706c652e6d616361707020cc6913f5f49f485050038861cf0c2d89e70185a13b0d1574583709a1a0e7b19295686bfd7926a038293804fb2ac2046132a7ede52bb607c0eed1c86b68b613b7"
           ],
           "handleExpiresAt": 1801335700
         }

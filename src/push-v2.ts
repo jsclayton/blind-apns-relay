@@ -7,8 +7,8 @@ import { type AppleAnswer, bundleIdOf, type Push, sendAll } from "./apns.ts";
 import { decodeBase64url } from "./base64.ts";
 import { asObject, isCompact, parseObject } from "./compact-json.ts";
 import type { V2Settings } from "./config.ts";
-import { type Handle, openHandle, pushAnswerFor } from "./handle.ts";
-import { deviceOf, type PushContext } from "./push.ts";
+import type { Handle } from "./handle.ts";
+import { deviceOf, openAll, type PushContext } from "./push.ts";
 import { SIGNATURE_BYTES, signatureVerifies } from "./sender-key.ts";
 
 /** A request's limits (§ 15.1, § 9). */
@@ -115,20 +115,17 @@ function allowed(n: Notification, payload: Record<string, unknown>, handle: Hand
   return background || outerApsPasses(payload.aps, settings.outerAlert);
 }
 
-/** One notification's checks, in § 15.1's order. Its open handle, or the result of the first check that fails. */
-async function check(n: Notification, ctx: PushContext, settings: V2Settings): Promise<{ handle: Handle } | { result: Result }> {
-  const opened = await openHandle(ctx.ring, n.handle, { now: ctx.now, appIds: ctx.appIds });
-  if (!opened.ok) return { result: pushAnswerFor(opened.refusal) === "again" ? TRY_LATER : { error: "handle_dead" } };
-  const { handle } = opened;
+/** One notification's checks once its handle is open, in § 15.1's order: the first that fails, or null. */
+async function refusalOf(n: Notification, handle: Handle, now: number, settings: V2Settings): Promise<Result | null> {
   const payload = payloadOf(n);
-  if (!payload) return { result: { error: "bad_notification" } };
-  if (handle.senderKey && !(await signatureHolds(n, handle.senderKey, ctx.now))) return { result: { error: "signature" } };
+  if (!payload) return { error: "bad_notification" };
+  if (handle.senderKey && !(await signatureHolds(n, handle.senderKey, now))) return { error: "signature" };
   // After the signature, or a stolen handle would tell, by a guess at the topic, which app it is for.
   const bundleId = bundleIdOf(handle.appId);
   const topic = n.headers["apns-topic"] ?? bundleId;
-  if (topic !== bundleId && !topic.startsWith(`${bundleId}.`)) return { result: { error: "bad_notification" } };
-  if (!allowed(n, payload, handle, settings)) return { result: { error: "not_allowed" } };
-  return { handle };
+  if (topic !== bundleId && !topic.startsWith(`${bundleId}.`)) return { error: "bad_notification" };
+  if (!allowed(n, payload, handle, settings)) return { error: "not_allowed" };
+  return null;
 }
 
 /** § 15.3's table: the seconds until a sender sends again, or undefined when it doesn't. */
@@ -156,13 +153,17 @@ export async function pushV2({ notifications, onePerDevice }: PushRequest, ctx: 
 
   // Every check, for each notification up to MAX_OPEN. Later ones are never opened.
   const passed: { i: number; handle: Handle }[] = [];
-  for (const [i, n] of notifications.slice(0, ctx.maxOpen).entries()) {
+  for (const [i, handle] of (await openAll(notifications.map((n) => n.handle), ctx)).entries()) {
+    if (typeof handle === "string") {
+      results[i] = handle === "dead" ? { error: "handle_dead" } : TRY_LATER;
+      continue;
+    }
     try {
-      const checked = await check(n, ctx, settings);
-      if ("result" in checked) results[i] = checked.result;
-      else passed.push({ i, handle: checked.handle });
+      const refusal = await refusalOf(notifications[i], handle, ctx.now, settings);
+      if (refusal) results[i] = refusal;
+      else passed.push({ i, handle });
     } catch {
-      // A key that failed to derive, or WebCrypto itself: the relay's fault, never the handle's or the signature's.
+      // WebCrypto itself failed: the relay's fault, never the signature's.
       results[i] = TRY_LATER;
     }
   }

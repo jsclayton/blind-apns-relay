@@ -63,7 +63,7 @@ function checkClientData(s: string): "ok" | "bad_request" {
   if (!Array.isArray(d.senderKeys) || d.senderKeys.length < 1 || d.senderKeys.length > 20 || new Set(d.senderKeys).size !== d.senderKeys.length) return "bad_request";
   for (const k of d.senderKeys) {
     if (typeof k !== "string") return "bad_request";
-    try { const b = unb64url(k); if (b.length !== 32 || !isSenderKey(b)) return "bad_request"; } catch { return "bad_request"; }
+    try { const b = unb64url(k); if (b.length !== 32) return "bad_request"; } catch { return "bad_request"; }
   }
   return "ok";
 }
@@ -246,14 +246,16 @@ const twenty = Array.from({ length: 21 }, (_, i) => b64url(signer(`made up ${i}`
 let notPoint = testBytes("blind-relay test vectors: not a point"); for (let i = 0; isPoint(notPoint); i++) notPoint = testBytes(`blind-relay test vectors: not a point ${i}`);
 const NEUTRAL = concat(u8(1), new Uint8Array(31)), ORDER_8 = unhex("c7176a703d4dd84fba3c0b760d10670f2a2053fa2c39ccc64ec7fd7792ac037a");
 must(isPoint(NEUTRAL) && isPoint(ORDER_8), "a point of small order is a point of the curve");
+/** The same 32 bytes to a decoder that is too kind: the last character's two spare bits are set. */
+export const spareBits = (s: string) => { const abc = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"; return s.slice(0, -1) + abc[abc.indexOf(s.at(-1)!) | 3]; };
 const clientCases = ([
   ["two keys", cd(), "ok"], ["20 keys", cd({ senderKeys: twenty.slice(0, 20) }), "ok"],
   ["v is 1", cd({ v: 1 }), "bad_request"], ["no senderKeys", cd({ senderKeys: undefined, handles: 20 }), "bad_request"], ["none", cd({ senderKeys: [] }), "bad_request"],
   ["21 keys", cd({ senderKeys: twenty }), "bad_request"], ["a repeated key", cd({ senderKeys: [twenty[0], twenty[1], twenty[0]] }), "bad_request"],
-  ["a key of 31 bytes", cd({ senderKeys: [b64url(K.A.pub.slice(1))] }), "bad_request"], ["a key that isn't a point", cd({ senderKeys: [b64url(notPoint)] }), "bad_request"],
-  ["a key of small order: the neutral point", cd({ senderKeys: [b64url(NEUTRAL)] }), "bad_request"], ["a key of small order: order 8", cd({ senderKeys: [b64url(ORDER_8)] }), "bad_request"],
-  ["the neutral point, not in its one form (y is p + 1)", cd({ senderKeys: [b64url(unhex("ee" + "ff".repeat(30) + "7f"))] }), "bad_request"],
-  ["a key with padding", cd({ senderKeys: [b64url(K.A.pub) + "="] }), "bad_request"], ["a key that is a number", cd({ senderKeys: [5] }), "bad_request"],
+  ["a key of 31 bytes", cd({ senderKeys: [b64url(K.A.pub.slice(1))] }), "bad_request"], ["a key that isn't a point: `null` in its place", cd({ senderKeys: [b64url(notPoint)] }), "ok"],
+  ["a key of small order, the neutral point: `null`", cd({ senderKeys: [b64url(NEUTRAL)] }), "ok"], ["a key of small order, order 8: `null`", cd({ senderKeys: [b64url(ORDER_8)] }), "ok"],
+  ["the neutral point, not in its one form (y is p + 1): `null`", cd({ senderKeys: [b64url(unhex("ee" + "ff".repeat(30) + "7f"))] }), "ok"],
+  ["a key with padding", cd({ senderKeys: [b64url(K.A.pub) + "="] }), "bad_request"], ["a key with spare bits set", cd({ senderKeys: [spareBits(b64url(K.A.pub))] }), "bad_request"], ["a key that is a number", cd({ senderKeys: [5] }), "bad_request"],
 ] as [string, string, string][]).map(([name, clientData, expect]) => { same(checkClientData(clientData), expect, `client data '${name}'`); return { name, clientData, expect }; });
 
 // ---------- attest and mint at v2 ----------
@@ -274,12 +276,12 @@ function assertion(clientData: string): string {
   const bytes = (b: Uint8Array) => concat(u8(0x58), u8(b.length), b), text = (t: string) => concat(u8(0x60 + t.length), utf8(t));
   return b64url(concat(u8(0xa2), text("signature"), bytes(der), text("authenticatorData"), bytes(data)));
 }
-/** What a mint at `version` seals: a handle for each sender key in order at v2, `handles` keyless ones at v1. Null: `400`. */
-function handleLayouts(version: number, clientData: string): string[] | null {
+/** What a mint at `version` seals: a handle for each sender key in order at v2 (`null` for one that isn't good), `handles` keyless ones at v1. Null: `400`. */
+function handleLayouts(version: number, clientData: string): (string | null)[] | null {
   const d = JSON.parse(clientData);
   if (d.v !== version || (version === 2 && checkClientData(clientData) !== "ok")) return null;
   const keys: (Uint8Array | null)[] = version === 2 ? d.senderKeys.map(unb64url) : Array(d.handles).fill(null);
-  return keys.map((key) => hex(packHandle2({ expiresAt: NOW + LIFE, apnsEnv: d.apnsEnvironment, appId: APP_ID, token: unhex(d.apnsToken), key })));
+  return keys.map((key) => key && !isSenderKey(key) ? null : hex(packHandle2({ expiresAt: NOW + LIFE, apnsEnv: d.apnsEnvironment, appId: APP_ID, token: unhex(d.apnsToken), key })));
 }
 const mintCases: Record<string, unknown>[] = [];
 async function mint(name: string, version: number, from: string, keyExpiresAt: number, clientData: string, want: "ok" | "bad_request") {
@@ -290,10 +292,13 @@ async function mint(name: string, version: number, from: string, keyExpiresAt: n
 // A key that a v1 attest sealed a day ago, and the one that a v2 mint sealed again just now.
 await mint("at v2, by an attested key from v1", 2, "from v1", NOW - 86400 + YEAR, cd2, "ok");
 await mint("at v1, by an attested key from v2", 1, "from v2", NOW + YEAR, cd1, "ok");
+const mixed = JSON.stringify({ ...JSON.parse(cd2), senderKeys: [twenty[0], b64url(ORDER_8), twenty[1], b64url(notPoint)] });
+same(handleLayouts(2, mixed)?.map((h) => h === null), [false, true, false, true], "a mint's nulls");
+await mint("at v2, with a key of small order and one that is no point: `null` for each, and the others get theirs", 2, "from v1", NOW - 86400 + YEAR, mixed, "ok");
 await mint("client data v1 at v2", 2, "from v1", NOW - 86400 + YEAR, cd1, "bad_request");
 await mint("client data v2 at v1", 1, "from v2", NOW + YEAR, cd2, "bad_request");
 const routes = {
-  about: "`attest` and `mint` at v2 (§ 14). An answer's handles and attested key carry random IVs, so each is given as the layout it opens to: `handleLayoutsHex` in the answer's order, which is `senderKeys`' at v2, and `attestedKeyLayoutHex`, the same at both versions.",
+  about: "`attest` and `mint` at v2 (§ 14). An answer's handles and attested key carry random IVs, so each is given as the layout it opens to: `handleLayoutsHex` in the answer's order, which is `senderKeys`' at v2, with a `null` where the answer has one, and `attestedKeyLayoutHex`, the same at both versions.",
   attestPrivateHex: hex(attestScalar), attestPublicHex: hex(attestPoint), challenge, attestedKeyLayoutHex: hex(keyLayout(NOW + YEAR)),
   attest: { about: "The attestation over it is Apple's to make, so it isn't here (§ 12).", route: "/v2/attest", clientData: cd2, clientDataHashHex: hex(L.sha256(utf8(cd2))), handleLayoutsHex: handleLayouts(2, cd2) },
   mints: mintCases,

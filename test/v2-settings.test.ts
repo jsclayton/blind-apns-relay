@@ -17,7 +17,7 @@ const push = (env: Env, ...notifications: Note[]) => answer("/v2/push", env, { b
 
 const UNAVAILABLE = { status: 503, error: "unavailable" };
 const NOT_SERVED = { status: 404, error: "unknown_version", supported: [1] };
-const V2_PATHS = ["/v2/challenge", "/v2/attest", "/v2/mint", "/v2/push", "/v2/prove", "/v2/handles", "/v2/nothing", "/v2/"];
+const V2_PATHS = ["/v2/challenge", "/v2/attest", "/v2/mint", "/v2/push", "/v2/prove", "/v2/handles", "/v2/end", "/v2/nothing", "/v2/"];
 const BOTH = { ...ENV, VERSIONS: "1,2" };
 
 test("an instance with none of the settings answers 404 unknown_version on every /v2/ path, and [1] alone is served", async () => {
@@ -29,13 +29,13 @@ test("an instance with none of the settings answers 404 unknown_version on every
   }
 });
 
-test("VERSIONS 1,2 serves the four v2 routes beside v1's, and § 18's two are unknown routes", async () => {
+test("VERSIONS 1,2 serves the four v2 routes beside v1's, and the three that have a setting of their own are unknown routes", async () => {
   for (const path of ["/v1/challenge", "/v2/challenge"]) assert.equal((await answer(path, BOTH)).status, 200, path);
   for (const path of ["/v2/attest", "/v2/mint", "/v2/push", "/v1/attest", "/v1/mint", "/v1/push"]) {
     assert.deepEqual(await answer(path, BOTH, { body: "{}" }), { status: 400, error: "bad_request" }, path);
     assert.deepEqual(await answer(path, BOTH, { method: "GET" }), { status: 405, error: "method_not_allowed" }, path);
   }
-  for (const path of ["/v2/prove", "/v2/handles", "/v2/nothing", "/v2/", "/v2", "/v2/push/"]) assert.deepEqual(await answer(path, BOTH), { status: 404, error: "not_found" }, path);
+  for (const path of ["/v2/prove", "/v2/handles", "/v2/end", "/v2/nothing", "/v2/", "/v2", "/v2/push/"]) assert.deepEqual(await answer(path, BOTH), { status: 404, error: "not_found" }, path);
   for (const path of ["/v3/push", "/v02/push", "/v0/push", "/v12/push"]) assert.deepEqual(await answer(path, BOTH), { status: 404, error: "unknown_version", supported: [1, 2] }, path);
 });
 

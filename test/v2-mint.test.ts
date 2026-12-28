@@ -18,7 +18,7 @@ type Routes = {
   challenge: string;
   attestedKeyLayoutHex: string;
   attest: { route: string; clientData: string; clientDataHashHex: string; handleLayoutsHex: string[] };
-  mints: { name: string; route: string; request: { attestedKey: string; assertion: string; clientData: string }; status: number; error?: string; handleLayoutsHex?: string[] }[];
+  mints: { name: string; route: string; request: { attestedKey: string; assertion: string; clientData: string }; status: number; error?: string; handleLayoutsHex?: (string | null)[] }[];
 };
 const v = loadVector<{ now: number; clientData: { cases: { name: string; clientData: string; expect: string }[] }; routes: Routes }>("v2.json");
 
@@ -48,10 +48,11 @@ async function mint(clientData: string, attestedKey: string, route = "/v2/mint")
   return post(route, { env, body: JSON.stringify({ attestedKey, assertion: toB64url(assertion), clientData }) });
 }
 const refusal = (r: { status: number; body: Record<string, unknown> | null }) => ({ status: r.status, ...r.body });
-/** The layout each handle of an answer opens to, in the answer's order. */
+/** The layout each handle of an answer opens to, in the answer's order, and null for a null. */
 const layoutsOf = (r: { body: Record<string, unknown> | null }) =>
   Promise.all(
-    (r.body!.handles as string[]).map(async (h) => {
+    (r.body!.handles as (string | null)[]).map(async (h) => {
+      if (h === null) return null;
       const opened = await openHandle(ring, h, { now: NOW, appIds: new Set([APP_ID]) });
       assert.ok(opened.ok);
       return hex(packHandle(opened.handle));
@@ -108,7 +109,7 @@ test("an attested key from either version's attest mints at the other, and is go
     const r = await mint(version === 2 ? await clientDataOf() : await v1(), key, `/v${version}/mint`);
     assert.equal(r.status, 200, r.text);
     const layouts = await layoutsOf(r);
-    assert.deepEqual(layouts.map((l) => l.slice(0, 2)), version === 2 ? Array(20).fill("02") : Array(3).fill("01"));
+    assert.deepEqual(layouts.map((l) => l!.slice(0, 2)), version === 2 ? Array(20).fill("02") : Array(3).fill("01"));
     key = r.body!.attestedKey as string;
   }
 });
@@ -128,7 +129,7 @@ test("a minted handle carries its own sender's key: the answer's order is sender
   }
 });
 
-test("senderKeys: all eight points of small order, and what doesn't decode to a point, are bad_request", async () => {
+test("senderKeys: all eight points of small order, and what doesn't decode to a point, get null, and a good key beside it its handle", async () => {
   // A generator of the eight: each multiple of a point of order 8.
   const g = ed25519.Point.fromBytes(unhex("c7176a703d4dd84fba3c0b760d10670f2a2053fa2c39ccc64ec7fd7792ac037a"));
   const small = [ed25519.Point.ZERO];
@@ -151,10 +152,14 @@ test("senderKeys: all eight points of small order, and what doesn't decode to a 
   ];
   const attestedKey = v.routes.mints[0].request.attestedKey;
   for (const [name, bytes] of cases) {
-    // Beside a good key, so that it alone is the fault.
-    const clientData = await clientDataOf({ senderKeys: [KEYS[0], toB64url(unhex(bytes))] });
-    assert.deepEqual(refusal(await attest(clientData)), { status: 400, error: "bad_request" }, name);
-    assert.deepEqual(refusal(await mint(clientData, attestedKey)), { status: 400, error: "bad_request" }, name);
+    // Between two good keys: one sender's fault, and nobody else's.
+    const clientData = await clientDataOf({ senderKeys: [KEYS[0], toB64url(unhex(bytes)), KEYS[1]] });
+    for (const r of [await attest(clientData), await mint(clientData, attestedKey)]) {
+      assert.equal(r.status, 200, `${name}: ${r.text}`);
+      const [first, bad, last] = await layoutsOf(r);
+      assert.equal(bad, null, name);
+      assert.deepEqual([first, last].map((l) => toB64url(unhex(l!.slice(-64)))), [KEYS[0], KEYS[1]], name);
+    }
   }
 });
 

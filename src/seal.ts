@@ -10,12 +10,13 @@
 
 import { decodeBase64 } from "./base64.ts";
 
-export type Purpose = "challenge" | "attested-key" | "handle";
+export type Purpose = "challenge" | "attested-key" | "handle" | "ticket";
 
 /** The one seal version this relay writes and reads. A higher byte is `newer_version`. */
 export const SEAL_VERSION = 1;
 
 const SEAL_LABEL = "blind-relay/seal/v1";
+const COUNT_LABEL = "blind-relay/count/v1";
 const HEADER_BYTES = 2;
 const IV_BYTES = 12;
 const TAG_BYTES = 16;
@@ -44,9 +45,11 @@ const encoder = new TextEncoder();
 const subtle = () => crypto.subtle;
 
 /** The raw AES-256 key for one secret and one purpose. */
-export async function deriveSealKeyBytes(secret: Uint8Array, purpose: Purpose): Promise<Uint8Array> {
+export const deriveSealKeyBytes = (secret: Uint8Array, purpose: Purpose): Promise<Uint8Array> => hkdf(secret, SEAL_LABEL, purpose);
+
+async function hkdf(secret: Uint8Array, salt: string, info: string): Promise<Uint8Array> {
   const ikm = await subtle().importKey("raw", secret, "HKDF", false, ["deriveBits"]);
-  const bits = await subtle().deriveBits({ name: "HKDF", hash: "SHA-256", salt: encoder.encode(SEAL_LABEL), info: encoder.encode(purpose) }, ikm, 256);
+  const bits = await subtle().deriveBits({ name: "HKDF", hash: "SHA-256", salt: encoder.encode(salt), info: encoder.encode(info) }, ikm, 256);
   return new Uint8Array(bits);
 }
 
@@ -134,11 +137,18 @@ export class SealRing {
   key(keyId: number, purpose: Purpose): Promise<CryptoKey> | undefined {
     const secret = this.#secrets.get(keyId);
     if (!secret) return undefined;
-    const name = `${keyId}/${purpose}`;
+    return this.#once(`${keyId}/${purpose}`, async () => subtle().importKey("raw", await deriveSealKeyBytes(secret, purpose), "AES-GCM", false, ["encrypt", "decrypt"]));
+  }
+
+  /** The HMAC key that names the counts of § 18.4, from the current secret. It fails as `key` does. */
+  countKey(): Promise<CryptoKey> {
+    return this.#once("count", async () => subtle().importKey("raw", await hkdf(this.#current.secret, COUNT_LABEL, "ticket"), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]));
+  }
+
+  #once(name: string, derive: () => Promise<CryptoKey>): Promise<CryptoKey> {
     let key = this.#keys.get(name);
     if (!key) {
-      const derived = deriveSealKeyBytes(secret, purpose)
-        .then((raw) => subtle().importKey("raw", raw, "AES-GCM", false, ["encrypt", "decrypt"]))
+      const derived = derive()
         .catch(() => {
           if (this.#keys.get(name) === derived) this.#keys.delete(name);
           throw new SealKeyUnavailable();
@@ -202,19 +212,26 @@ export async function sealWithIv(ring: SealRing, purpose: Purpose, plaintext: Ui
   return out;
 }
 
+/** § 2's checks on the header, in order: whether this relay could open a value that starts so. */
+export function headerRefusal(ring: SealRing, [version, keyId]: Uint8Array): SealRefusal | null {
+  // A higher version byte is a newer relay's value (a rollback, or two versions serving at once), which the routes
+  // treat as "try later", never as a dead value.
+  if (version > SEAL_VERSION) return "newer_version";
+  if (version !== SEAL_VERSION) return "unknown_version";
+  if (ring.keyIds.includes(keyId)) return null;
+  return ring.isRetired(keyId) ? "retired_key" : "unknown_key";
+}
+
 /** Opens a sealed value for `purpose`, with § 2's checks in order. */
 export async function openSeal(ring: SealRing, purpose: Purpose, sealed: Uint8Array): Promise<Opened> {
   if (sealed.length < HEADER_BYTES + IV_BYTES + TAG_BYTES) return { ok: false, refusal: "too_short" };
-  // The version byte is read before the tag: a higher one is a newer relay's value (a rollback, or two
-  // versions serving at once), which the routes treat as "try later", never as a dead value.
-  if (sealed[0] > SEAL_VERSION) return { ok: false, refusal: "newer_version" };
-  if (sealed[0] !== SEAL_VERSION) return { ok: false, refusal: "unknown_version" };
+  // The header is read before the tag.
+  const refusal = headerRefusal(ring, sealed);
+  if (refusal) return { ok: false, refusal };
   const keyId = sealed[1];
-  const pending = ring.key(keyId, purpose);
-  if (!pending) return { ok: false, refusal: ring.isRetired(keyId) ? "retired_key" : "unknown_key" };
   // The key is awaited before the try: a key that fails to derive is the relay's fault (SealKeyUnavailable,
   // `503` or `again`), never a value that doesn't open, which the push route would answer `gone`.
-  const key = await pending;
+  const key = await ring.key(keyId, purpose)!;
   try {
     const plaintext = await subtle().decrypt(
       { name: "AES-GCM", iv: sealed.subarray(HEADER_BYTES, HEADER_BYTES + IV_BYTES), additionalData: sealAad(purpose, keyId), tagLength: 128 },

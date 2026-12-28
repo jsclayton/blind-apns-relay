@@ -3,7 +3,7 @@
 
 import type { Env } from "../src/config.ts";
 import { type ApnsFetch, SEND_DEADLINE_MS } from "../src/apns.ts";
-import { type Dependencies, makeHandler } from "../src/index.ts";
+import { type Dependencies, type HostContext, makeHandler } from "../src/index.ts";
 import type { TrustAnchor } from "../src/appattest.ts";
 import { loadVector, toB64, unhex } from "./vectors.ts";
 
@@ -40,11 +40,11 @@ export type Answer = { status: number; body: Record<string, unknown> | null; tex
 /** A relay at a fixed clock, trusting `anchor`. `deps` replaces the rest, such as the stand-in for Apple. */
 export function relay(anchor: TrustAnchor, now = NOW, deps: Partial<Dependencies> = {}) {
   const handler = makeHandler({ anchor, now: () => now, fetch: noApple, sendDeadlineMs: SEND_DEADLINE_MS, ...deps });
-  return async (path: string, init: { method?: string; body?: string | Uint8Array; contentType?: string | null; env?: Env } = {}): Promise<Answer> => {
+  return async (path: string, init: { method?: string; body?: string | Uint8Array; contentType?: string | null; env?: Env; ctx?: HostContext } = {}): Promise<Answer> => {
     const headers = new Headers();
     if (init.contentType !== null) headers.set("content-type", init.contentType ?? "application/json");
     const request = new Request(`${BASE}${path}`, { method: init.method ?? "POST", headers, body: init.body });
-    const response = await handler.fetch(request, init.env ?? ENV);
+    const response = await handler.fetch(request, init.env ?? ENV, init.ctx);
     const text = await response.text();
     let body: Record<string, unknown> | null = null;
     try {
