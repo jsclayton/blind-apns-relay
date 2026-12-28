@@ -1,6 +1,6 @@
 # The relay protocol
 
-Version 1. This document is the contract between the relay and the two kinds of client that call it:
+Version 1, and the text of a second push route, version 2, which no release serves yet (§ 14 to § 20). This document is the contract between the relay and the two kinds of client that call it:
 
 - **The relay** (`blind-apns-relay`): a stateless Cloudflare Worker. It turns an app's APNs token into a sealed **handle**, and forwards opaque **blobs** to Apple as background pushes. It knows nothing about the apps it serves beyond their app IDs, and nothing about what a blob holds.
 - **The app**: an iOS app listed in the relay's configuration. It proves itself to the relay with App Attest, gets handles for its APNs token, and gives them to the senders it trusts.
@@ -25,6 +25,16 @@ Each route, byte layout, limit, error and version is below. The test vectors in 
 11. [What the relay sees, keeps and logs](#11-what-the-relay-sees-keeps-and-logs)
 12. [Test vectors](#12-test-vectors)
 13. [The relay's configuration](#13-the-relays-configuration)
+
+[The v2 route](#the-v2-route-apples-notifications-passed-on), which no release serves yet:
+
+14. [The v2 routes](#14-the-v2-routes)
+15. [The push](#15-the-push)
+16. [What links devices, and what doesn't](#16-what-links-devices-and-what-doesnt)
+17. [The sealed payload](#17-the-sealed-payload)
+18. [A second proof of a token](#18-a-second-proof-of-a-token)
+19. [What the relay sees, at v2](#19-what-the-relay-sees-at-v2)
+20. [Settings](#20-settings)
 
 ## How it fits together
 
@@ -64,7 +74,7 @@ key = HKDF-SHA256(ikm = secret, salt = "blind-relay/seal/v1", info = purpose, le
 purpose ∈ { "challenge", "attested-key", "handle" }
 ```
 
-A secret is at least 32 random bytes.
+A secret is at least 32 random bytes. The v2 route adds a second layout of the handle (§ 14.2): a relay that knows it reads both. Every other purpose has layout `0x01` alone.
 
 The labels here and in the AAD below say `blind-relay`, the relay's first name. They are protocol constants: a relay that changed them could open no handle it sealed before.
 
@@ -88,7 +98,7 @@ The labels here and in the AAD below say `blind-relay`, the relay's first name. 
 | Byte 0 is `0x01` | `newer_version` when byte 0 is higher than any seal version the relay knows, else `unknown_version` |
 | The relay holds a secret for byte 1 | `retired_key` when `SEAL_KEYS_RETIRED` (§ 13) lists byte 1, else `unknown_key` |
 | AES-GCM opens with this purpose's key and AAD | `does_not_open` |
-| The plaintext's byte 0 (its layout version) is `0x01` | `newer_version` when higher than any layout version the relay knows, else `bad_layout` |
+| The plaintext's byte 0 is a layout version the relay knows for this purpose | `newer_version` when higher than any it knows for this purpose, else `bad_layout` |
 | The plaintext parses as the purpose's layout, exactly | `bad_layout` |
 
 How each route reports these is in § 6 and § 8. A route never says which check failed beyond its own error code.
@@ -209,7 +219,7 @@ The seal's own header (§ 2) carries the seal version and the key ID. For a 30-b
 
 - **The base** is the relay's mount, such as `https://push.example.com/apns`. Routes are `<base>/v1/<name>`.
 - **Method:** `POST` only, `Content-Type: application/json`. Anything else is `405 method_not_allowed`.
-- **Errors** are JSON: `{"error": "<code>"}`, with `"step"` added for `attestation_invalid` and `assertion_invalid` (the check that failed), and `"supported": [1]` for `unknown_version`. An error never echoes a value from the request.
+- **Errors** are JSON: `{"error": "<code>"}`, with `"step"` added for `attestation_invalid` and `assertion_invalid` (the check that failed), and `"supported": [1]` for `unknown_version` (at an instance that serves v2 too, `[1, 2]`: § 20). An error never echoes a value from the request.
 - **An unknown version** in the path (`<base>/v9/mint`) answers `404 unknown_version`, listing the versions the relay serves. Any other unknown path is `404 not_found`.
 
 | Status | Code | Meaning |
@@ -414,7 +424,7 @@ The request's own checks, in order, before any pair is opened:
 
 1. **Pairs past `MAX_OPEN`** (§ 13; by position, from 0) answer `again` and are never opened. A Worker can't measure its own CPU time, so a fixed count is how the relay stays inside its CPU limit. The default, 100, opens every pair.
 2. **Each other pair, in order:**
-   1. Open the handle (§ 5). `newer_version` or `unknown_key`: `again`. Any other refusal: `gone`. Either way nothing is sent. (The seal version byte and the key ID are read before the tag, so anyone can forge a handle that answers `again` forever: one with a newer version, or one that names a key ID the relay doesn't hold. Nothing is sent for it, and nothing about any device is learned from it. In a sender's list, it costs only that sender's own sends.)
+   1. Open the handle (§ 5; a keyed one, § 14.2, opens the same way). `newer_version` or `unknown_key`: `again`. Any other refusal: `gone`. Either way nothing is sent. (The seal version byte and the key ID are read before the tag, so anyone can forge a handle that answers `again` forever: one with a newer version, or one that names a key ID the relay doesn't hold. Nothing is sent for it, and nothing about any device is learned from it. In a sender's list, it costs only that sender's own sends.)
    2. Check the blob: strict base64url, 1 to 3,000 bytes. Otherwise `refused`, and nothing is sent.
 3. **The send window** is the first `SEND_BUDGET` pairs (§ 13) that passed step 2, **by position**. Every pair that passed step 2 after the window answers `again`, duplicates included.
 4. **Dedupe inside the window.** The key is the handle's (APNs environment, app ID, token). The first pair in the window with a key stands for it, and every later pair in the window with that key gets the same answer. A duplicate's own blob is never sent.
@@ -479,6 +489,10 @@ Apple doesn't dedupe: the same token twice in one request woke the app twice. Th
 | Pairs opened per push request (`MAX_OPEN`) | 100 (configurable) | Meant to fit Workers Free's 10 ms of CPU; lower it if it doesn't |
 | Send window per push request (`SEND_BUDGET`) | 48 on Workers Free (configurable) | 50 subrequests per invocation on Free, less two spare. Up to 10,000 on Paid |
 | Blob size | 1 to 3,000 bytes | 3,000 bytes keep the APNs payload under 4,096 |
+| At v2 (§ 15): a `push` body | 1,048,576 bytes | 100 notifications of Apple's 4,096 bytes, escaped as JSON strings, with room left |
+| At v2: notifications per push request | 100 | `MAX_OPEN` and `SEND_BUDGET` hold as at v1 |
+| At v2: a payload | 5,120 bytes | Apple's most, for VoIP. Apple holds the others to 4,096 |
+| At v2: a signature's time | 300 s either way of the relay's clock | Short enough that a replay is cheap; long enough for a clock that is off |
 | Time the relay spends sending | 30 s per request | A sender that waits 60 s for an answer (§ 8.2) gets one |
 
 ### 9.1 Per-address limits at the relay
@@ -501,11 +515,13 @@ The relay keeps no counters. An instance can add a Cloudflare WAF rate limiting 
 | The APNs payload | its `v` field | the app |
 | The blob | not the relay's: its format is between the app and its senders | the app, a sender |
 | The provider token | Apple's format | Apple |
+| What a sender signs at v2 (§ 15.2) | its first line | the relay |
+| The sealed payload (§ 17) | its first byte | the app |
 
 **How a newer part meets an older one:**
 
 - **An old app, a newer relay.** The relay keeps serving every route version that a supported app release still uses. It reads every seal and layout version it ever wrote for at least one handle life (60 days) after it stops writing it, and attested keys for their full 365 days, or until the apps re-attest.
-- **A newer sealed value, an older relay** (a rollback, or two versions serving at once). A seal or layout version byte higher than the relay knows is `newer_version` (§ 2): `again` at push, `503 unavailable` at `attest` and `mint`. Nothing is deleted, and the deployment rules of § 2.2 keep it from happening.
+- **A newer sealed value, an older relay** (a rollback, or two versions serving at once). A seal or layout version byte higher than the relay knows is `newer_version` (§ 2): `again` at push, `503 unavailable` at `attest` and `mint`. Nothing is deleted, and the deployment rules of § 2.2 keep it from happening. A keyed handle (§ 14.2) is such a value at a relay from before it.
 - **A new app, an old relay.** The app calls its newest route version. A `404 unknown_version` lists what the relay serves, and the app uses the newest it also speaks. If none, it mints nothing.
 - **A newer sender, an old relay.** A sender uses the relay's newest route version it speaks. A relay version it doesn't speak is a `404`: it sends nothing and keeps its handles (§ 8.2).
 - **A push answer a sender doesn't know.** A v1 relay answers only `accepted`, `gone`, `again` and `refused`. A sender treats any other string as `again` (§ 8.2).
@@ -527,6 +543,8 @@ The relay keeps no counters. An instance can add a Cloudflare WAF rate limiting 
   - A request replayed inside a challenge's 120 seconds gets a second handle for the same device. The signature covers the token, so it can't name another device: the worst case is a wasted push.
   - A device whose OS has been modified can sign for any token it names. App Attest's fraud metric would hint at it, and a stateless relay doesn't fetch it. The worst case is the same.
   - A stolen handle wakes one device until it expires, with pushes the app can't open and ignores.
+
+§ 19 says what the v2 route changes here.
 
 ## 12. Test vectors
 
@@ -551,8 +569,9 @@ It needs Node 24 or later, and `@noble/curves` (2.4.0, pinned). Before it writes
 | `attested-key.json` | An attested key's fields, layout and seal, its key ID in both encodings, and its re-seal at a later mint. Cases under a stated policy: App Store, TestFlight and no category accepted; expired, an unlisted app, development signing, enterprise, App Attest's development environment, a dropped key ID, a changed byte, seal version 0, and a newer layout or seal version (`503`) refused. The P-256 point stands in for an App Attest key |
 | `jwt.json` | RFC 6979's own check, a test APNs key (`.p8`, scalar and public key), the window's `iat`, the token, the next window's token, and a window whose raw signature is high-S, with its raw and normalised tokens |
 | `push.json` | Three push requests, each with its `SEND_BUDGET` and `MAX_OPEN`, Apple's stub answers, the requests the relay must make to Apple (URL, headers, body), and the answer. The blob is 481 opaque bytes. **A mixed batch** (window 5): a duplicate inside the window, an expired handle, an oversize, empty, standard-base64 and padded blob, the previous key, Apple's `410` and `503`, pairs past the window, a duplicate of a sent device past the window (`again`), a changed handle, a key ID the relay doesn't hold (`again`), a retired key ID, an unlisted app, and a newer seal and layout version (`again`). **Apple's answers:** one pair per row of § 8.3's table, then a duplicate inside the window whose first pair Apple answered `again`. **The window and `MAX_OPEN`:** an expired handle past the window (`gone`) and past `MAX_OPEN` (`again`), and `retryAfter` 0. Then the request's own refusals: not JSON, no or empty `pairs`, a non-string or missing field, 101 pairs, and a body over 512 KB |
+| `v2.json` | The v2 route (§ 14 to § 20). A keyed handle's fields, layout and seal, and its refusals. Client data v2 with each kind of sender key that is refused. The text a sender signs, and its signature. A sealed payload with its keys, and three that don't open. Push requests, each with its settings, Apple's stub answers, the requests the relay must make to Apple, and the answer: notifications passed on as given, signatures, the order of the checks, what a background push may hold, `SEALED_ONLY`, the form of a notification, Apple's answers with each one's `retryAfter`, handles this relay can't open yet, the window and `MAX_OPEN`, and `onePerDevice`. Then the request's own refusals. `inWords` tells of one case that some JSON readers couldn't load |
 
-**What isn't here:** App Attest attestations and assertions can't be made without a device and Apple. The relay's tests use Apple's public sample attestation and public assertion fixtures, and drive the routes end to end with a stand-in for Apple's certificate authority.
+**What isn't here:** the v2 route's `attest` and `mint`, whose vectors come with the code, and § 18's routes. And App Attest attestations and assertions can't be made without a device and Apple. The relay's tests use Apple's public sample attestation and public assertion fixtures, and drive the routes end to end with a stand-in for Apple's certificate authority.
 
 ## 13. The relay's configuration
 
@@ -592,3 +611,260 @@ Only the account's owner sets the secrets. Whoever can deploy the relay holds th
 - Each flag is `true` or `false`, `ALLOWED_CATEGORIES` has its form, and `BASE_PATH` has its form.
 
 Removing an app from `APP_IDS` ends every handle for it, everywhere, at the first push (§ 2.2).
+
+## The v2 route: Apple's notifications, passed on
+
+**No release of the relay serves this route yet.** § 14 to § 20 describe it, and `vectors/v2.json` holds its vectors. Until a release serves it, `<base>/v2/…` answers `404 unknown_version`.
+
+The v2 route sends what Apple's own API takes: a sender gives Apple's headers and Apple's payload, with a handle in place of the device token, and gets Apple's answer. The relay adds the token and its provider token, and nothing else. What is sent is between a sender and its app.
+
+An instance serves it only when its settings say so (§ 20). A new release of the relay never starts to take visible pushes by itself.
+
+## 14. The v2 routes
+
+`<base>/v2/challenge`, `attest`, `mint` and `push`, and, where an instance turns it on, `prove` and `handles` (§ 18, an outline for now). What every route shares is § 6.1.
+
+`challenge` is v1's (§ 6.2). `attest` and `mint` are v1's (§ 6.3, § 6.5) with client data v2, and the same limits. An attested key from v1 mints at v2, and one from v2 at v1:
+
+```json
+{"v":2,"challenge":"…","apnsToken":"<lowercase hex>","apnsEnvironment":"production","senderKeys":["<base64url, 32 bytes>","…"]}
+```
+
+- `senderKeys` replaces `handles`: 1 to 20 Ed25519 public keys. The answer has one handle for each, in the same order. `400 bad_request` for a repeated key, one that [RFC 8032](https://www.rfc-editor.org/rfc/rfc8032) § 5.1.3 doesn't decode to a point of the curve, and one of the eight points of small order. Signatures that pass for such a point can be made without any private key, and libraries differ on whether they take them.
+- **One key for each handle, never shared.** A sender makes a new key pair for each subscription and gives the app the public half. Two handles with one key would tell the relay that they have one sender.
+- **An app should always send 20.** It fills up the list with keys that it makes and throws away, and discards their handles, so the relay never learns how many senders a device has.
+- **A renewal may bring new keys,** and a sender should make a new pair for each one.
+
+### 14.1 Where a sender keeps its keys
+
+A sender needs two private keys for each subscription: one that signs (§ 15.2) and one that seals (§ 17). It may **derive both from one secret of its own,** with HKDF, from the key's use, the subscription's ID and a random value of 16 bytes or more, so that there is one thing to guard.
+
+- **The random value is made anew for each renewal, and saved with it.** A renewal's number won't do: data restored from a backup goes back to an old number, and the next renewal would make a key pair that was used before.
+- **Keep that secret apart from the data and its backups.** A copy of the data then holds handles that nobody can use.
+- **When the data moves or is restored, the secret goes with it, by a way of its own.** The handles then go on working, on any host.
+- **When the secret is lost,** every keyed handle is of no use, and the app can't open what the sender seals. The sender makes a new secret, and tells each app its new public keys the next time they speak. The app asks the relay for a new handle. Until then nothing visible arrives on that device.
+
+### 14.2 The handle, layout 2
+
+Purpose `handle`. § 5's layout with byte 0 as `0x02`, and 32 bytes more at the end: the sender's public key.
+
+- A handle of layout 2 is a **keyed** handle, and one of layout 1 is **keyless**.
+- **A keyless handle sends background pushes alone at v2.** Whoever holds one can push with it. Nothing shows, but it isn't harmless: Apple allows an app only a few background pushes, and keeps only one notification for an app while its device is offline, so a thief's push may push out an alert that waits.
+- **A keyed handle works at `/v1/push` too,** with no signature. What v1 sends is silent, and a sender keeps a way back.
+- **Reading comes before writing** (§ 2.2, § 10): a release that reads layout 2 is deployed before `VERSIONS` lets an instance write it. An older relay answers `again` for one.
+
+## 15. The push
+
+### 15.1 The request
+
+```
+POST <base>/v2/push
+{
+  "notifications": [{
+    "handle": "<base64url>",
+    "headers": {"apns-push-type": "alert", "apns-priority": "10", "apns-collapse-id": "…"},
+    "payload": "{\"aps\":{\"alert\":{\"body\":\"New message\"},\"mutable-content\":1},\"sealed\":\"…\"}",
+    "signature": "<seconds>.<base64url, 64 bytes>"
+  }],
+  "onePerDevice": false
+}
+```
+
+| Field | Rule |
+|---|---|
+| `handle` | A handle from this relay |
+| `headers` | Apple's headers, each value a string: `apns-push-type`, which is required, and `apns-priority`, `apns-expiration`, `apns-collapse-id`, `apns-id` and `apns-topic`. Any other name is refused |
+| `payload` | Apple's payload **as a string**. Apple gets these exact bytes. The relay never writes them anew |
+| `signature` | Required for a keyed handle (§ 15.2). With a keyless one it is left out, and the relay doesn't look at what a string there says |
+| `onePerDevice` | A boolean, optional (§ 15.4) |
+
+- **A header's name** is written exactly as here, in lowercase. **Its value** is 1 or more characters from `0x20` to `0x7e`, with no space at either end. Else `bad_notification`.
+- **`apns-topic`** left out is the handle's bundle ID. Given, it is that bundle ID, or begins with it and a dot, as some push types need. Any other is `bad_notification`. A background push takes only the bundle ID itself (below). `mdm` can't be sent, since its topic comes from a certificate and not from an app.
+- **A header left out isn't sent,** and Apple's default holds. Apple's default priority is 10, which it calls an error for a background push: a sender gives `5` there.
+- **The relay judges no value** beyond this section and § 20. Apple does.
+- **What refuses the whole request,** before any handle is opened:
+  - `413 too_large`: a body over 1,048,576 bytes. `413 too_many`: more than 100 notifications.
+  - `400 bad_request`: not JSON; no `notifications`, or an empty one; a notification without a string `handle`, an object `headers` with string values, and a string `payload`; a `signature` that is neither a string nor `null`; a `onePerDevice` that is neither a boolean nor `null`.
+  - `null` in those last two is the same as left out.
+  - A missing `apns-push-type` refuses only its own notification (`bad_notification`). With `onePerDevice` it is `400` for the request (§ 15.4).
+
+**What a background push may hold.** At `apns-push-type: background`, `aps` is exactly `{"content-available":1}`: no alert, sound or badge. Anything may stand beside `aps`. And `apns-topic` is the bundle ID itself or left out, so that a background push never goes by another push type's topic. Else it is `not_allowed`. This holds for every handle and every instance, and it is what makes "background alone" mean that nothing shows. What stands beside `aps` says nothing of who sent it: an app trusts only what `sealed` opens to (§ 17).
+
+**A payload that the relay checks has one form.** The relay sends the sender's bytes, and another reader may read an odd one otherwise: with two `aps` keys, one parser keeps the first and another the last. So where the relay judges what a payload holds (a background push, and every push under `SEALED_ONLY`, § 20), the string must be equal to `JSON.stringify(JSON.parse(payload))` as ECMAScript has it. That is compact JSON, with no repeated key and no escape that isn't needed. Nor may any string in it hold a lone surrogate, written as an escape, or any key U+0000: ECMAScript lets both pass, and another parser may cut or refuse them. Else it is `not_allowed`. The relay judges no other payload, and takes it in any form.
+
+Two things to watch for in a sender:
+
+- **Some JSON libraries escape more.** .NET's `System.Text.Json`, by default, writes `+`, `<`, `&`, `'` and every letter beyond ASCII as `\u…`, and even its most relaxed encoder still does so for an emoji. Every such push is refused. The sure way is to write a checked payload as a fixed string, in which only the base64url of `sealed` changes.
+- **A key that is a whole number,** such as `"1"`, comes before all others in ECMAScript, wherever it stood. A sender uses no such key.
+
+**The relay's checks, in order,** for each notification: `MAX_OPEN` by position, the handle, the form (`bad_notification`), the signature, the topic (`bad_notification`), what is allowed (`not_allowed`), and last the window (§ 15.4). The first that fails gives the result. The topic comes after the signature, so that a stolen keyed handle doesn't tell, by a guess at the topic, which app it is for.
+
+### 15.2 The signature
+
+Ed25519, with the private half of the handle's key, over the UTF-8 of:
+
+```
+blind-relay/push/v2
+<seconds>
+<handle>
+<name>:<value>          one line for each header given, by name in ASCII order
+                        (an empty line)
+<payload>
+```
+
+Each line but the payload ends with one line feed, and the payload is the last thing. `<seconds>` is the sender's Unix time in decimal digits, with no sign, no leading zero and no fraction.
+
+**How the relay checks it:** as RFC 8032 § 5.1.7, by the equation without the cofactor, with `S` below the group order and `R` compared as bytes. This is what WebCrypto does. Some libraries use the equation with the cofactor, and take a signature that this rule refuses.
+
+- **The window is 300 seconds** either way of the relay's clock, so one signature can be of use for up to 600: from a time 300 seconds ahead to 300 seconds behind. A sender whose clock is off reads the time in the answer's `Date` header.
+- **A payload that isn't well-formed Unicode** (a lone surrogate) is `bad_notification`: its UTF-8 isn't what was signed.
+- **A replay is possible inside the window.** The relay keeps nothing, so it can't know that it sent the same notification before. A replay carries the same words to the same device. § 17.3 says what an app does with one.
+- **This key signs and does nothing else.** The key by which an app knows who sealed the words (§ 17) is another one, and never reaches the relay.
+
+### 15.3 The answer
+
+```
+200 {"results": [
+  {"status": 200, "apns-id": "…"},
+  {"status": 410, "apns-id": "…", "reason": "Unregistered"},
+  {"status": 429, "apns-id": "…", "reason": "TooManyRequests", "retryAfter": 1200},
+  {"error": "try_again", "retryAfter": 0}
+]}
+```
+
+One result for each notification, in the request's order. **`status` and `reason` are Apple's own words. `error` is the relay's,** and means that Apple gave no answer.
+
+| `error` | Means | The sender |
+|---|---|---|
+| `handle_dead` | The handle won't open and never will, has expired, or names an app that is no longer listed | Drops the handle |
+| `try_again` | Not sent, or not known to be sent: past the window (§ 15.4), a handle from a newer relay or under a seal key the relay doesn't hold, a failed connection, or no time left | Sends again after its `retryAfter` |
+| `signature` | None on a keyed handle, a wrong one, or outside the 300 seconds | Keeps the handle, mends the fault |
+| `not_allowed` | A push type that the instance doesn't take, any but `background` with a keyless handle, a background push that breaks § 15.1's rules for one, or a payload that `SEALED_ONLY` refuses | Keeps the handle, drops the notification |
+| `bad_notification` | A header or topic that § 15.1 refuses, or a payload that is empty, isn't a JSON object, isn't well-formed Unicode, or is over 5,120 bytes | Keeps the handle, drops the notification |
+| Any other word | A later relay's | As `try_again` |
+
+**`retryAfter`** stands on each result that the sender should send again, in seconds, and on no other. The answer as a whole has none, so one device's wait never holds up another's notification. On `try_again` it is 0 past the window or `MAX_OPEN`, and 60 otherwise. On Apple's answers it is the table's. An answer that refuses the whole request has v1's meaning (§ 6.1, § 8.2).
+
+**What Apple's answer means for a handle.** Nothing but these ends one:
+
+| Apple | The sender | `retryAfter` |
+|---|---|---|
+| `200` | Done | |
+| `410` | Drops the handle | |
+| `400 BadDeviceToken` | Drops the handle | |
+| `400 DeviceTokenNotForTopic` | Drops the handle if it gave no `apns-topic`, or the bundle ID itself. If it gave another, the topic is the fault | |
+| `400 IdleTimeout` | Keeps the handle. Sends again | 60 |
+| Any other `400`, and `413` | Keeps the handle, drops the notification | |
+| `403` | **Keeps the handle.** The instance's Apple key is at fault. Sends again | 60 |
+| `429 TooManyRequests` | Keeps the handle. Waits, for that device | 1200 |
+| Any other `429`, a `5xx`, and anything not in this table | Keeps the handle. Sends again | 60 |
+
+- **Every re-send is signed anew,** since a signature is good for 300 seconds.
+- **60 seconds after a `5xx` is this protocol's choice.** Apple advises 15 minutes. So a sender that gets the same answer again doubles its own wait each time, up to 15 minutes.
+- **Three tries are plenty.** What a sender does with a request that failed as a whole is § 8.2's.
+
+**Apple's `timestamp` isn't passed on.** The same time on two handles would say that they are one device.
+
+### 15.4 The window, and one push for each device
+
+- **The window is § 8.3's, by position:** `MAX_OPEN` notifications are opened, and the first `SEND_BUDGET` that pass every check are sent. Every later one answers `try_again` with `retryAfter` 0. All of § 15.1's checks come before the window, the signature's too.
+- **Without `onePerDevice`,** each notification in the window is sent. Two for one device both arrive.
+- **With `"onePerDevice": true`,** § 8.3's step 4 holds: the first in the window for a device stands for the later ones, which get its answer and aren't sent. For background pushes only: any other push type in such a request, or none, is `400 bad_request` for the whole request, before any handle is opened, since dropping one would lose a message.
+- **In that mode no result has an `apns-id`,** whether or not it stood for another. A repeated one would say that two handles are one device.
+
+## 16. What links devices, and what doesn't
+
+- The keys add no link. **A request does:** notifications sent together, or from one address, come from one sender, as at v1.
+- **`apns-collapse-id` is in the clear.** The same value for five devices links them. A sender derives it for each subscription, for example as `HMAC-SHA256(a secret of that subscription, the message's own ID)` in base64url, and never uses the message's ID itself.
+- **`apns-id`** is new for every notification, or left out.
+
+## 17. The sealed payload
+
+The relay takes no part in this, and can't promise it: a relay that sealed the words would have read them. It is the form that senders and apps are advised to use.
+
+### 17.1 The form
+
+`sealed` is the base64url of: a version byte, HPKE's `enc` (32 bytes), and the ciphertext with its tag.
+
+Version `0x01` is HPKE ([RFC 9180](https://www.rfc-editor.org/rfc/rfc9180)) in **Auth** mode: DHKEM(X25519, HKDF-SHA256), HKDF-SHA256, AES-256-GCM, `info` the UTF-8 of `blind-relay/sealed/v1`, and the version byte as AAD. Auth mode proves to the app which sender sealed it. What it doesn't give: whoever has an app's private key can read everything sealed for it, earlier messages too, and can forge a message to that app from any sender whose public key they know. There is no forward secrecy. Another suite is another version byte, from `0x01` to `0x1f`. An app with a form of its own may keep it: only the first byte's range matters to a relay, and only under `SEALED_ONLY`.
+
+### 17.2 What is inside
+
+**An Apple payload again,** with two fields more:
+
+```json
+{"id":"<random, 16 bytes, base64url>","at":1796151820,"aps":{"alert":{"title":"…","body":"…"},"badge":3,"sound":"default","thread-id":"…"}}
+```
+
+- The app shows the inner `aps` in place of the outer one: title, words, sound, badge, thread and category.
+- **The outer payload holds nothing of the message,** nor of the sender: fixed, general words, `mutable-content`, a sound if wanted, and `sealed`. No sender's name, tag or count goes there.
+- **The outer alert must do by itself.** It is what a person sees when the app has no key yet, runs out of time, or can't open the words. So it says that something waits in the app, such as "New message", under the app's own name, and a tap on it opens the app. It never says that something failed. The badge then stays as it was until the app is opened.
+- **A sender seals only for an app that has given it a key.** What an app without one gets is for the two to agree.
+- **Pad** the JSON with spaces at its end to a multiple of 256 bytes, so that its size says little.
+- **It fits:** 2,816 bytes inside make about 3,820 characters of `sealed`, which leaves about 270 bytes of Apple's 4,096 for the rest.
+
+### 17.3 The app
+
+- A notification service extension opens an alert. The app opens a background push itself.
+- **An app with several senders tries each:** its own key for a subscription with that sender's public key, until one opens the words. The one that opens says who sent it. A miss costs two X25519 and a failed tag. So nothing in the clear needs to say which sender it is, and nothing should. An app ignores a background push that none of them opens.
+- **The extension reads the keys where the app keeps them:** a keychain group or a folder that the two share, readable while the device is locked (after its first unlock), and never synced or restored to another device.
+- **A repeat** (an `id` seen before) should make no sound. Apple can hold a replayed push for a device that is offline, up to its `apns-expiration`. So an app keeps each `id` for as long as its senders' longest expiration, and 10 minutes more for the signature's window (§ 15.2). An extension can't drop an alert without Apple's filtering entitlement, so it shows it quietly. With an `apns-collapse-id`, the repeat takes the first one's place.
+- An `at` that is too old is the app's to judge.
+
+## 18. A second proof of a token
+
+**This section is an outline.** Its field names, its layout, its limits and its errors are fixed together with its vectors, before a release serves it. The first release that serves v2 may leave it out.
+
+App Attest doesn't exist for every app: a Mac app has none. An instance may allow another proof for the apps it names: the relay sends a secret to the token, and only the app behind it can give it back.
+
+1. **`prove`:** the app names its token, its environment, its app ID and its senders' keys, with a random value of its own. The relay seals all but the random value for a purpose of its own, with an expiry an hour on, and sends that secret to the token beside the random value.
+2. **`handles`:** the app gives the secret back, and gets a handle for each key.
+
+What holds, whatever the fields are called:
+
+- **An app that isn't named is refused** at both, so nobody can take this proof for an app that has App Attest.
+- **An app ID may stand for two apps.** A Mac app and an iPhone app can share a bundle ID, and naming it opens this weaker proof for the iPhone's too.
+- **`prove` answers the same whatever Apple says,** and whether or not a limit for the token was reached. Either would tell whoever knows a token whether the app is still there. It answers before it sends, or its timing would tell. The app waits, and after a minute without a secret it gives up until its next try.
+- **The secret comes in an alert push** with the instance's fixed words, passive and with no sound. It is no background push: Apple holds those back too often for an app that waits for one. An app in front takes it and shows nothing.
+- **The app takes only a secret that comes with its own random value,** while it waits for one. Anyone who knows a token can call `prove`, and the secret then goes to the device, never to the caller.
+- **It proves less than App Attest:** that the caller receives this token's pushes, not that it is a real copy of the app.
+- **`prove` needs a limit for each token and each address,** or anyone who knows a token could send it alerts. Such a limit is a counter, for a minute, under a keyed hash of the token. **An instance that names an app and has no counter refuses the route.**
+
+## 19. What the relay sees, at v2
+
+What § 11 says, and also: each notification's headers, its outer payload, its size, the handle's public key and the signature. It logs and keeps none of it.
+
+**One exception to "keeps nothing",** at an instance that allows § 18's proof and nowhere else: the counter, a number for a minute under a keyed hash of a token. `prove` also shows the relay what `mint` does, a token, an app ID, the senders' keys and the caller's address, with no proof yet that the caller has the app.
+
+**The promise is narrower than v1's.** At v1 a blob is all there is. At v2 a sender can put plain words in the outer payload, and the relay and Apple could then read them. `SEALED_ONLY` narrows that. It doesn't rule it out: the relay can't know that `sealed` is sealed, and a collapse ID, an `apns-id` and the end of an `apns-topic` stay readable, and could carry words.
+
+**The use of each version** can be read in what Cloudflare counts by path (§ 11), with nothing added at the relay. It counts requests, not notifications.
+
+## 20. Settings
+
+All of them leave an instance as it was at v1.
+
+| Setting | Default | What it is |
+|---|---|---|
+| `VERSIONS` | `1` | The route versions served: `1`, or `1,2` |
+| `PUSH_TYPES` | `background` | The push types taken at v2, comma-separated. `*` takes any, new ones of Apple's too |
+| `SEALED_ONLY` | `false` | `true`: every payload at v2 holds what is below, and nothing more |
+| `OUTER_ALERT` | none | The one outer `alert`, as compact JSON. Needed with `SEALED_ONLY` when `PUSH_TYPES` isn't `background` alone |
+
+§ 18's proof, once it is more than an outline, brings two more: the app IDs that may use it, each in `APP_IDS` too, and the words of its alert.
+
+**Their forms:**
+
+- `VERSIONS` is `1` or `1,2`. `SEALED_ONLY` is a flag (§ 13).
+- `PUSH_TYPES` is `*` alone, or one or more names of lowercase letters, with commas and no spaces.
+- `OUTER_ALERT` is a JSON object equal to its own `JSON.stringify(JSON.parse(…))`. With so much as one space more, no checked payload could hold it.
+- A setting that is needed and missing is out of form.
+
+**Under `SEALED_ONLY`:**
+
+- Beside `aps` stands `sealed` or nothing. It is base64url of at least 50 bytes, whose first byte is from `0x01` to `0x1f`. Text rarely begins with such a byte, so most words put there by mistake are refused.
+- At `background`, `aps` is as § 15.1 says. At any other push type it holds `alert`, equal to `OUTER_ALERT`, and may hold `"mutable-content":1` and `"sound":"default"`. Nothing else: the badge is inside.
+
+**A v2 setting out of form** answers `503 unavailable` on the v2 routes alone, and `/v1` goes on. `VERSIONS` out of form does so on every route, as a v1 setting does (§ 13).
+
+**`MAX_OPEN` at v2.** A signature costs more to check than a handle to open, and every check comes before the first push goes out, so a request that runs out of CPU sends nothing. Measure an instance's CPU for each request before raising `MAX_OPEN` where v2 is served.

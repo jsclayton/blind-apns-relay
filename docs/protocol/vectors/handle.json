@@ -146,12 +146,12 @@
     },
     {
       "name": "a newer layout version",
-      "sealedB64url": "AQI3o5zVy_Licom0btL0Bq-27t3foUgYlqkvV7zYubrygA6JG8je3iOkyqQELHMg_dkCSnTdVBaMaWK_fuGLRK7XivfYSbG14tv_9riG0NVopAFdrKvabO1p87ZLYUDMs2tiUw",
-      "layoutHex": "026b5e3394011e414243444531323334352e636f6d2e6578616d706c652e7075736861707020d58b60a4aff8e64b532400d91ebdf12435e21287e3d1b7d55e6856752304e633",
+      "sealedB64url": "AQJ6pFv1hxH5bbXZ3HJfAOYD2RRixo-kWgt1WkQ8daUs5iX_YUEd9MUn07WbYTkcW60uyvt0Liw9FBXB-T9lZC2AlhIfkQPl3lnI4oB9BNfncGxgsCIBqP71b-0Wy41hcERdQw",
+      "layoutHex": "036b5e3394011e414243444531323334352e636f6d2e6578616d706c652e7075736861707020d58b60a4aff8e64b532400d91ebdf12435e21287e3d1b7d55e6856752304e633",
       "ring": "current and previous",
       "expect": "newer_version",
       "pushAnswer": "again",
-      "note": "Opens; the plaintext's byte 0 is 2. Answers `again`."
+      "note": "Opens; the plaintext's byte 0 is 3. Answers `again`."
     },
     {
       "name": "layout version 0",
