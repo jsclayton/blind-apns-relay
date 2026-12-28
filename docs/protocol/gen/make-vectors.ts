@@ -9,6 +9,8 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import * as L from "./lib.ts";
+import * as ended from "./ended.ts";
+import * as proof from "./proof.ts";
 import * as v2 from "./v2.ts";
 
 const { b64url, hex, unhex, testBytes, utf8 } = L;
@@ -691,10 +693,12 @@ function checkPushRequest(body: string): { status: number; error: string } | nul
   };
 }
 
-// ---------- v2.json ----------
+// ---------- v2.json, proof.json and ended.json ----------
 
 vectors["v2.json"] = v2.vector;
-failures += v2.failures;
+vectors["proof.json"] = proof.vector;
+vectors["ended.json"] = ended.vector;
+failures += v2.failures + proof.failures + ended.failures;
 
 // ---------- write or check ----------
 

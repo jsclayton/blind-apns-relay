@@ -1,0 +1,1157 @@
+{
+  "about": "Ending a handle (PROTOCOL.md § 21), with Apple and the store stubbed. The relay's clock is `now`, and ENDED_HANDLES is `true` but where a case says otherwise.",
+  "now": 1796151700,
+  "listedAppIds": [
+    "ABCDE12345.com.example.pushapp"
+  ],
+  "ring": {
+    "current": {
+      "keyId": 2,
+      "secretHex": "87dcd659190a19d27994680d5314c8753bf141a0bce0905fa8ac49362f67da6d"
+    },
+    "previous": {
+      "keyId": 1,
+      "secretHex": "8efa58656ec4590a9a3a95e58c3abcd5b51a34e8b86474ec4409698105ecb076"
+    }
+  },
+  "retiredKeyIds": [
+    4
+  ],
+  "fingerprint": {
+    "label": "blind-relay/ended/v1",
+    "handle": "AQJcmel6GlKDTpEq8gW596S8tef3qhn-GdPKIqmKnsp0idhy4fTda-B1UfbTT4dYhzJqXODwoHFZiKpD1DED2AgEw9UjMTkJRi8_0UUEB2GRFL8rK1NkVq-NyX0xXuP18xt4BcCRF0zSU6PMim4h1Z-tJjIiuVpVP5PhAVXFZmEBwTiM",
+    "handleBytesHex": "01025c99e97a1a52834e912af205b9f7a4bcb5e7f7aa19fe19d3ca22a98a9eca7489d872e1f4dd6be07551f6d34f875887326a5ce0f0a0715988aa43d43103d80804c3d523313909462f3fd1450407619114bf2b2b536456af8dc97d315ee3f5f31b7805c091174cd253a3cc8a6e21d59fad263222b95a553f93e10155c5666101c1388c",
+    "fingerprint": "368ee202c4937d4854fa22f87067eadab021762bf417ba295d32b5050d0798c9",
+    "untils": [
+      {
+        "expiresAt": 1801335700,
+        "until": 1801353600
+      },
+      {
+        "expiresAt": 1827687700,
+        "until": 1827705600
+      },
+      {
+        "expiresAt": 1796169599,
+        "until": 1796169600
+      },
+      {
+        "expiresAt": 1796169600,
+        "until": 1796256000
+      },
+      {
+        "expiresAt": 1796169601,
+        "until": 1796256000
+      }
+    ]
+  },
+  "end": {
+    "about": "`storeCalls`: what the relay asks the store before it answers.",
+    "cases": [
+      {
+        "name": "a keyed handle",
+        "request": {
+          "handle": "AQJcmel6GlKDTpEq8gW596S8tef3qhn-GdPKIqmKnsp0idhy4fTda-B1UfbTT4dYhzJqXODwoHFZiKpD1DED2AgEw9UjMTkJRi8_0UUEB2GRFL8rK1NkVq-NyX0xXuP18xt4BcCRF0zSU6PMim4h1Z-tJjIiuVpVP5PhAVXFZmEBwTiM",
+          "apnsToken": "94bc30339a9e6add0f735e6e5219a87cdcf384ca49e893c778e804692fddef8a"
+        },
+        "storeCalls": [
+          {
+            "call": "add",
+            "fingerprint": "368ee202c4937d4854fa22f87067eadab021762bf417ba295d32b5050d0798c9",
+            "until": 1801353600
+          }
+        ],
+        "status": 200,
+        "answer": {}
+      },
+      {
+        "name": "the same again: nothing changes",
+        "request": {
+          "handle": "AQJcmel6GlKDTpEq8gW596S8tef3qhn-GdPKIqmKnsp0idhy4fTda-B1UfbTT4dYhzJqXODwoHFZiKpD1DED2AgEw9UjMTkJRi8_0UUEB2GRFL8rK1NkVq-NyX0xXuP18xt4BcCRF0zSU6PMim4h1Z-tJjIiuVpVP5PhAVXFZmEBwTiM",
+          "apnsToken": "94bc30339a9e6add0f735e6e5219a87cdcf384ca49e893c778e804692fddef8a"
+        },
+        "storeCalls": [
+          {
+            "call": "add",
+            "fingerprint": "368ee202c4937d4854fa22f87067eadab021762bf417ba295d32b5050d0798c9",
+            "until": 1801353600
+          }
+        ],
+        "status": 200,
+        "answer": {}
+      },
+      {
+        "name": "a keyless handle",
+        "request": {
+          "handle": "AQJrwvpNUP0jH5KStf07YvlgTpi0iZSoBW5ZhWAgAdLbze7ZbWXFbEzlWKCsKKakaA7UsAhuY3lty4YDlfw9Xnv2leooph_MpJ09E1gPQXuDA6iPCSory2lj1wHmzV7m8R_hVg",
+          "apnsToken": "16188800bbd5ef6468ea54efdcb52d3dac36ad2e4b093ea0fa8b8e163083a910"
+        },
+        "storeCalls": [
+          {
+            "call": "add",
+            "fingerprint": "4c30408422c67c35aaed44df5934f573860d5da61ef8f99a7f155326f7e44a51",
+            "until": 1801353600
+          }
+        ],
+        "status": 200,
+        "answer": {}
+      },
+      {
+        "name": "a handle under the previous seal secret",
+        "request": {
+          "handle": "AQFu55H2u-c5RewR14mtN_AFO1y0aHE0jYnPGcwKDarMcc6fDfO4Eu1d6DWE4_vV_HYXy2mP7bemtMgWtBTcNcVHtG87m-2jqymhTOOwKoqzQNCkmkbbiWXDk1rAwAUnANFfWn25zTmr-db7p5WT90g1VdAgGWm9rgb-g2gc70GPmQFm",
+          "apnsToken": "94bc30339a9e6add0f735e6e5219a87cdcf384ca49e893c778e804692fddef8a"
+        },
+        "storeCalls": [
+          {
+            "call": "add",
+            "fingerprint": "082c31f17a9004653c7719ee0d062b9bda2ae99489115bbae847a209c6deaccb",
+            "until": 1801353600
+          }
+        ],
+        "status": 200,
+        "answer": {}
+      },
+      {
+        "name": "in its last second",
+        "request": {
+          "handle": "AQIIMCb86Zt7_kDKpVK2pd8jJK7Ao0oqPbNRxEnUFnnQnuudEC6-SzpB3oNAd5lXuDGP1k2yFdpq7TFRTgoGE-7GfRAB42M4vHnkPy11a7YtJIoC4_2WAkRSMLntvCwGfcBI-zU_ZSj9pxLovm55WY_YS5377zZ2CbaGLJ5GVXansfGe",
+          "apnsToken": "94bc30339a9e6add0f735e6e5219a87cdcf384ca49e893c778e804692fddef8a"
+        },
+        "storeCalls": [
+          {
+            "call": "add",
+            "fingerprint": "52005187ab682fafb49220c013ced3b4dbbe4644dd712a924b70c7327512e5b5",
+            "until": 1796169600
+          }
+        ],
+        "status": 200,
+        "answer": {}
+      },
+      {
+        "name": "a handle for an app that is no longer listed: it may be listed again",
+        "request": {
+          "handle": "AQKB97b7t4ujDOtTcnQAZi1DoZTWDxlXXidozFw1_xKvYIGA-4x6FwMVfM5Rh0Uwd-6Lz1mqIuhfiXt1PBBjoLx8YmMd138viotpTEYAWMv1lV5kt4UD3Mk33-4CJOYEmg3Jl7uK6VhOU0fsqGBJkd-abHUKA2sr38O2Fn5jETLrPA",
+          "apnsToken": "94bc30339a9e6add0f735e6e5219a87cdcf384ca49e893c778e804692fddef8a"
+        },
+        "storeCalls": [
+          {
+            "call": "add",
+            "fingerprint": "f785eb145d3c2e74909ec9b77455a09927331ffffb7d5dd58353750313223e09",
+            "until": 1801353600
+          }
+        ],
+        "status": 200,
+        "answer": {}
+      },
+      {
+        "name": "another device's token: the same answer, and the handle goes on working",
+        "request": {
+          "handle": "AQJcmel6GlKDTpEq8gW596S8tef3qhn-GdPKIqmKnsp0idhy4fTda-B1UfbTT4dYhzJqXODwoHFZiKpD1DED2AgEw9UjMTkJRi8_0UUEB2GRFL8rK1NkVq-NyX0xXuP18xt4BcCRF0zSU6PMim4h1Z-tJjIiuVpVP5PhAVXFZmEBwTiM",
+          "apnsToken": "16188800bbd5ef6468ea54efdcb52d3dac36ad2e4b093ea0fa8b8e163083a910"
+        },
+        "storeCalls": [
+          {
+            "call": "look up",
+            "fingerprints": [
+              "368ee202c4937d4854fa22f87067eadab021762bf417ba295d32b5050d0798c9"
+            ]
+          }
+        ],
+        "status": 200,
+        "answer": {}
+      },
+      {
+        "name": "expired",
+        "request": {
+          "handle": "AQJ6g4ZCfvmG8BpDZHi1c8JnepROwVsep0gS6lf5oVarVnn6Cd-qQSBdNInADQ5Ha97hALZ1ztZ_Umb5fcHhpV5WoMimSKyAbHj5ewl8YVLgYLa8H-SG5T8y1uGDwhDkyIGeQd63-3GYHv0iA34e2aw-DhnqpGszLuDrZIjS0hy6zICi",
+          "apnsToken": "94bc30339a9e6add0f735e6e5219a87cdcf384ca49e893c778e804692fddef8a"
+        },
+        "storeCalls": [],
+        "status": 200,
+        "answer": {}
+      },
+      {
+        "name": "changed",
+        "request": {
+          "handle": "AQJcmel6GlKDTpEq8gW596S8tef3qhn-GdPKIqmKnsp0idhy4fTda-F1UfbTT4dYhzJqXODwoHFZiKpD1DED2AgEw9UjMTkJRi8_0UUEB2GRFL8rK1NkVq-NyX0xXuP18xt4BcCRF0zSU6PMim4h1Z-tJjIiuVpVP5PhAVXFZmEBwTiM",
+          "apnsToken": "94bc30339a9e6add0f735e6e5219a87cdcf384ca49e893c778e804692fddef8a"
+        },
+        "storeCalls": [],
+        "status": 200,
+        "answer": {}
+      },
+      {
+        "name": "not base64url",
+        "request": {
+          "handle": "AQJcmel6GlKDTpEq8gW596S8tef3qhn-GdPKIqmKnsp0idhy4fTda-B1UfbTT4dYhzJqXODwoHFZiKpD1DED2AgEw9UjMTkJRi8_0UUEB2GRFL8rK1NkVq-NyX0xXuP18xt4BcCRF0zSU6PMim4h1Z-tJjIiuVpVP5PhAVXFZmEBwTiM=",
+          "apnsToken": "94bc30339a9e6add0f735e6e5219a87cdcf384ca49e893c778e804692fddef8a"
+        },
+        "storeCalls": [],
+        "status": 200,
+        "answer": {}
+      },
+      {
+        "name": "a retired key ID",
+        "request": {
+          "handle": "AQS_mMRZl5qy4uhD4aioOdwDmFD6LzEGzpUQ25n65lQyxSvnKqD2f33LVixIDlG5fPizAukSSW7ri1b9BQQeAC9vJn0klQ8RxjW4MB9kpX1KL6ROamYS5SHYM47LEeNlx08yshzir1LK7ykfDOVvl3mq2aD6kZFg_KY9PqD61dgu2zC0",
+          "apnsToken": "94bc30339a9e6add0f735e6e5219a87cdcf384ca49e893c778e804692fddef8a"
+        },
+        "storeCalls": [],
+        "status": 200,
+        "answer": {}
+      },
+      {
+        "name": "a key ID the relay doesn't hold",
+        "request": {
+          "handle": "AQNpHjHphVjIQ8l4wXVRRAfhiZ8xpjKFiwtoyun6nYMXjOIdZwzMVca8EadiX_Uw1LI5idh5qubWuMFQhcIcKXEhp1qCdCd56kkGpXrL_VBVel7vk69V5SkaWHZ2goAlD4ARvSciO7CbI_rUigdpljW54XQ2hgO0a79SoWpi-W-nALI4",
+          "apnsToken": "94bc30339a9e6add0f735e6e5219a87cdcf384ca49e893c778e804692fddef8a"
+        },
+        "storeCalls": [],
+        "status": 503,
+        "answer": {
+          "error": "unavailable"
+        }
+      },
+      {
+        "name": "a newer seal version",
+        "request": {
+          "handle": "AgJcmel6GlKDTpEq8gW596S8tef3qhn-GdPKIqmKnsp0idhy4fTda-B1UfbTT4dYhzJqXODwoHFZiKpD1DED2AgEw9UjMTkJRi8_0UUEB2GRFL8rK1NkVq-NyX0xXuP18xt4BcCRF0zSU6PMim4h1Z-tJjIiuVpVP5PhAVXFZmEBwTiM",
+          "apnsToken": "94bc30339a9e6add0f735e6e5219a87cdcf384ca49e893c778e804692fddef8a"
+        },
+        "storeCalls": [],
+        "status": 503,
+        "answer": {
+          "error": "unavailable"
+        }
+      },
+      {
+        "name": "a newer layout",
+        "request": {
+          "handle": "AQJIidSEm-SVwQKdZM1rPKVpdfsiV6saDlOudqptWQqQZVaVZ0MborUicB_vJp8nsVJO4LR21jwCeT62cfQwpttOV9b5tXuUmv3qSoDlcdLEZ0AX3KhYcZdMvY-oVGMe8KNaWQ2v_D8Pv0oPbZP-34--WFI3SqYQyoLs0YSpqfdlugh3",
+          "apnsToken": "94bc30339a9e6add0f735e6e5219a87cdcf384ca49e893c778e804692fddef8a"
+        },
+        "storeCalls": [],
+        "status": 503,
+        "answer": {
+          "error": "unavailable"
+        }
+      },
+      {
+        "name": "the store fails",
+        "request": {
+          "handle": "AQJcmel6GlKDTpEq8gW596S8tef3qhn-GdPKIqmKnsp0idhy4fTda-B1UfbTT4dYhzJqXODwoHFZiKpD1DED2AgEw9UjMTkJRi8_0UUEB2GRFL8rK1NkVq-NyX0xXuP18xt4BcCRF0zSU6PMim4h1Z-tJjIiuVpVP5PhAVXFZmEBwTiM",
+          "apnsToken": "94bc30339a9e6add0f735e6e5219a87cdcf384ca49e893c778e804692fddef8a"
+        },
+        "storeFails": true,
+        "storeCalls": [
+          {
+            "call": "add",
+            "fingerprint": "368ee202c4937d4854fa22f87067eadab021762bf417ba295d32b5050d0798c9",
+            "until": 1801353600
+          }
+        ],
+        "status": 503,
+        "answer": {
+          "error": "unavailable"
+        }
+      },
+      {
+        "name": "the store fails, and the token is another's: the same answer",
+        "request": {
+          "handle": "AQJcmel6GlKDTpEq8gW596S8tef3qhn-GdPKIqmKnsp0idhy4fTda-B1UfbTT4dYhzJqXODwoHFZiKpD1DED2AgEw9UjMTkJRi8_0UUEB2GRFL8rK1NkVq-NyX0xXuP18xt4BcCRF0zSU6PMim4h1Z-tJjIiuVpVP5PhAVXFZmEBwTiM",
+          "apnsToken": "16188800bbd5ef6468ea54efdcb52d3dac36ad2e4b093ea0fa8b8e163083a910"
+        },
+        "storeFails": true,
+        "storeCalls": [
+          {
+            "call": "look up",
+            "fingerprints": [
+              "368ee202c4937d4854fa22f87067eadab021762bf417ba295d32b5050d0798c9"
+            ]
+          }
+        ],
+        "status": 503,
+        "answer": {
+          "error": "unavailable"
+        }
+      },
+      {
+        "name": "the store fails, and the handle is dead: it isn't asked",
+        "request": {
+          "handle": "AQJ6g4ZCfvmG8BpDZHi1c8JnepROwVsep0gS6lf5oVarVnn6Cd-qQSBdNInADQ5Ha97hALZ1ztZ_Umb5fcHhpV5WoMimSKyAbHj5ewl8YVLgYLa8H-SG5T8y1uGDwhDkyIGeQd63-3GYHv0iA34e2aw-DhnqpGszLuDrZIjS0hy6zICi",
+          "apnsToken": "94bc30339a9e6add0f735e6e5219a87cdcf384ca49e893c778e804692fddef8a"
+        },
+        "storeFails": true,
+        "storeCalls": [],
+        "status": 200,
+        "answer": {}
+      },
+      {
+        "name": "a token in capitals",
+        "request": {
+          "handle": "AQJcmel6GlKDTpEq8gW596S8tef3qhn-GdPKIqmKnsp0idhy4fTda-B1UfbTT4dYhzJqXODwoHFZiKpD1DED2AgEw9UjMTkJRi8_0UUEB2GRFL8rK1NkVq-NyX0xXuP18xt4BcCRF0zSU6PMim4h1Z-tJjIiuVpVP5PhAVXFZmEBwTiM",
+          "apnsToken": "94BC30339A9E6ADD0F735E6E5219A87CDCF384CA49E893C778E804692FDDEF8A"
+        },
+        "storeCalls": [],
+        "status": 400,
+        "answer": {
+          "error": "bad_request"
+        }
+      },
+      {
+        "name": "an empty token",
+        "request": {
+          "handle": "AQJcmel6GlKDTpEq8gW596S8tef3qhn-GdPKIqmKnsp0idhy4fTda-B1UfbTT4dYhzJqXODwoHFZiKpD1DED2AgEw9UjMTkJRi8_0UUEB2GRFL8rK1NkVq-NyX0xXuP18xt4BcCRF0zSU6PMim4h1Z-tJjIiuVpVP5PhAVXFZmEBwTiM",
+          "apnsToken": ""
+        },
+        "storeCalls": [],
+        "status": 400,
+        "answer": {
+          "error": "bad_request"
+        }
+      },
+      {
+        "name": "a handle that is a number",
+        "request": {
+          "handle": 5,
+          "apnsToken": "94bc30339a9e6add0f735e6e5219a87cdcf384ca49e893c778e804692fddef8a"
+        },
+        "storeCalls": [],
+        "status": 400,
+        "answer": {
+          "error": "bad_request"
+        }
+      },
+      {
+        "name": "a field that nobody knows is ignored",
+        "request": {
+          "handle": "AQJcmel6GlKDTpEq8gW596S8tef3qhn-GdPKIqmKnsp0idhy4fTda-B1UfbTT4dYhzJqXODwoHFZiKpD1DED2AgEw9UjMTkJRi8_0UUEB2GRFL8rK1NkVq-NyX0xXuP18xt4BcCRF0zSU6PMim4h1Z-tJjIiuVpVP5PhAVXFZmEBwTiM",
+          "apnsToken": "94bc30339a9e6add0f735e6e5219a87cdcf384ca49e893c778e804692fddef8a",
+          "more": 1
+        },
+        "storeCalls": [
+          {
+            "call": "add",
+            "fingerprint": "368ee202c4937d4854fa22f87067eadab021762bf417ba295d32b5050d0798c9",
+            "until": 1801353600
+          }
+        ],
+        "status": 200,
+        "answer": {}
+      }
+    ],
+    "requestRefusals": [
+      {
+        "name": "not JSON",
+        "body": "x",
+        "status": 400,
+        "answer": {
+          "error": "bad_request"
+        }
+      },
+      {
+        "name": "null",
+        "body": "null",
+        "status": 400,
+        "answer": {
+          "error": "bad_request"
+        }
+      },
+      {
+        "name": "no token",
+        "body": "{\"handle\":\"AQJcmel6GlKDTpEq8gW596S8tef3qhn-GdPKIqmKnsp0idhy4fTda-B1UfbTT4dYhzJqXODwoHFZiKpD1DED2AgEw9UjMTkJRi8_0UUEB2GRFL8rK1NkVq-NyX0xXuP18xt4BcCRF0zSU6PMim4h1Z-tJjIiuVpVP5PhAVXFZmEBwTiM\"}",
+        "status": 400,
+        "answer": {
+          "error": "bad_request"
+        }
+      },
+      {
+        "name": "over 4 KB",
+        "make": "the first case's request with a handle of 4,096 × \"A\"",
+        "status": 413,
+        "answer": {
+          "error": "too_large"
+        }
+      }
+    ]
+  },
+  "pushes": {
+    "about": "The list holds `list`. `looks`: each look at it, with what is asked; there is never more than one. `appleRequests` leaves out the headers that v2.json and push.json show. Apple answers each with 200. The cases at `/v1/push` hold whatever VERSIONS says. The bundle ID is com.example.pushapp.",
+    "list": [
+      "368ee202c4937d4854fa22f87067eadab021762bf417ba295d32b5050d0798c9",
+      "4c30408422c67c35aaed44df5934f573860d5da61ef8f99a7f155326f7e44a51",
+      "f785eb145d3c2e74909ec9b77455a09927331ffffb7d5dd58353750313223e09"
+    ],
+    "cases": [
+      {
+        "name": "a batch with ended handles in it",
+        "route": "/v2/push",
+        "settings": {
+          "PUSH_TYPES": "*",
+          "SEALED_ONLY": false,
+          "OUTER_ALERT": null,
+          "sendBudget": 2,
+          "maxOpen": 10
+        },
+        "request": {
+          "notifications": [
+            {
+              "handle": "AQJcmel6GlKDTpEq8gW596S8tef3qhn-GdPKIqmKnsp0idhy4fTda-B1UfbTT4dYhzJqXODwoHFZiKpD1DED2AgEw9UjMTkJRi8_0UUEB2GRFL8rK1NkVq-NyX0xXuP18xt4BcCRF0zSU6PMim4h1Z-tJjIiuVpVP5PhAVXFZmEBwTiM",
+              "headers": {
+                "apns-push-type": "alert",
+                "apns-priority": "10"
+              },
+              "payload": "{\"aps\":{\"alert\":{\"title\":\"Example\",\"body\":\"New message\"},\"mutable-content\":1,\"sound\":\"default\"},\"sealed\":\"ASh8vQePYeRaVjPvzhb1cGlV7vslgAFF1EXSeGuyN8Ni9kTyGblF7FmIwP6iKllBbe5UBmymLQ5YGS0sa_AKL5jJgJiAATCvDRpt8qC_bx8339NfPSgr0-qj6YcAp3hj1aGWwD1kmhHdQq0KWXbUx8UNZiWCRDU6rPrNh7glTslAg0oOy8NvdEKxZxboWS8GsuRl6S6evi0bZC-v4SPMMG6x60ahD7DyHGBGDzmcUI9CtbTaIsWsbsKdCBAKOg2_84-rTz-734rBK7g3onPpSr6epa-VK42R4LkLp-lPARIknAG5h8rqt8uZRhmo6A4hZBCt_LNrIFq6LAwdz6yDDiF4OQZNtToQQzuJ9I-1-yFn_dNovOJVntD7iH94Y5Q0WEUKWQqSrQzatXpcaz5LU74\"}",
+              "signature": "1796151700.uiocmBT9MG856-XV_4C1j7pwDerCCghUFVh6ShlGxakFKx5TbU0tmA3dK96n66UDJHDXa3ZdmA7Q5LNOM6ZIDw"
+            },
+            {
+              "handle": "AQIezOMAuCEhNoAa5f_ybDd7pjZTku43RizIAyM-ss0YM2feugrfCQnOVVNv7UzI0nGxg9yf6RFLMrP1Ob52gzlutDMINdiY784CSFyvRGQDukFGTnKu2tNP5Mbx9GQsWZ9tA0LmZ3TQBjJP23n7Cs9RMMHmdMosesRJ84dSSG_H-sUn",
+              "headers": {
+                "apns-push-type": "alert",
+                "apns-priority": "10"
+              },
+              "payload": "{\"aps\":{\"alert\":{\"title\":\"Example\",\"body\":\"New message\"},\"mutable-content\":1,\"sound\":\"default\"},\"sealed\":\"ASh8vQePYeRaVjPvzhb1cGlV7vslgAFF1EXSeGuyN8Ni9kTyGblF7FmIwP6iKllBbe5UBmymLQ5YGS0sa_AKL5jJgJiAATCvDRpt8qC_bx8339NfPSgr0-qj6YcAp3hj1aGWwD1kmhHdQq0KWXbUx8UNZiWCRDU6rPrNh7glTslAg0oOy8NvdEKxZxboWS8GsuRl6S6evi0bZC-v4SPMMG6x60ahD7DyHGBGDzmcUI9CtbTaIsWsbsKdCBAKOg2_84-rTz-734rBK7g3onPpSr6epa-VK42R4LkLp-lPARIknAG5h8rqt8uZRhmo6A4hZBCt_LNrIFq6LAwdz6yDDiF4OQZNtToQQzuJ9I-1-yFn_dNovOJVntD7iH94Y5Q0WEUKWQqSrQzatXpcaz5LU74\"}",
+              "signature": "1796151700.ZUxT7P6Q4A9IrlH1w_GLGrus3BfNY_NNxbzjzYn2c8L2-z1PX_QBlUfO0KXskFfpXJZ1G8VQj9QWNIJ0GTJcAA"
+            },
+            {
+              "handle": "AQJcmel6GlKDTpEq8gW596S8tef3qhn-GdPKIqmKnsp0idhy4fTda-B1UfbTT4dYhzJqXODwoHFZiKpD1DED2AgEw9UjMTkJRi8_0UUEB2GRFL8rK1NkVq-NyX0xXuP18xt4BcCRF0zSU6PMim4h1Z-tJjIiuVpVP5PhAVXFZmEBwTiM",
+              "headers": {
+                "apns-push-type": "alert",
+                "apns-priority": "10"
+              },
+              "payload": "{\"aps\":{\"alert\":{\"title\":\"Example\",\"body\":\"New message\"},\"mutable-content\":1,\"sound\":\"default\"},\"sealed\":\"ASh8vQePYeRaVjPvzhb1cGlV7vslgAFF1EXSeGuyN8Ni9kTyGblF7FmIwP6iKllBbe5UBmymLQ5YGS0sa_AKL5jJgJiAATCvDRpt8qC_bx8339NfPSgr0-qj6YcAp3hj1aGWwD1kmhHdQq0KWXbUx8UNZiWCRDU6rPrNh7glTslAg0oOy8NvdEKxZxboWS8GsuRl6S6evi0bZC-v4SPMMG6x60ahD7DyHGBGDzmcUI9CtbTaIsWsbsKdCBAKOg2_84-rTz-734rBK7g3onPpSr6epa-VK42R4LkLp-lPARIknAG5h8rqt8uZRhmo6A4hZBCt_LNrIFq6LAwdz6yDDiF4OQZNtToQQzuJ9I-1-yFn_dNovOJVntD7iH94Y5Q0WEUKWQqSrQzatXpcaz5LU74\"}",
+              "signature": "abc"
+            },
+            {
+              "handle": "AQJrwvpNUP0jH5KStf07YvlgTpi0iZSoBW5ZhWAgAdLbze7ZbWXFbEzlWKCsKKakaA7UsAhuY3lty4YDlfw9Xnv2leooph_MpJ09E1gPQXuDA6iPCSory2lj1wHmzV7m8R_hVg",
+              "headers": {
+                "apns-push-type": "background",
+                "apns-priority": "5"
+              },
+              "payload": "{"
+            },
+            {
+              "handle": "AQJcmel6GlKDTpEq8gW596S8tef3qhn-GdPKIqmKnsp0idhy4fTda-B1UfbTT4dYhzJqXODwoHFZiKpD1DED2AgEw9UjMTkJRi8_0UUEB2GRFL8rK1NkVq-NyX0xXuP18xt4BcCRF0zSU6PMim4h1Z-tJjIiuVpVP5PhAVXFZmEBwTiM=",
+              "headers": {
+                "apns-push-type": "alert",
+                "apns-priority": "10"
+              },
+              "payload": "{\"aps\":{\"alert\":{\"title\":\"Example\",\"body\":\"New message\"},\"mutable-content\":1,\"sound\":\"default\"},\"sealed\":\"ASh8vQePYeRaVjPvzhb1cGlV7vslgAFF1EXSeGuyN8Ni9kTyGblF7FmIwP6iKllBbe5UBmymLQ5YGS0sa_AKL5jJgJiAATCvDRpt8qC_bx8339NfPSgr0-qj6YcAp3hj1aGWwD1kmhHdQq0KWXbUx8UNZiWCRDU6rPrNh7glTslAg0oOy8NvdEKxZxboWS8GsuRl6S6evi0bZC-v4SPMMG6x60ahD7DyHGBGDzmcUI9CtbTaIsWsbsKdCBAKOg2_84-rTz-734rBK7g3onPpSr6epa-VK42R4LkLp-lPARIknAG5h8rqt8uZRhmo6A4hZBCt_LNrIFq6LAwdz6yDDiF4OQZNtToQQzuJ9I-1-yFn_dNovOJVntD7iH94Y5Q0WEUKWQqSrQzatXpcaz5LU74\"}",
+              "signature": "1796151700.uiocmBT9MG856-XV_4C1j7pwDerCCghUFVh6ShlGxakFKx5TbU0tmA3dK96n66UDJHDXa3ZdmA7Q5LNOM6ZIDw"
+            },
+            {
+              "handle": "AQNpHjHphVjIQ8l4wXVRRAfhiZ8xpjKFiwtoyun6nYMXjOIdZwzMVca8EadiX_Uw1LI5idh5qubWuMFQhcIcKXEhp1qCdCd56kkGpXrL_VBVel7vk69V5SkaWHZ2goAlD4ARvSciO7CbI_rUigdpljW54XQ2hgO0a79SoWpi-W-nALI4",
+              "headers": {
+                "apns-push-type": "alert",
+                "apns-priority": "10"
+              },
+              "payload": "{\"aps\":{\"alert\":{\"title\":\"Example\",\"body\":\"New message\"},\"mutable-content\":1,\"sound\":\"default\"},\"sealed\":\"ASh8vQePYeRaVjPvzhb1cGlV7vslgAFF1EXSeGuyN8Ni9kTyGblF7FmIwP6iKllBbe5UBmymLQ5YGS0sa_AKL5jJgJiAATCvDRpt8qC_bx8339NfPSgr0-qj6YcAp3hj1aGWwD1kmhHdQq0KWXbUx8UNZiWCRDU6rPrNh7glTslAg0oOy8NvdEKxZxboWS8GsuRl6S6evi0bZC-v4SPMMG6x60ahD7DyHGBGDzmcUI9CtbTaIsWsbsKdCBAKOg2_84-rTz-734rBK7g3onPpSr6epa-VK42R4LkLp-lPARIknAG5h8rqt8uZRhmo6A4hZBCt_LNrIFq6LAwdz6yDDiF4OQZNtToQQzuJ9I-1-yFn_dNovOJVntD7iH94Y5Q0WEUKWQqSrQzatXpcaz5LU74\"}",
+              "signature": "1796151700.uiocmBT9MG856-XV_4C1j7pwDerCCghUFVh6ShlGxakFKx5TbU0tmA3dK96n66UDJHDXa3ZdmA7Q5LNOM6ZIDw"
+            },
+            {
+              "handle": "AQKB97b7t4ujDOtTcnQAZi1DoZTWDxlXXidozFw1_xKvYIGA-4x6FwMVfM5Rh0Uwd-6Lz1mqIuhfiXt1PBBjoLx8YmMd138viotpTEYAWMv1lV5kt4UD3Mk33-4CJOYEmg3Jl7uK6VhOU0fsqGBJkd-abHUKA2sr38O2Fn5jETLrPA",
+              "headers": {
+                "apns-push-type": "alert",
+                "apns-priority": "10"
+              },
+              "payload": "{\"aps\":{\"alert\":{\"title\":\"Example\",\"body\":\"New message\"},\"mutable-content\":1,\"sound\":\"default\"},\"sealed\":\"ASh8vQePYeRaVjPvzhb1cGlV7vslgAFF1EXSeGuyN8Ni9kTyGblF7FmIwP6iKllBbe5UBmymLQ5YGS0sa_AKL5jJgJiAATCvDRpt8qC_bx8339NfPSgr0-qj6YcAp3hj1aGWwD1kmhHdQq0KWXbUx8UNZiWCRDU6rPrNh7glTslAg0oOy8NvdEKxZxboWS8GsuRl6S6evi0bZC-v4SPMMG6x60ahD7DyHGBGDzmcUI9CtbTaIsWsbsKdCBAKOg2_84-rTz-734rBK7g3onPpSr6epa-VK42R4LkLp-lPARIknAG5h8rqt8uZRhmo6A4hZBCt_LNrIFq6LAwdz6yDDiF4OQZNtToQQzuJ9I-1-yFn_dNovOJVntD7iH94Y5Q0WEUKWQqSrQzatXpcaz5LU74\"}",
+              "signature": "1796151700.uiocmBT9MG856-XV_4C1j7pwDerCCghUFVh6ShlGxakFKx5TbU0tmA3dK96n66UDJHDXa3ZdmA7Q5LNOM6ZIDw"
+            },
+            {
+              "handle": "AQIt-y5hGzHCJlD_xM7yQiMFfguSjZLTjFCInfiCB4CqiceZuE3PNzLfr_nxEbcDelVZYzF8z-OqDzg8s-H_Fv_2x461bFuGryWDBUgUEPK3pvDs8o7WokUvihn96q3QYaV2PHFpg9k6mhxm4xN3mZvlj30u7vkqVAjGiodOZALj8coG",
+              "headers": {
+                "apns-push-type": "alert",
+                "apns-priority": "10"
+              },
+              "payload": "{\"aps\":{\"alert\":{\"title\":\"Example\",\"body\":\"New message\"},\"mutable-content\":1,\"sound\":\"default\"},\"sealed\":\"ASh8vQePYeRaVjPvzhb1cGlV7vslgAFF1EXSeGuyN8Ni9kTyGblF7FmIwP6iKllBbe5UBmymLQ5YGS0sa_AKL5jJgJiAATCvDRpt8qC_bx8339NfPSgr0-qj6YcAp3hj1aGWwD1kmhHdQq0KWXbUx8UNZiWCRDU6rPrNh7glTslAg0oOy8NvdEKxZxboWS8GsuRl6S6evi0bZC-v4SPMMG6x60ahD7DyHGBGDzmcUI9CtbTaIsWsbsKdCBAKOg2_84-rTz-734rBK7g3onPpSr6epa-VK42R4LkLp-lPARIknAG5h8rqt8uZRhmo6A4hZBCt_LNrIFq6LAwdz6yDDiF4OQZNtToQQzuJ9I-1-yFn_dNovOJVntD7iH94Y5Q0WEUKWQqSrQzatXpcaz5LU74\"}",
+              "signature": "1796151700.oXFmWh37KerEZgT_8WL_ftxSIFXqE4cjMQ5JPP22HfJw-WLwgpFmYwb-Fq2QdBNsYG7uQ79zmJAc6N3RNiy7Ag"
+            },
+            {
+              "handle": "AQIrEApIwKLLK2BGJkwGE8MSHKnXk3_If4NYZ7oLxiIh_ZfP4VxU7lQgRsb2YBO3njr7JxWJpKEzTcaJ69yFKXLcwGbpiPwnIjm7WrjXuI38XBgXeXZFJyw7p_WwzDaE8S2uDzOVRsW8t6Kr44cOLIvsfMAvFOHGYr_BQ-Tz-J0Ya1Iw",
+              "headers": {
+                "apns-push-type": "alert",
+                "apns-priority": "10"
+              },
+              "payload": "{\"aps\":{\"alert\":{\"title\":\"Example\",\"body\":\"New message\"},\"mutable-content\":1,\"sound\":\"default\"},\"sealed\":\"ASh8vQePYeRaVjPvzhb1cGlV7vslgAFF1EXSeGuyN8Ni9kTyGblF7FmIwP6iKllBbe5UBmymLQ5YGS0sa_AKL5jJgJiAATCvDRpt8qC_bx8339NfPSgr0-qj6YcAp3hj1aGWwD1kmhHdQq0KWXbUx8UNZiWCRDU6rPrNh7glTslAg0oOy8NvdEKxZxboWS8GsuRl6S6evi0bZC-v4SPMMG6x60ahD7DyHGBGDzmcUI9CtbTaIsWsbsKdCBAKOg2_84-rTz-734rBK7g3onPpSr6epa-VK42R4LkLp-lPARIknAG5h8rqt8uZRhmo6A4hZBCt_LNrIFq6LAwdz6yDDiF4OQZNtToQQzuJ9I-1-yFn_dNovOJVntD7iH94Y5Q0WEUKWQqSrQzatXpcaz5LU74\"}",
+              "signature": "1796151700.MWUNUvlyrHaLj0D6TIlhuR_7Dl7_eBwpEc_BBkO_fKAKQI4pZTkfS6hCrshW9pQBiEG1LkIT4EWzUb2m-adMAA"
+            },
+            {
+              "handle": "AQIrEApIwKLLK2BGJkwGE8MSHKnXk3_If4NYZ7oLxiIh_ZfP4VxU7lQgRsb2YBO3njr7JxWJpKEzTcaJ69yFKXLcwGbpiPwnIjm7WrjXuI38XBgXeXZFJyw7p_WwzDaE8S2uDzOVRsW8t6Kr44cOLIvsfMAvFOHGYr_BQ-Tz-J0Ya1Iw",
+              "headers": {
+                "apns-push-type": "alert",
+                "apns-priority": "10"
+              },
+              "payload": "{\"aps\":{\"alert\":{\"title\":\"Example\",\"body\":\"New message\"},\"mutable-content\":1,\"sound\":\"default\"},\"sealed\":\"ASh8vQePYeRaVjPvzhb1cGlV7vslgAFF1EXSeGuyN8Ni9kTyGblF7FmIwP6iKllBbe5UBmymLQ5YGS0sa_AKL5jJgJiAATCvDRpt8qC_bx8339NfPSgr0-qj6YcAp3hj1aGWwD1kmhHdQq0KWXbUx8UNZiWCRDU6rPrNh7glTslAg0oOy8NvdEKxZxboWS8GsuRl6S6evi0bZC-v4SPMMG6x60ahD7DyHGBGDzmcUI9CtbTaIsWsbsKdCBAKOg2_84-rTz-734rBK7g3onPpSr6epa-VK42R4LkLp-lPARIknAG5h8rqt8uZRhmo6A4hZBCt_LNrIFq6LAwdz6yDDiF4OQZNtToQQzuJ9I-1-yFn_dNovOJVntD7iH94Y5Q0WEUKWQqSrQzatXpcaz5LU74\"}",
+              "signature": "abc"
+            },
+            {
+              "handle": "AQJcmel6GlKDTpEq8gW596S8tef3qhn-GdPKIqmKnsp0idhy4fTda-B1UfbTT4dYhzJqXODwoHFZiKpD1DED2AgEw9UjMTkJRi8_0UUEB2GRFL8rK1NkVq-NyX0xXuP18xt4BcCRF0zSU6PMim4h1Z-tJjIiuVpVP5PhAVXFZmEBwTiM",
+              "headers": {
+                "apns-push-type": "alert",
+                "apns-priority": "10"
+              },
+              "payload": "{\"aps\":{\"alert\":{\"title\":\"Example\",\"body\":\"New message\"},\"mutable-content\":1,\"sound\":\"default\"},\"sealed\":\"ASh8vQePYeRaVjPvzhb1cGlV7vslgAFF1EXSeGuyN8Ni9kTyGblF7FmIwP6iKllBbe5UBmymLQ5YGS0sa_AKL5jJgJiAATCvDRpt8qC_bx8339NfPSgr0-qj6YcAp3hj1aGWwD1kmhHdQq0KWXbUx8UNZiWCRDU6rPrNh7glTslAg0oOy8NvdEKxZxboWS8GsuRl6S6evi0bZC-v4SPMMG6x60ahD7DyHGBGDzmcUI9CtbTaIsWsbsKdCBAKOg2_84-rTz-734rBK7g3onPpSr6epa-VK42R4LkLp-lPARIknAG5h8rqt8uZRhmo6A4hZBCt_LNrIFq6LAwdz6yDDiF4OQZNtToQQzuJ9I-1-yFn_dNovOJVntD7iH94Y5Q0WEUKWQqSrQzatXpcaz5LU74\"}",
+              "signature": "1796151700.uiocmBT9MG856-XV_4C1j7pwDerCCghUFVh6ShlGxakFKx5TbU0tmA3dK96n66UDJHDXa3ZdmA7Q5LNOM6ZIDw"
+            }
+          ]
+        },
+        "notes": [
+          "phone A by an ended handle",
+          "phone A by another handle, which wasn't ended: sent",
+          "an ended handle, with a signature that is wrong too: the handle comes first",
+          "an ended keyless handle, and a payload of the wrong form",
+          "a handle that doesn't open: the list isn't asked about it",
+          "a handle under a key ID the relay doesn't hold: the list isn't asked about it",
+          "an ended handle whose app is no longer listed: dead before the list is asked",
+          "phone B: sent. An ended handle took no place in the window",
+          "phone C: past the window",
+          "a signature that is wrong, on a handle that wasn't ended",
+          "an ended handle past MAX_OPEN: never opened, and the list isn't asked about it"
+        ],
+        "looks": [
+          [
+            "368ee202c4937d4854fa22f87067eadab021762bf417ba295d32b5050d0798c9",
+            "5b2a98f7e4ceea1488115e8a021467ac57d4d4b027c5ba6a6b71951b347cfae8",
+            "368ee202c4937d4854fa22f87067eadab021762bf417ba295d32b5050d0798c9",
+            "4c30408422c67c35aaed44df5934f573860d5da61ef8f99a7f155326f7e44a51",
+            "c9798ce9ad1c650c65446a249a0f82966642d56ee4d67da7b83267e027c14e9a",
+            "9637d94c7ea7d7b3a11f418b657e9cef0ae91572c070bc349df2778d1eeb1a97",
+            "9637d94c7ea7d7b3a11f418b657e9cef0ae91572c070bc349df2778d1eeb1a97"
+          ]
+        ],
+        "appleRequests": [
+          {
+            "notification": 1,
+            "url": "https://api.push.apple.com/3/device/94bc30339a9e6add0f735e6e5219a87cdcf384ca49e893c778e804692fddef8a",
+            "headers": {
+              "apns-push-type": "alert",
+              "apns-priority": "10",
+              "apns-topic": "com.example.pushapp"
+            },
+            "body": "{\"aps\":{\"alert\":{\"title\":\"Example\",\"body\":\"New message\"},\"mutable-content\":1,\"sound\":\"default\"},\"sealed\":\"ASh8vQePYeRaVjPvzhb1cGlV7vslgAFF1EXSeGuyN8Ni9kTyGblF7FmIwP6iKllBbe5UBmymLQ5YGS0sa_AKL5jJgJiAATCvDRpt8qC_bx8339NfPSgr0-qj6YcAp3hj1aGWwD1kmhHdQq0KWXbUx8UNZiWCRDU6rPrNh7glTslAg0oOy8NvdEKxZxboWS8GsuRl6S6evi0bZC-v4SPMMG6x60ahD7DyHGBGDzmcUI9CtbTaIsWsbsKdCBAKOg2_84-rTz-734rBK7g3onPpSr6epa-VK42R4LkLp-lPARIknAG5h8rqt8uZRhmo6A4hZBCt_LNrIFq6LAwdz6yDDiF4OQZNtToQQzuJ9I-1-yFn_dNovOJVntD7iH94Y5Q0WEUKWQqSrQzatXpcaz5LU74\"}",
+            "appleAnswers": {
+              "status": 200
+            }
+          },
+          {
+            "notification": 7,
+            "url": "https://api.push.apple.com/3/device/16188800bbd5ef6468ea54efdcb52d3dac36ad2e4b093ea0fa8b8e163083a910",
+            "headers": {
+              "apns-push-type": "alert",
+              "apns-priority": "10",
+              "apns-topic": "com.example.pushapp"
+            },
+            "body": "{\"aps\":{\"alert\":{\"title\":\"Example\",\"body\":\"New message\"},\"mutable-content\":1,\"sound\":\"default\"},\"sealed\":\"ASh8vQePYeRaVjPvzhb1cGlV7vslgAFF1EXSeGuyN8Ni9kTyGblF7FmIwP6iKllBbe5UBmymLQ5YGS0sa_AKL5jJgJiAATCvDRpt8qC_bx8339NfPSgr0-qj6YcAp3hj1aGWwD1kmhHdQq0KWXbUx8UNZiWCRDU6rPrNh7glTslAg0oOy8NvdEKxZxboWS8GsuRl6S6evi0bZC-v4SPMMG6x60ahD7DyHGBGDzmcUI9CtbTaIsWsbsKdCBAKOg2_84-rTz-734rBK7g3onPpSr6epa-VK42R4LkLp-lPARIknAG5h8rqt8uZRhmo6A4hZBCt_LNrIFq6LAwdz6yDDiF4OQZNtToQQzuJ9I-1-yFn_dNovOJVntD7iH94Y5Q0WEUKWQqSrQzatXpcaz5LU74\"}",
+            "appleAnswers": {
+              "status": 200
+            }
+          }
+        ],
+        "response": {
+          "results": [
+            {
+              "error": "handle_dead"
+            },
+            {
+              "status": 200,
+              "apns-id": "<Apple's>"
+            },
+            {
+              "error": "handle_dead"
+            },
+            {
+              "error": "handle_dead"
+            },
+            {
+              "error": "handle_dead"
+            },
+            {
+              "error": "try_again",
+              "retryAfter": 60
+            },
+            {
+              "error": "handle_dead"
+            },
+            {
+              "status": 200,
+              "apns-id": "<Apple's>"
+            },
+            {
+              "error": "try_again",
+              "retryAfter": 0
+            },
+            {
+              "error": "signature"
+            },
+            {
+              "error": "try_again",
+              "retryAfter": 0
+            }
+          ]
+        }
+      },
+      {
+        "name": "the same batch, and the list can't be read",
+        "route": "/v2/push",
+        "settings": {
+          "PUSH_TYPES": "*",
+          "SEALED_ONLY": false,
+          "OUTER_ALERT": null,
+          "sendBudget": 2,
+          "maxOpen": 10
+        },
+        "storeFails": true,
+        "request": {
+          "notifications": [
+            {
+              "handle": "AQJcmel6GlKDTpEq8gW596S8tef3qhn-GdPKIqmKnsp0idhy4fTda-B1UfbTT4dYhzJqXODwoHFZiKpD1DED2AgEw9UjMTkJRi8_0UUEB2GRFL8rK1NkVq-NyX0xXuP18xt4BcCRF0zSU6PMim4h1Z-tJjIiuVpVP5PhAVXFZmEBwTiM",
+              "headers": {
+                "apns-push-type": "alert",
+                "apns-priority": "10"
+              },
+              "payload": "{\"aps\":{\"alert\":{\"title\":\"Example\",\"body\":\"New message\"},\"mutable-content\":1,\"sound\":\"default\"},\"sealed\":\"ASh8vQePYeRaVjPvzhb1cGlV7vslgAFF1EXSeGuyN8Ni9kTyGblF7FmIwP6iKllBbe5UBmymLQ5YGS0sa_AKL5jJgJiAATCvDRpt8qC_bx8339NfPSgr0-qj6YcAp3hj1aGWwD1kmhHdQq0KWXbUx8UNZiWCRDU6rPrNh7glTslAg0oOy8NvdEKxZxboWS8GsuRl6S6evi0bZC-v4SPMMG6x60ahD7DyHGBGDzmcUI9CtbTaIsWsbsKdCBAKOg2_84-rTz-734rBK7g3onPpSr6epa-VK42R4LkLp-lPARIknAG5h8rqt8uZRhmo6A4hZBCt_LNrIFq6LAwdz6yDDiF4OQZNtToQQzuJ9I-1-yFn_dNovOJVntD7iH94Y5Q0WEUKWQqSrQzatXpcaz5LU74\"}",
+              "signature": "1796151700.uiocmBT9MG856-XV_4C1j7pwDerCCghUFVh6ShlGxakFKx5TbU0tmA3dK96n66UDJHDXa3ZdmA7Q5LNOM6ZIDw"
+            },
+            {
+              "handle": "AQIezOMAuCEhNoAa5f_ybDd7pjZTku43RizIAyM-ss0YM2feugrfCQnOVVNv7UzI0nGxg9yf6RFLMrP1Ob52gzlutDMINdiY784CSFyvRGQDukFGTnKu2tNP5Mbx9GQsWZ9tA0LmZ3TQBjJP23n7Cs9RMMHmdMosesRJ84dSSG_H-sUn",
+              "headers": {
+                "apns-push-type": "alert",
+                "apns-priority": "10"
+              },
+              "payload": "{\"aps\":{\"alert\":{\"title\":\"Example\",\"body\":\"New message\"},\"mutable-content\":1,\"sound\":\"default\"},\"sealed\":\"ASh8vQePYeRaVjPvzhb1cGlV7vslgAFF1EXSeGuyN8Ni9kTyGblF7FmIwP6iKllBbe5UBmymLQ5YGS0sa_AKL5jJgJiAATCvDRpt8qC_bx8339NfPSgr0-qj6YcAp3hj1aGWwD1kmhHdQq0KWXbUx8UNZiWCRDU6rPrNh7glTslAg0oOy8NvdEKxZxboWS8GsuRl6S6evi0bZC-v4SPMMG6x60ahD7DyHGBGDzmcUI9CtbTaIsWsbsKdCBAKOg2_84-rTz-734rBK7g3onPpSr6epa-VK42R4LkLp-lPARIknAG5h8rqt8uZRhmo6A4hZBCt_LNrIFq6LAwdz6yDDiF4OQZNtToQQzuJ9I-1-yFn_dNovOJVntD7iH94Y5Q0WEUKWQqSrQzatXpcaz5LU74\"}",
+              "signature": "1796151700.ZUxT7P6Q4A9IrlH1w_GLGrus3BfNY_NNxbzjzYn2c8L2-z1PX_QBlUfO0KXskFfpXJZ1G8VQj9QWNIJ0GTJcAA"
+            },
+            {
+              "handle": "AQJcmel6GlKDTpEq8gW596S8tef3qhn-GdPKIqmKnsp0idhy4fTda-B1UfbTT4dYhzJqXODwoHFZiKpD1DED2AgEw9UjMTkJRi8_0UUEB2GRFL8rK1NkVq-NyX0xXuP18xt4BcCRF0zSU6PMim4h1Z-tJjIiuVpVP5PhAVXFZmEBwTiM",
+              "headers": {
+                "apns-push-type": "alert",
+                "apns-priority": "10"
+              },
+              "payload": "{\"aps\":{\"alert\":{\"title\":\"Example\",\"body\":\"New message\"},\"mutable-content\":1,\"sound\":\"default\"},\"sealed\":\"ASh8vQePYeRaVjPvzhb1cGlV7vslgAFF1EXSeGuyN8Ni9kTyGblF7FmIwP6iKllBbe5UBmymLQ5YGS0sa_AKL5jJgJiAATCvDRpt8qC_bx8339NfPSgr0-qj6YcAp3hj1aGWwD1kmhHdQq0KWXbUx8UNZiWCRDU6rPrNh7glTslAg0oOy8NvdEKxZxboWS8GsuRl6S6evi0bZC-v4SPMMG6x60ahD7DyHGBGDzmcUI9CtbTaIsWsbsKdCBAKOg2_84-rTz-734rBK7g3onPpSr6epa-VK42R4LkLp-lPARIknAG5h8rqt8uZRhmo6A4hZBCt_LNrIFq6LAwdz6yDDiF4OQZNtToQQzuJ9I-1-yFn_dNovOJVntD7iH94Y5Q0WEUKWQqSrQzatXpcaz5LU74\"}",
+              "signature": "abc"
+            },
+            {
+              "handle": "AQJrwvpNUP0jH5KStf07YvlgTpi0iZSoBW5ZhWAgAdLbze7ZbWXFbEzlWKCsKKakaA7UsAhuY3lty4YDlfw9Xnv2leooph_MpJ09E1gPQXuDA6iPCSory2lj1wHmzV7m8R_hVg",
+              "headers": {
+                "apns-push-type": "background",
+                "apns-priority": "5"
+              },
+              "payload": "{"
+            },
+            {
+              "handle": "AQJcmel6GlKDTpEq8gW596S8tef3qhn-GdPKIqmKnsp0idhy4fTda-B1UfbTT4dYhzJqXODwoHFZiKpD1DED2AgEw9UjMTkJRi8_0UUEB2GRFL8rK1NkVq-NyX0xXuP18xt4BcCRF0zSU6PMim4h1Z-tJjIiuVpVP5PhAVXFZmEBwTiM=",
+              "headers": {
+                "apns-push-type": "alert",
+                "apns-priority": "10"
+              },
+              "payload": "{\"aps\":{\"alert\":{\"title\":\"Example\",\"body\":\"New message\"},\"mutable-content\":1,\"sound\":\"default\"},\"sealed\":\"ASh8vQePYeRaVjPvzhb1cGlV7vslgAFF1EXSeGuyN8Ni9kTyGblF7FmIwP6iKllBbe5UBmymLQ5YGS0sa_AKL5jJgJiAATCvDRpt8qC_bx8339NfPSgr0-qj6YcAp3hj1aGWwD1kmhHdQq0KWXbUx8UNZiWCRDU6rPrNh7glTslAg0oOy8NvdEKxZxboWS8GsuRl6S6evi0bZC-v4SPMMG6x60ahD7DyHGBGDzmcUI9CtbTaIsWsbsKdCBAKOg2_84-rTz-734rBK7g3onPpSr6epa-VK42R4LkLp-lPARIknAG5h8rqt8uZRhmo6A4hZBCt_LNrIFq6LAwdz6yDDiF4OQZNtToQQzuJ9I-1-yFn_dNovOJVntD7iH94Y5Q0WEUKWQqSrQzatXpcaz5LU74\"}",
+              "signature": "1796151700.uiocmBT9MG856-XV_4C1j7pwDerCCghUFVh6ShlGxakFKx5TbU0tmA3dK96n66UDJHDXa3ZdmA7Q5LNOM6ZIDw"
+            },
+            {
+              "handle": "AQNpHjHphVjIQ8l4wXVRRAfhiZ8xpjKFiwtoyun6nYMXjOIdZwzMVca8EadiX_Uw1LI5idh5qubWuMFQhcIcKXEhp1qCdCd56kkGpXrL_VBVel7vk69V5SkaWHZ2goAlD4ARvSciO7CbI_rUigdpljW54XQ2hgO0a79SoWpi-W-nALI4",
+              "headers": {
+                "apns-push-type": "alert",
+                "apns-priority": "10"
+              },
+              "payload": "{\"aps\":{\"alert\":{\"title\":\"Example\",\"body\":\"New message\"},\"mutable-content\":1,\"sound\":\"default\"},\"sealed\":\"ASh8vQePYeRaVjPvzhb1cGlV7vslgAFF1EXSeGuyN8Ni9kTyGblF7FmIwP6iKllBbe5UBmymLQ5YGS0sa_AKL5jJgJiAATCvDRpt8qC_bx8339NfPSgr0-qj6YcAp3hj1aGWwD1kmhHdQq0KWXbUx8UNZiWCRDU6rPrNh7glTslAg0oOy8NvdEKxZxboWS8GsuRl6S6evi0bZC-v4SPMMG6x60ahD7DyHGBGDzmcUI9CtbTaIsWsbsKdCBAKOg2_84-rTz-734rBK7g3onPpSr6epa-VK42R4LkLp-lPARIknAG5h8rqt8uZRhmo6A4hZBCt_LNrIFq6LAwdz6yDDiF4OQZNtToQQzuJ9I-1-yFn_dNovOJVntD7iH94Y5Q0WEUKWQqSrQzatXpcaz5LU74\"}",
+              "signature": "1796151700.uiocmBT9MG856-XV_4C1j7pwDerCCghUFVh6ShlGxakFKx5TbU0tmA3dK96n66UDJHDXa3ZdmA7Q5LNOM6ZIDw"
+            },
+            {
+              "handle": "AQKB97b7t4ujDOtTcnQAZi1DoZTWDxlXXidozFw1_xKvYIGA-4x6FwMVfM5Rh0Uwd-6Lz1mqIuhfiXt1PBBjoLx8YmMd138viotpTEYAWMv1lV5kt4UD3Mk33-4CJOYEmg3Jl7uK6VhOU0fsqGBJkd-abHUKA2sr38O2Fn5jETLrPA",
+              "headers": {
+                "apns-push-type": "alert",
+                "apns-priority": "10"
+              },
+              "payload": "{\"aps\":{\"alert\":{\"title\":\"Example\",\"body\":\"New message\"},\"mutable-content\":1,\"sound\":\"default\"},\"sealed\":\"ASh8vQePYeRaVjPvzhb1cGlV7vslgAFF1EXSeGuyN8Ni9kTyGblF7FmIwP6iKllBbe5UBmymLQ5YGS0sa_AKL5jJgJiAATCvDRpt8qC_bx8339NfPSgr0-qj6YcAp3hj1aGWwD1kmhHdQq0KWXbUx8UNZiWCRDU6rPrNh7glTslAg0oOy8NvdEKxZxboWS8GsuRl6S6evi0bZC-v4SPMMG6x60ahD7DyHGBGDzmcUI9CtbTaIsWsbsKdCBAKOg2_84-rTz-734rBK7g3onPpSr6epa-VK42R4LkLp-lPARIknAG5h8rqt8uZRhmo6A4hZBCt_LNrIFq6LAwdz6yDDiF4OQZNtToQQzuJ9I-1-yFn_dNovOJVntD7iH94Y5Q0WEUKWQqSrQzatXpcaz5LU74\"}",
+              "signature": "1796151700.uiocmBT9MG856-XV_4C1j7pwDerCCghUFVh6ShlGxakFKx5TbU0tmA3dK96n66UDJHDXa3ZdmA7Q5LNOM6ZIDw"
+            },
+            {
+              "handle": "AQIt-y5hGzHCJlD_xM7yQiMFfguSjZLTjFCInfiCB4CqiceZuE3PNzLfr_nxEbcDelVZYzF8z-OqDzg8s-H_Fv_2x461bFuGryWDBUgUEPK3pvDs8o7WokUvihn96q3QYaV2PHFpg9k6mhxm4xN3mZvlj30u7vkqVAjGiodOZALj8coG",
+              "headers": {
+                "apns-push-type": "alert",
+                "apns-priority": "10"
+              },
+              "payload": "{\"aps\":{\"alert\":{\"title\":\"Example\",\"body\":\"New message\"},\"mutable-content\":1,\"sound\":\"default\"},\"sealed\":\"ASh8vQePYeRaVjPvzhb1cGlV7vslgAFF1EXSeGuyN8Ni9kTyGblF7FmIwP6iKllBbe5UBmymLQ5YGS0sa_AKL5jJgJiAATCvDRpt8qC_bx8339NfPSgr0-qj6YcAp3hj1aGWwD1kmhHdQq0KWXbUx8UNZiWCRDU6rPrNh7glTslAg0oOy8NvdEKxZxboWS8GsuRl6S6evi0bZC-v4SPMMG6x60ahD7DyHGBGDzmcUI9CtbTaIsWsbsKdCBAKOg2_84-rTz-734rBK7g3onPpSr6epa-VK42R4LkLp-lPARIknAG5h8rqt8uZRhmo6A4hZBCt_LNrIFq6LAwdz6yDDiF4OQZNtToQQzuJ9I-1-yFn_dNovOJVntD7iH94Y5Q0WEUKWQqSrQzatXpcaz5LU74\"}",
+              "signature": "1796151700.oXFmWh37KerEZgT_8WL_ftxSIFXqE4cjMQ5JPP22HfJw-WLwgpFmYwb-Fq2QdBNsYG7uQ79zmJAc6N3RNiy7Ag"
+            },
+            {
+              "handle": "AQIrEApIwKLLK2BGJkwGE8MSHKnXk3_If4NYZ7oLxiIh_ZfP4VxU7lQgRsb2YBO3njr7JxWJpKEzTcaJ69yFKXLcwGbpiPwnIjm7WrjXuI38XBgXeXZFJyw7p_WwzDaE8S2uDzOVRsW8t6Kr44cOLIvsfMAvFOHGYr_BQ-Tz-J0Ya1Iw",
+              "headers": {
+                "apns-push-type": "alert",
+                "apns-priority": "10"
+              },
+              "payload": "{\"aps\":{\"alert\":{\"title\":\"Example\",\"body\":\"New message\"},\"mutable-content\":1,\"sound\":\"default\"},\"sealed\":\"ASh8vQePYeRaVjPvzhb1cGlV7vslgAFF1EXSeGuyN8Ni9kTyGblF7FmIwP6iKllBbe5UBmymLQ5YGS0sa_AKL5jJgJiAATCvDRpt8qC_bx8339NfPSgr0-qj6YcAp3hj1aGWwD1kmhHdQq0KWXbUx8UNZiWCRDU6rPrNh7glTslAg0oOy8NvdEKxZxboWS8GsuRl6S6evi0bZC-v4SPMMG6x60ahD7DyHGBGDzmcUI9CtbTaIsWsbsKdCBAKOg2_84-rTz-734rBK7g3onPpSr6epa-VK42R4LkLp-lPARIknAG5h8rqt8uZRhmo6A4hZBCt_LNrIFq6LAwdz6yDDiF4OQZNtToQQzuJ9I-1-yFn_dNovOJVntD7iH94Y5Q0WEUKWQqSrQzatXpcaz5LU74\"}",
+              "signature": "1796151700.MWUNUvlyrHaLj0D6TIlhuR_7Dl7_eBwpEc_BBkO_fKAKQI4pZTkfS6hCrshW9pQBiEG1LkIT4EWzUb2m-adMAA"
+            },
+            {
+              "handle": "AQIrEApIwKLLK2BGJkwGE8MSHKnXk3_If4NYZ7oLxiIh_ZfP4VxU7lQgRsb2YBO3njr7JxWJpKEzTcaJ69yFKXLcwGbpiPwnIjm7WrjXuI38XBgXeXZFJyw7p_WwzDaE8S2uDzOVRsW8t6Kr44cOLIvsfMAvFOHGYr_BQ-Tz-J0Ya1Iw",
+              "headers": {
+                "apns-push-type": "alert",
+                "apns-priority": "10"
+              },
+              "payload": "{\"aps\":{\"alert\":{\"title\":\"Example\",\"body\":\"New message\"},\"mutable-content\":1,\"sound\":\"default\"},\"sealed\":\"ASh8vQePYeRaVjPvzhb1cGlV7vslgAFF1EXSeGuyN8Ni9kTyGblF7FmIwP6iKllBbe5UBmymLQ5YGS0sa_AKL5jJgJiAATCvDRpt8qC_bx8339NfPSgr0-qj6YcAp3hj1aGWwD1kmhHdQq0KWXbUx8UNZiWCRDU6rPrNh7glTslAg0oOy8NvdEKxZxboWS8GsuRl6S6evi0bZC-v4SPMMG6x60ahD7DyHGBGDzmcUI9CtbTaIsWsbsKdCBAKOg2_84-rTz-734rBK7g3onPpSr6epa-VK42R4LkLp-lPARIknAG5h8rqt8uZRhmo6A4hZBCt_LNrIFq6LAwdz6yDDiF4OQZNtToQQzuJ9I-1-yFn_dNovOJVntD7iH94Y5Q0WEUKWQqSrQzatXpcaz5LU74\"}",
+              "signature": "abc"
+            },
+            {
+              "handle": "AQJcmel6GlKDTpEq8gW596S8tef3qhn-GdPKIqmKnsp0idhy4fTda-B1UfbTT4dYhzJqXODwoHFZiKpD1DED2AgEw9UjMTkJRi8_0UUEB2GRFL8rK1NkVq-NyX0xXuP18xt4BcCRF0zSU6PMim4h1Z-tJjIiuVpVP5PhAVXFZmEBwTiM",
+              "headers": {
+                "apns-push-type": "alert",
+                "apns-priority": "10"
+              },
+              "payload": "{\"aps\":{\"alert\":{\"title\":\"Example\",\"body\":\"New message\"},\"mutable-content\":1,\"sound\":\"default\"},\"sealed\":\"ASh8vQePYeRaVjPvzhb1cGlV7vslgAFF1EXSeGuyN8Ni9kTyGblF7FmIwP6iKllBbe5UBmymLQ5YGS0sa_AKL5jJgJiAATCvDRpt8qC_bx8339NfPSgr0-qj6YcAp3hj1aGWwD1kmhHdQq0KWXbUx8UNZiWCRDU6rPrNh7glTslAg0oOy8NvdEKxZxboWS8GsuRl6S6evi0bZC-v4SPMMG6x60ahD7DyHGBGDzmcUI9CtbTaIsWsbsKdCBAKOg2_84-rTz-734rBK7g3onPpSr6epa-VK42R4LkLp-lPARIknAG5h8rqt8uZRhmo6A4hZBCt_LNrIFq6LAwdz6yDDiF4OQZNtToQQzuJ9I-1-yFn_dNovOJVntD7iH94Y5Q0WEUKWQqSrQzatXpcaz5LU74\"}",
+              "signature": "1796151700.uiocmBT9MG856-XV_4C1j7pwDerCCghUFVh6ShlGxakFKx5TbU0tmA3dK96n66UDJHDXa3ZdmA7Q5LNOM6ZIDw"
+            }
+          ]
+        },
+        "looks": [
+          [
+            "368ee202c4937d4854fa22f87067eadab021762bf417ba295d32b5050d0798c9",
+            "5b2a98f7e4ceea1488115e8a021467ac57d4d4b027c5ba6a6b71951b347cfae8",
+            "368ee202c4937d4854fa22f87067eadab021762bf417ba295d32b5050d0798c9",
+            "4c30408422c67c35aaed44df5934f573860d5da61ef8f99a7f155326f7e44a51",
+            "c9798ce9ad1c650c65446a249a0f82966642d56ee4d67da7b83267e027c14e9a",
+            "9637d94c7ea7d7b3a11f418b657e9cef0ae91572c070bc349df2778d1eeb1a97",
+            "9637d94c7ea7d7b3a11f418b657e9cef0ae91572c070bc349df2778d1eeb1a97"
+          ]
+        ],
+        "appleRequests": [],
+        "response": {
+          "results": [
+            {
+              "error": "try_again",
+              "retryAfter": 60
+            },
+            {
+              "error": "try_again",
+              "retryAfter": 60
+            },
+            {
+              "error": "try_again",
+              "retryAfter": 60
+            },
+            {
+              "error": "try_again",
+              "retryAfter": 60
+            },
+            {
+              "error": "handle_dead"
+            },
+            {
+              "error": "try_again",
+              "retryAfter": 60
+            },
+            {
+              "error": "handle_dead"
+            },
+            {
+              "error": "try_again",
+              "retryAfter": 60
+            },
+            {
+              "error": "try_again",
+              "retryAfter": 60
+            },
+            {
+              "error": "try_again",
+              "retryAfter": 60
+            },
+            {
+              "error": "try_again",
+              "retryAfter": 0
+            }
+          ]
+        }
+      },
+      {
+        "name": "one push for each device",
+        "route": "/v2/push",
+        "settings": {
+          "PUSH_TYPES": "*",
+          "SEALED_ONLY": false,
+          "OUTER_ALERT": null,
+          "sendBudget": 100,
+          "maxOpen": 100
+        },
+        "request": {
+          "notifications": [
+            {
+              "handle": "AQJcmel6GlKDTpEq8gW596S8tef3qhn-GdPKIqmKnsp0idhy4fTda-B1UfbTT4dYhzJqXODwoHFZiKpD1DED2AgEw9UjMTkJRi8_0UUEB2GRFL8rK1NkVq-NyX0xXuP18xt4BcCRF0zSU6PMim4h1Z-tJjIiuVpVP5PhAVXFZmEBwTiM",
+              "headers": {
+                "apns-push-type": "background",
+                "apns-priority": "5"
+              },
+              "payload": "{\"aps\":{\"content-available\":1},\"sealed\":\"ASh8vQePYeRaVjPvzhb1cGlV7vslgAFF1EXSeGuyN8Ni9kTyGblF7FmIwP6iKllBbe5UBmymLQ5YGS0sa_AKL5jJgJiAATCvDRpt8qC_bx8339NfPSgr0-qj6YcAp3hj1aGWwD1kmhHdQq0KWXbUx8UNZiWCRDU6rPrNh7glTslAg0oOy8NvdEKxZxboWS8GsuRl6S6evi0bZC-v4SPMMG6x60ahD7DyHGBGDzmcUI9CtbTaIsWsbsKdCBAKOg2_84-rTz-734rBK7g3onPpSr6epa-VK42R4LkLp-lPARIknAG5h8rqt8uZRhmo6A4hZBCt_LNrIFq6LAwdz6yDDiF4OQZNtToQQzuJ9I-1-yFn_dNovOJVntD7iH94Y5Q0WEUKWQqSrQzatXpcaz5LU74\"}",
+              "signature": "1796151700.4EyzM6CvGGNHIMncDEm0JloZb8XIqAWA3h5uhmhiE4IxFPGZqKaTfjrdMFWcDJHdJIR1mEaN7A2CsP626yhoCw"
+            },
+            {
+              "handle": "AQIezOMAuCEhNoAa5f_ybDd7pjZTku43RizIAyM-ss0YM2feugrfCQnOVVNv7UzI0nGxg9yf6RFLMrP1Ob52gzlutDMINdiY784CSFyvRGQDukFGTnKu2tNP5Mbx9GQsWZ9tA0LmZ3TQBjJP23n7Cs9RMMHmdMosesRJ84dSSG_H-sUn",
+              "headers": {
+                "apns-push-type": "background",
+                "apns-priority": "5"
+              },
+              "payload": "{\"aps\":{\"content-available\":1},\"sealed\":\"ASh8vQePYeRaVjPvzhb1cGlV7vslgAFF1EXSeGuyN8Ni9kTyGblF7FmIwP6iKllBbe5UBmymLQ5YGS0sa_AKL5jJgJiAATCvDRpt8qC_bx8339NfPSgr0-qj6YcAp3hj1aGWwD1kmhHdQq0KWXbUx8UNZiWCRDU6rPrNh7glTslAg0oOy8NvdEKxZxboWS8GsuRl6S6evi0bZC-v4SPMMG6x60ahD7DyHGBGDzmcUI9CtbTaIsWsbsKdCBAKOg2_84-rTz-734rBK7g3onPpSr6epa-VK42R4LkLp-lPARIknAG5h8rqt8uZRhmo6A4hZBCt_LNrIFq6LAwdz6yDDiF4OQZNtToQQzuJ9I-1-yFn_dNovOJVntD7iH94Y5Q0WEUKWQqSrQzatXpcaz5LU74\"}",
+              "signature": "1796151700.ldEHNYg5HM7tTDNm9OWnOpl6roC5SDAvHWhJNOwfKWsrUf9LcXZoowsrwlULOUV6xsynz5mSTl6WcsJjm0HeDg"
+            }
+          ],
+          "onePerDevice": true
+        },
+        "notes": [
+          "phone A by an ended handle",
+          "phone A by the other: sent, and it doesn't take the dead one's answer"
+        ],
+        "looks": [
+          [
+            "368ee202c4937d4854fa22f87067eadab021762bf417ba295d32b5050d0798c9",
+            "5b2a98f7e4ceea1488115e8a021467ac57d4d4b027c5ba6a6b71951b347cfae8"
+          ]
+        ],
+        "appleRequests": [
+          {
+            "notification": 1,
+            "url": "https://api.push.apple.com/3/device/94bc30339a9e6add0f735e6e5219a87cdcf384ca49e893c778e804692fddef8a",
+            "headers": {
+              "apns-push-type": "background",
+              "apns-priority": "5",
+              "apns-topic": "com.example.pushapp"
+            },
+            "body": "{\"aps\":{\"content-available\":1},\"sealed\":\"ASh8vQePYeRaVjPvzhb1cGlV7vslgAFF1EXSeGuyN8Ni9kTyGblF7FmIwP6iKllBbe5UBmymLQ5YGS0sa_AKL5jJgJiAATCvDRpt8qC_bx8339NfPSgr0-qj6YcAp3hj1aGWwD1kmhHdQq0KWXbUx8UNZiWCRDU6rPrNh7glTslAg0oOy8NvdEKxZxboWS8GsuRl6S6evi0bZC-v4SPMMG6x60ahD7DyHGBGDzmcUI9CtbTaIsWsbsKdCBAKOg2_84-rTz-734rBK7g3onPpSr6epa-VK42R4LkLp-lPARIknAG5h8rqt8uZRhmo6A4hZBCt_LNrIFq6LAwdz6yDDiF4OQZNtToQQzuJ9I-1-yFn_dNovOJVntD7iH94Y5Q0WEUKWQqSrQzatXpcaz5LU74\"}",
+            "appleAnswers": {
+              "status": 200
+            }
+          }
+        ],
+        "response": {
+          "results": [
+            {
+              "error": "handle_dead"
+            },
+            {
+              "status": 200
+            }
+          ]
+        }
+      },
+      {
+        "name": "no handle opens: the list isn't asked, so it can't fail",
+        "route": "/v2/push",
+        "settings": {
+          "PUSH_TYPES": "*",
+          "SEALED_ONLY": false,
+          "OUTER_ALERT": null,
+          "sendBudget": 100,
+          "maxOpen": 100
+        },
+        "storeFails": true,
+        "request": {
+          "notifications": [
+            {
+              "handle": "AQJcmel6GlKDTpEq8gW596S8tef3qhn-GdPKIqmKnsp0idhy4fTda-B1UfbTT4dYhzJqXODwoHFZiKpD1DED2AgEw9UjMTkJRi8_0UUEB2GRFL8rK1NkVq-NyX0xXuP18xt4BcCRF0zSU6PMim4h1Z-tJjIiuVpVP5PhAVXFZmEBwTiM=",
+              "headers": {
+                "apns-push-type": "alert",
+                "apns-priority": "10"
+              },
+              "payload": "{\"aps\":{\"alert\":{\"title\":\"Example\",\"body\":\"New message\"},\"mutable-content\":1,\"sound\":\"default\"},\"sealed\":\"ASh8vQePYeRaVjPvzhb1cGlV7vslgAFF1EXSeGuyN8Ni9kTyGblF7FmIwP6iKllBbe5UBmymLQ5YGS0sa_AKL5jJgJiAATCvDRpt8qC_bx8339NfPSgr0-qj6YcAp3hj1aGWwD1kmhHdQq0KWXbUx8UNZiWCRDU6rPrNh7glTslAg0oOy8NvdEKxZxboWS8GsuRl6S6evi0bZC-v4SPMMG6x60ahD7DyHGBGDzmcUI9CtbTaIsWsbsKdCBAKOg2_84-rTz-734rBK7g3onPpSr6epa-VK42R4LkLp-lPARIknAG5h8rqt8uZRhmo6A4hZBCt_LNrIFq6LAwdz6yDDiF4OQZNtToQQzuJ9I-1-yFn_dNovOJVntD7iH94Y5Q0WEUKWQqSrQzatXpcaz5LU74\"}",
+              "signature": "1796151700.uiocmBT9MG856-XV_4C1j7pwDerCCghUFVh6ShlGxakFKx5TbU0tmA3dK96n66UDJHDXa3ZdmA7Q5LNOM6ZIDw"
+            },
+            {
+              "handle": "AQJ6g4ZCfvmG8BpDZHi1c8JnepROwVsep0gS6lf5oVarVnn6Cd-qQSBdNInADQ5Ha97hALZ1ztZ_Umb5fcHhpV5WoMimSKyAbHj5ewl8YVLgYLa8H-SG5T8y1uGDwhDkyIGeQd63-3GYHv0iA34e2aw-DhnqpGszLuDrZIjS0hy6zICi",
+              "headers": {
+                "apns-push-type": "alert",
+                "apns-priority": "10"
+              },
+              "payload": "{\"aps\":{\"alert\":{\"title\":\"Example\",\"body\":\"New message\"},\"mutable-content\":1,\"sound\":\"default\"},\"sealed\":\"ASh8vQePYeRaVjPvzhb1cGlV7vslgAFF1EXSeGuyN8Ni9kTyGblF7FmIwP6iKllBbe5UBmymLQ5YGS0sa_AKL5jJgJiAATCvDRpt8qC_bx8339NfPSgr0-qj6YcAp3hj1aGWwD1kmhHdQq0KWXbUx8UNZiWCRDU6rPrNh7glTslAg0oOy8NvdEKxZxboWS8GsuRl6S6evi0bZC-v4SPMMG6x60ahD7DyHGBGDzmcUI9CtbTaIsWsbsKdCBAKOg2_84-rTz-734rBK7g3onPpSr6epa-VK42R4LkLp-lPARIknAG5h8rqt8uZRhmo6A4hZBCt_LNrIFq6LAwdz6yDDiF4OQZNtToQQzuJ9I-1-yFn_dNovOJVntD7iH94Y5Q0WEUKWQqSrQzatXpcaz5LU74\"}",
+              "signature": "1796151700.uiocmBT9MG856-XV_4C1j7pwDerCCghUFVh6ShlGxakFKx5TbU0tmA3dK96n66UDJHDXa3ZdmA7Q5LNOM6ZIDw"
+            }
+          ]
+        },
+        "notes": [
+          "not base64url",
+          "expired"
+        ],
+        "looks": [],
+        "appleRequests": [],
+        "response": {
+          "results": [
+            {
+              "error": "handle_dead"
+            },
+            {
+              "error": "handle_dead"
+            }
+          ]
+        }
+      },
+      {
+        "name": "a batch with ended handles in it",
+        "route": "/v1/push",
+        "settings": {
+          "sendBudget": 48,
+          "maxOpen": 100
+        },
+        "request": {
+          "pairs": [
+            {
+              "handle": "AQJcmel6GlKDTpEq8gW596S8tef3qhn-GdPKIqmKnsp0idhy4fTda-B1UfbTT4dYhzJqXODwoHFZiKpD1DED2AgEw9UjMTkJRi8_0UUEB2GRFL8rK1NkVq-NyX0xXuP18xt4BcCRF0zSU6PMim4h1Z-tJjIiuVpVP5PhAVXFZmEBwTiM",
+              "blob": "dxvkSkL-O3SIgvbAHlLVT0wvnz7pIF5R5hrBBCUL67k"
+            },
+            {
+              "handle": "AQIezOMAuCEhNoAa5f_ybDd7pjZTku43RizIAyM-ss0YM2feugrfCQnOVVNv7UzI0nGxg9yf6RFLMrP1Ob52gzlutDMINdiY784CSFyvRGQDukFGTnKu2tNP5Mbx9GQsWZ9tA0LmZ3TQBjJP23n7Cs9RMMHmdMosesRJ84dSSG_H-sUn",
+              "blob": "dxvkSkL-O3SIgvbAHlLVT0wvnz7pIF5R5hrBBCUL67k"
+            },
+            {
+              "handle": "AQJrwvpNUP0jH5KStf07YvlgTpi0iZSoBW5ZhWAgAdLbze7ZbWXFbEzlWKCsKKakaA7UsAhuY3lty4YDlfw9Xnv2leooph_MpJ09E1gPQXuDA6iPCSory2lj1wHmzV7m8R_hVg",
+              "blob": "dxvkSkL-O3SIgvbAHlLVT0wvnz7pIF5R5hrBBCUL67k"
+            },
+            {
+              "handle": "AQJcmel6GlKDTpEq8gW596S8tef3qhn-GdPKIqmKnsp0idhy4fTda-B1UfbTT4dYhzJqXODwoHFZiKpD1DED2AgEw9UjMTkJRi8_0UUEB2GRFL8rK1NkVq-NyX0xXuP18xt4BcCRF0zSU6PMim4h1Z-tJjIiuVpVP5PhAVXFZmEBwTiM",
+              "blob": ""
+            },
+            {
+              "handle": "AQIrEApIwKLLK2BGJkwGE8MSHKnXk3_If4NYZ7oLxiIh_ZfP4VxU7lQgRsb2YBO3njr7JxWJpKEzTcaJ69yFKXLcwGbpiPwnIjm7WrjXuI38XBgXeXZFJyw7p_WwzDaE8S2uDzOVRsW8t6Kr44cOLIvsfMAvFOHGYr_BQ-Tz-J0Ya1Iw",
+              "blob": ""
+            },
+            {
+              "handle": "AQJ6g4ZCfvmG8BpDZHi1c8JnepROwVsep0gS6lf5oVarVnn6Cd-qQSBdNInADQ5Ha97hALZ1ztZ_Umb5fcHhpV5WoMimSKyAbHj5ewl8YVLgYLa8H-SG5T8y1uGDwhDkyIGeQd63-3GYHv0iA34e2aw-DhnqpGszLuDrZIjS0hy6zICi",
+              "blob": "dxvkSkL-O3SIgvbAHlLVT0wvnz7pIF5R5hrBBCUL67k"
+            },
+            {
+              "handle": "AQIt-y5hGzHCJlD_xM7yQiMFfguSjZLTjFCInfiCB4CqiceZuE3PNzLfr_nxEbcDelVZYzF8z-OqDzg8s-H_Fv_2x461bFuGryWDBUgUEPK3pvDs8o7WokUvihn96q3QYaV2PHFpg9k6mhxm4xN3mZvlj30u7vkqVAjGiodOZALj8coG",
+              "blob": "dxvkSkL-O3SIgvbAHlLVT0wvnz7pIF5R5hrBBCUL67k"
+            }
+          ]
+        },
+        "notes": [
+          "phone A by an ended keyed handle",
+          "phone A by another handle: sent",
+          "an ended keyless handle",
+          "an ended handle with an empty blob: the handle comes first",
+          "an empty blob on a handle that wasn't ended",
+          "expired: the list isn't asked about it",
+          "phone B by a handle that wasn't ended: sent"
+        ],
+        "looks": [
+          [
+            "368ee202c4937d4854fa22f87067eadab021762bf417ba295d32b5050d0798c9",
+            "5b2a98f7e4ceea1488115e8a021467ac57d4d4b027c5ba6a6b71951b347cfae8",
+            "4c30408422c67c35aaed44df5934f573860d5da61ef8f99a7f155326f7e44a51",
+            "368ee202c4937d4854fa22f87067eadab021762bf417ba295d32b5050d0798c9",
+            "9637d94c7ea7d7b3a11f418b657e9cef0ae91572c070bc349df2778d1eeb1a97",
+            "c9798ce9ad1c650c65446a249a0f82966642d56ee4d67da7b83267e027c14e9a"
+          ]
+        ],
+        "appleRequests": [
+          {
+            "pair": 1,
+            "url": "https://api.push.apple.com/3/device/94bc30339a9e6add0f735e6e5219a87cdcf384ca49e893c778e804692fddef8a",
+            "body": "{\"aps\":{\"content-available\":1},\"v\":1,\"blob\":\"dxvkSkL-O3SIgvbAHlLVT0wvnz7pIF5R5hrBBCUL67k\"}"
+          },
+          {
+            "pair": 6,
+            "url": "https://api.push.apple.com/3/device/16188800bbd5ef6468ea54efdcb52d3dac36ad2e4b093ea0fa8b8e163083a910",
+            "body": "{\"aps\":{\"content-available\":1},\"v\":1,\"blob\":\"dxvkSkL-O3SIgvbAHlLVT0wvnz7pIF5R5hrBBCUL67k\"}"
+          }
+        ],
+        "response": {
+          "answers": [
+            "gone",
+            "accepted",
+            "gone",
+            "gone",
+            "refused",
+            "gone",
+            "accepted"
+          ],
+          "retryAfter": 0
+        }
+      },
+      {
+        "name": "the same batch, and the list can't be read",
+        "route": "/v1/push",
+        "settings": {
+          "sendBudget": 48,
+          "maxOpen": 100
+        },
+        "storeFails": true,
+        "request": {
+          "pairs": [
+            {
+              "handle": "AQJcmel6GlKDTpEq8gW596S8tef3qhn-GdPKIqmKnsp0idhy4fTda-B1UfbTT4dYhzJqXODwoHFZiKpD1DED2AgEw9UjMTkJRi8_0UUEB2GRFL8rK1NkVq-NyX0xXuP18xt4BcCRF0zSU6PMim4h1Z-tJjIiuVpVP5PhAVXFZmEBwTiM",
+              "blob": "dxvkSkL-O3SIgvbAHlLVT0wvnz7pIF5R5hrBBCUL67k"
+            },
+            {
+              "handle": "AQIezOMAuCEhNoAa5f_ybDd7pjZTku43RizIAyM-ss0YM2feugrfCQnOVVNv7UzI0nGxg9yf6RFLMrP1Ob52gzlutDMINdiY784CSFyvRGQDukFGTnKu2tNP5Mbx9GQsWZ9tA0LmZ3TQBjJP23n7Cs9RMMHmdMosesRJ84dSSG_H-sUn",
+              "blob": "dxvkSkL-O3SIgvbAHlLVT0wvnz7pIF5R5hrBBCUL67k"
+            },
+            {
+              "handle": "AQJrwvpNUP0jH5KStf07YvlgTpi0iZSoBW5ZhWAgAdLbze7ZbWXFbEzlWKCsKKakaA7UsAhuY3lty4YDlfw9Xnv2leooph_MpJ09E1gPQXuDA6iPCSory2lj1wHmzV7m8R_hVg",
+              "blob": "dxvkSkL-O3SIgvbAHlLVT0wvnz7pIF5R5hrBBCUL67k"
+            },
+            {
+              "handle": "AQJcmel6GlKDTpEq8gW596S8tef3qhn-GdPKIqmKnsp0idhy4fTda-B1UfbTT4dYhzJqXODwoHFZiKpD1DED2AgEw9UjMTkJRi8_0UUEB2GRFL8rK1NkVq-NyX0xXuP18xt4BcCRF0zSU6PMim4h1Z-tJjIiuVpVP5PhAVXFZmEBwTiM",
+              "blob": ""
+            },
+            {
+              "handle": "AQIrEApIwKLLK2BGJkwGE8MSHKnXk3_If4NYZ7oLxiIh_ZfP4VxU7lQgRsb2YBO3njr7JxWJpKEzTcaJ69yFKXLcwGbpiPwnIjm7WrjXuI38XBgXeXZFJyw7p_WwzDaE8S2uDzOVRsW8t6Kr44cOLIvsfMAvFOHGYr_BQ-Tz-J0Ya1Iw",
+              "blob": ""
+            },
+            {
+              "handle": "AQJ6g4ZCfvmG8BpDZHi1c8JnepROwVsep0gS6lf5oVarVnn6Cd-qQSBdNInADQ5Ha97hALZ1ztZ_Umb5fcHhpV5WoMimSKyAbHj5ewl8YVLgYLa8H-SG5T8y1uGDwhDkyIGeQd63-3GYHv0iA34e2aw-DhnqpGszLuDrZIjS0hy6zICi",
+              "blob": "dxvkSkL-O3SIgvbAHlLVT0wvnz7pIF5R5hrBBCUL67k"
+            },
+            {
+              "handle": "AQIt-y5hGzHCJlD_xM7yQiMFfguSjZLTjFCInfiCB4CqiceZuE3PNzLfr_nxEbcDelVZYzF8z-OqDzg8s-H_Fv_2x461bFuGryWDBUgUEPK3pvDs8o7WokUvihn96q3QYaV2PHFpg9k6mhxm4xN3mZvlj30u7vkqVAjGiodOZALj8coG",
+              "blob": "dxvkSkL-O3SIgvbAHlLVT0wvnz7pIF5R5hrBBCUL67k"
+            }
+          ]
+        },
+        "looks": [
+          [
+            "368ee202c4937d4854fa22f87067eadab021762bf417ba295d32b5050d0798c9",
+            "5b2a98f7e4ceea1488115e8a021467ac57d4d4b027c5ba6a6b71951b347cfae8",
+            "4c30408422c67c35aaed44df5934f573860d5da61ef8f99a7f155326f7e44a51",
+            "368ee202c4937d4854fa22f87067eadab021762bf417ba295d32b5050d0798c9",
+            "9637d94c7ea7d7b3a11f418b657e9cef0ae91572c070bc349df2778d1eeb1a97",
+            "c9798ce9ad1c650c65446a249a0f82966642d56ee4d67da7b83267e027c14e9a"
+          ]
+        ],
+        "appleRequests": [],
+        "response": {
+          "answers": [
+            "again",
+            "again",
+            "again",
+            "again",
+            "again",
+            "gone",
+            "again"
+          ],
+          "retryAfter": 60
+        }
+      }
+    ]
+  },
+  "settingsCases": {
+    "about": "§ 20. `handleExpiresAt`: that of a handle made at `now`.",
+    "cases": [
+      {
+        "name": "neither",
+        "settings": {},
+        "expect": "ok",
+        "handleExpiresAt": 1801335700
+      },
+      {
+        "name": "the list alone",
+        "settings": {
+          "ENDED_HANDLES": "true"
+        },
+        "expect": "ok",
+        "handleExpiresAt": 1801335700
+      },
+      {
+        "name": "a year",
+        "settings": {
+          "ENDED_HANDLES": "true",
+          "HANDLE_DAYS": "365"
+        },
+        "expect": "ok",
+        "handleExpiresAt": 1827687700
+      },
+      {
+        "name": "61 days",
+        "settings": {
+          "ENDED_HANDLES": "true",
+          "HANDLE_DAYS": "61"
+        },
+        "expect": "ok",
+        "handleExpiresAt": 1801422100
+      },
+      {
+        "name": "60 days without the list",
+        "settings": {
+          "HANDLE_DAYS": "60"
+        },
+        "expect": "ok",
+        "handleExpiresAt": 1801335700
+      },
+      {
+        "name": "61 days without the list",
+        "settings": {
+          "HANDLE_DAYS": "61"
+        },
+        "expect": "503 on every route"
+      },
+      {
+        "name": "a year, and the list is turned off",
+        "settings": {
+          "ENDED_HANDLES": "false",
+          "HANDLE_DAYS": "365"
+        },
+        "expect": "503 on every route"
+      },
+      {
+        "name": "366 days",
+        "settings": {
+          "ENDED_HANDLES": "true",
+          "HANDLE_DAYS": "366"
+        },
+        "expect": "503 on every route"
+      },
+      {
+        "name": "59 days",
+        "settings": {
+          "ENDED_HANDLES": "true",
+          "HANDLE_DAYS": "59"
+        },
+        "expect": "503 on every route"
+      },
+      {
+        "name": "a leading zero",
+        "settings": {
+          "ENDED_HANDLES": "true",
+          "HANDLE_DAYS": "090"
+        },
+        "expect": "503 on every route"
+      },
+      {
+        "name": "a fraction",
+        "settings": {
+          "ENDED_HANDLES": "true",
+          "HANDLE_DAYS": "90.5"
+        },
+        "expect": "503 on every route"
+      },
+      {
+        "name": "empty",
+        "settings": {
+          "ENDED_HANDLES": "true",
+          "HANDLE_DAYS": ""
+        },
+        "expect": "503 on every route"
+      },
+      {
+        "name": "another word",
+        "settings": {
+          "ENDED_HANDLES": "yes"
+        },
+        "expect": "503 on every route"
+      },
+      {
+        "name": "an empty flag",
+        "settings": {
+          "ENDED_HANDLES": ""
+        },
+        "expect": "503 on every route"
+      }
+    ]
+  },
+  "notServed": {
+    "about": "An instance with VERSIONS `1,2` and ENDED_HANDLES off.",
+    "settings": {},
+    "routes": [
+      "/v2/end"
+    ],
+    "status": 404,
+    "error": "not_found"
+  }
+}

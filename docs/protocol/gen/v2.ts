@@ -25,8 +25,8 @@ const signer = (label: string) => { const seed = testBytes(`blind-relay test vec
 
 // ---------- § 14.2: the handle, layouts 1 and 2 ----------
 
-type Handle = L.Handle & { key: Uint8Array | null };
-const packHandle2 = (h: Handle) => { const one = L.packHandle(h); return h.key ? concat(u8(2), one.subarray(1), h.key) : one; };
+export type Handle = L.Handle & { key: Uint8Array | null };
+export const packHandle2 = (h: Handle) => { const one = L.packHandle(h); return h.key ? concat(u8(2), one.subarray(1), h.key) : one; };
 function unpackHandle(p: Uint8Array): Handle {
   if (p[0] === 1) return { ...L.unpackHandle(p), key: null };
   if (p[0] > 2) throw new L.LayoutError("newer handle", true);
@@ -35,7 +35,7 @@ function unpackHandle(p: Uint8Array): Handle {
 }
 const sealHandle = async (h: Handle, label: string, by = CURRENT, layout = packHandle2(h)) => b64url(await L.seal(by.secret, by.id, "handle", layout, iv(label)));
 type Err = "handle_dead" | "try_again" | "signature" | "not_allowed" | "bad_notification";
-async function openHandle(s: string): Promise<Handle | Err> {
+export async function openHandle(s: string): Promise<Handle | Err> {
   let sealed: Uint8Array;
   try { sealed = unb64url(s); } catch { return "handle_dead"; }
   try {
@@ -52,7 +52,7 @@ async function openHandle(s: string): Promise<Handle | Err> {
 
 const isPoint = (k: Uint8Array) => { try { ed25519.Point.fromBytes(k); return true; } catch { return false; } };
 /** § 14: a point as RFC 8032 decodes it, and none of the eight of small order, for which anyone can sign. */
-const isSenderKey = (k: Uint8Array) => isPoint(k) && !ed25519.Point.fromBytes(k).isSmallOrder();
+export const isSenderKey = (k: Uint8Array) => isPoint(k) && !ed25519.Point.fromBytes(k).isSmallOrder();
 /** The fields that v2 adds or changes; the challenge itself is challenge.json's to check. */
 function checkClientData(s: string): "ok" | "bad_request" {
   if (utf8(s).length > 2048) return "bad_request";
@@ -70,10 +70,10 @@ function checkClientData(s: string): "ok" | "bad_request" {
 
 // ---------- § 15: the push ----------
 
-type Settings = { PUSH_TYPES: string; SEALED_ONLY: boolean; OUTER_ALERT: string | null; sendBudget: number; maxOpen: number };
-type Note = { handle: string; headers: Record<string, string>; payload: string; signature?: string | null };
-type Request = { notifications: Note[]; onePerDevice?: boolean | null };
-type Apple = { status: number; reason?: string };
+export type Settings = { PUSH_TYPES: string; SEALED_ONLY: boolean; OUTER_ALERT: string | null; sendBudget: number; maxOpen: number };
+export type Note = { handle: string; headers: Record<string, string>; payload: string; signature?: string | null };
+export type Request = { notifications: Note[]; onePerDevice?: boolean | null };
+export type Apple = { status: number; reason?: string };
 const HEADERS = ["apns-collapse-id", "apns-expiration", "apns-id", "apns-priority", "apns-push-type", "apns-topic"];
 
 const signingInput = (at: number | string, n: Note) =>
@@ -141,14 +141,21 @@ function allowedOf(n: Note, h: Handle, s: Settings): Err | null {
 const waitFor = ({ status, reason }: Apple): number | undefined =>
   status === 200 || status === 410 || status === 413 || (status === 400 && reason !== "IdleTimeout") ? undefined : status === 429 && reason === "TooManyRequests" ? 1200 : 60;
 
-async function relay(r: Request, s: Settings, stub: Record<string, Apple>) {
+/** § 21.3: looks up the handles that opened, all at once. Gives back those that were ended, or null when the store fails. */
+export type LookUp = (handles: string[]) => Set<string> | null;
+export async function relay(r: Request, s: Settings, stub: Record<string, Apple>, lookUp: LookUp = () => new Set()) {
+  const opened = await Promise.all(r.notifications.slice(0, s.maxOpen).map((n) => openHandle(n.handle)));
+  const live = r.notifications.filter((_, i) => typeof opened[i] === "object").map((n) => n.handle);
+  const ended = live.length ? lookUp(live) : new Set<string>();
   const results: Record<string, unknown>[] = [], apple: Record<string, unknown>[] = [], first = new Map<string, number>();
   let passed = 0;
   const no = (error: Err, retryAfter = 0) => results.push({ error, ...(error === "try_again" && { retryAfter }) });
   for (const [i, n] of r.notifications.entries()) {
     if (i >= s.maxOpen) { no("try_again"); continue; }
-    const h = await openHandle(n.handle);
+    const h = opened[i];
     if (typeof h === "string") { no(h, 60); continue; }
+    if (!ended) { no("try_again", 60); continue; }
+    if (ended.has(n.handle)) { no("handle_dead"); continue; }
     const why = formOf(n) ?? (h.key && (await signatureOf(n, h.key))) ?? topicOf(n) ?? allowedOf(n, h, s);
     if (why) { no(why); continue; }
     if (++passed > s.sendBudget) { no("try_again"); continue; }
@@ -446,6 +453,9 @@ refuse("a body over 1 MB", JSON.stringify({ notifications: [{ ...oneNote, payloa
 
 const sig = /^(\d+)\.(.+)$/.exec(oneNote.signature!)!;
 must(ed25519.verify(unb64url(sig[2]), utf8(signingInput(sig[1], oneNote)), K.A.pub), "another library verifies the signature");
+
+/** What ended.ts builds on. */
+export const kit = { NOW, APP_ID, BUNDLE, LIFE, CURRENT, STRANGER, RETIRED, ring, token, signer, sealHandle, sign, fields, H, K, open, alert, quiet, shown, silent };
 
 export const vector = {
   about: "The v2 route (PROTOCOL.md § 14 to § 20), with Apple stubbed. The relay's clock is `now`.",
