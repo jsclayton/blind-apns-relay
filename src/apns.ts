@@ -1,5 +1,5 @@
-// The relay's APNs client: the provider token (PROTOCOL.md § 7), one background push (§ 8.4), and Apple's
-// answer mapped to the relay's (§ 8.3, step 6).
+// The relay's APNs client: the provider token (PROTOCOL.md § 7), v1's background push (§ 8.4), and the sends of both
+// push routes, with Apple's answer mapped to v1's (§ 8.3, step 6). The v2 route reads Apple's answer itself (§ 15.3).
 //
 // The token is signed deterministically (RFC 6979, then low S) over the start of the current 20-minute window,
 // so every isolate, everywhere, sends the same bytes for the whole window. Apple refuses a third distinct token
@@ -13,7 +13,7 @@
 
 import { p256 } from "@noble/curves/nist.js";
 import { encodeBase64url } from "./base64.ts";
-import type { ApnsEnvironment } from "./handle.ts";
+import type { ApnsEnvironment, Handle } from "./handle.ts";
 
 /** The provider token's window: a token is 0 to 20 minutes old, inside Apple's hour. */
 export const TOKEN_WINDOW_S = 20 * 60;
@@ -91,8 +91,8 @@ export type PushAnswer = "accepted" | "gone" | "again" | "refused";
 /** An answer and the `retryAfter` it needs: 0 unless the answer is `again`. */
 export type Outcome = { answer: PushAnswer; retryAfter: number };
 
-/** What Apple said: a status and its `reason`, when the body named one. Or no answer at all. */
-export type AppleAnswer = { status: number; reason: string | null } | { network: true };
+/** What Apple said: a status, its `reason` when the body named one and was read, and its `apns-id`. Or no answer at all. */
+export type AppleAnswer = { status: number; reason: string | null; apnsId?: string | null } | { network: true };
 
 const GONE_400 = new Set(["BadDeviceToken", "DeviceTokenNotForTopic", "MissingDeviceToken"]);
 
@@ -114,12 +114,26 @@ export const apnsPayload = (blob: string): string => `{"aps":{"content-available
 /** The `fetch` the relay sends with. The Worker's own; the tests give a stand-in for Apple. */
 export type ApnsFetch = (url: string, init: { method: "POST"; headers: Record<string, string>; body: string; signal: AbortSignal }) => Promise<Response>;
 
-/** One push to send: the handle's fields and the pair's blob. */
-export type Push = { apnsEnvironment: ApnsEnvironment; appId: string; token: Uint8Array; blob: string };
+/** One push to send: whose it is, and what Apple gets beside the relay's own `authorization` and `content-type`. */
+export type Push = { apnsEnvironment: ApnsEnvironment; token: Uint8Array; headers: Record<string, string>; body: string };
+
+/** An app ID's bundle part: everything after the first ".". */
+export const bundleIdOf = (appId: string): string => appId.slice(appId.indexOf(".") + 1);
+
+/** v1's background push (§ 8.4). */
+export function backgroundPush({ apnsEnvironment, appId, token }: Handle, blob: string, now: number): Push {
+  const headers = {
+    "apns-push-type": "background",
+    "apns-priority": "5",
+    "apns-topic": bundleIdOf(appId),
+    "apns-expiration": String(now + PUSH_EXPIRATION_S),
+  };
+  return { apnsEnvironment, token, headers, body: apnsPayload(blob) };
+}
 
 const hexOf = (b: Uint8Array): string => Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
 
-/** Apple's `reason`, when its body is JSON that names one. Any body it can't read has none. Read only for a 400 or a 429. */
+/** Apple's `reason`, when its body is JSON that names one. Any body it can't read has none. */
 async function reasonOf(response: Response): Promise<string | null> {
   try {
     const body: unknown = JSON.parse(await response.text());
@@ -140,60 +154,61 @@ function untilAborted(signal: AbortSignal): Promise<never> {
   return p;
 }
 
+type SendOptions = {
+  /** The provider token. */
+  token: string;
+  deadlineMs: number;
+  /** Whether the route needs Apple's `reason` beside this status. */
+  readsReason: (status: number) => boolean;
+};
+
 /**
- * Sends one background push (§ 8.4), and maps Apple's answer. A send that throws, or that is still running
- * when `signal` aborts (`aborted` rejects then, even if `fetch` ignores the signal), is `again`.
+ * Sends one push, and gives what Apple said. A send that throws, or that has no answer when `signal` aborts
+ * (`aborted` rejects then, even if `fetch` ignores the signal), is `network`. Once Apple has given a status it
+ * stands: a body that isn't there by the deadline only leaves it without a reason.
  */
-export async function sendPush(fetch: ApnsFetch, push: Push, at: { token: string; now: number; signal: AbortSignal; aborted: Promise<never> }): Promise<Outcome> {
-  const attempt = (async (): Promise<AppleAnswer> => {
-    const response = await fetch(`https://${APNS_HOST[push.apnsEnvironment]}/3/device/${hexOf(push.token)}`, {
+async function sendPush(fetch: ApnsFetch, push: Push, at: SendOptions & { signal: AbortSignal; aborted: Promise<never> }): Promise<AppleAnswer> {
+  // Async, so that a `fetch` that throws before it gives a promise is `network` too.
+  const attempt = (async () =>
+    fetch(`https://${APNS_HOST[push.apnsEnvironment]}/3/device/${hexOf(push.token)}`, {
       method: "POST",
-      headers: {
-        authorization: `bearer ${at.token}`,
-        "apns-push-type": "background",
-        "apns-priority": "5",
-        "apns-topic": push.appId.slice(push.appId.indexOf(".") + 1),
-        "apns-expiration": String(at.now + PUSH_EXPIRATION_S),
-        "content-type": "application/json",
-      },
-      body: apnsPayload(push.blob),
+      headers: { authorization: `bearer ${at.token}`, ...push.headers, "content-type": "application/json" },
+      body: push.body,
       signal: at.signal,
-    });
-    const { status } = response;
-    if (status === 400 || status === 429) return { status, reason: await reasonOf(response) };
-    // Every other status decides the answer by itself (§ 8.3), so its body is never waited for: a 200 or a 410
-    // whose body is slow is still `accepted` or `gone`. The body is let go, not left open, so it doesn't hold
-    // one of the invocation's connections.
-    response.body?.cancel().catch(() => {});
-    return { status, reason: null };
-  })();
+    }))();
   attempt.catch(() => {});
-  let answer: AppleAnswer;
+  let response: Response;
   try {
-    answer = await Promise.race([attempt, at.aborted]);
+    response = await Promise.race([attempt, at.aborted]);
   } catch {
-    answer = { network: true };
+    return { network: true };
   }
-  return answerFor(answer);
+  const { status } = response;
+  const apnsId = response.headers.get("apns-id");
+  if (at.readsReason(status)) return { status, reason: await Promise.race([reasonOf(response), at.aborted.catch(() => null)]), apnsId };
+  // The status decides the answer by itself, so the body is never waited for: a 200 whose body is slow is still a
+  // 200. The body is let go, not left open, so it doesn't hold one of the invocation's connections.
+  response.body?.cancel().catch(() => {});
+  return { status, reason: null, apnsId };
 }
 
 /**
- * Sends each push, at most `MAX_CONCURRENT_SENDS` at a time, started in order, and gives each one's outcome
- * in the same order. A push not started by the deadline is not sent, and one still running then is abandoned:
- * both are `again`.
+ * Sends each push, at most `MAX_CONCURRENT_SENDS` at a time, started in order, and gives what Apple said to each
+ * in the same order. A push not started by the deadline is not sent, and one with no answer then is abandoned:
+ * both are `network`.
  */
-export async function sendAll(fetch: ApnsFetch, pushes: readonly Push[], at: { token: string; now: number; deadlineMs: number }): Promise<Outcome[]> {
+export async function sendAll(fetch: ApnsFetch, pushes: readonly Push[], at: SendOptions): Promise<AppleAnswer[]> {
   if (pushes.length === 0) return [];
   const signal = AbortSignal.timeout(at.deadlineMs);
   const aborted = untilAborted(signal);
-  const outcomes: Outcome[] = pushes.map(() => ({ answer: "again", retryAfter: 60 }));
+  const answers: AppleAnswer[] = pushes.map(() => ({ network: true }));
   let next = 0;
   const worker = async () => {
     while (next < pushes.length && !signal.aborted) {
       const i = next++;
-      outcomes[i] = await sendPush(fetch, pushes[i], { token: at.token, now: at.now, signal, aborted });
+      answers[i] = await sendPush(fetch, pushes[i], { ...at, signal, aborted });
     }
   };
   await Promise.all(Array.from({ length: Math.min(MAX_CONCURRENT_SENDS, pushes.length) }, worker));
-  return outcomes;
+  return answers;
 }

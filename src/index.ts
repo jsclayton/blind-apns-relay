@@ -1,7 +1,8 @@
-// The relay's entry point, and its routes: challenge, attest and mint (PROTOCOL.md § 6), and push (§ 8).
+// The relay's entry point, and its routes: challenge, attest and mint (PROTOCOL.md § 6), and push (§ 8). An instance
+// may serve them at v2 too, where the client data and the push are others (§ 14, § 15).
 //
 // An instance's Worker re-exports the default handler, and gives every setting in its Wrangler file and its
-// secrets (§ 13): `export { default } from "blind-apns-relay";`. `makeHandler` is for tests and for an
+// secrets (§ 13, § 20): `export { default } from "blind-apns-relay";`. `makeHandler` is for tests and for an
 // instance that wraps the relay; its dependencies are the clock, Apple's root and the way to reach Apple.
 //
 // Nothing about a request is logged, written to the console, kept, or echoed in an answer (§ 11). Every
@@ -12,20 +13,14 @@ import { APPLE_ROOT, type AttestationStep, type AssertionStep, sha256, type Trus
 import { ATTESTED_KEY_LIFE_S, openAttestedKey, sealAttestedKey } from "./attested-key.ts";
 import { decodeBase64url } from "./base64.ts";
 import { type ChallengeRefusal, issueChallenge, openChallenge } from "./challenge.ts";
-import { type ClientData, parseClientData } from "./client-data.ts";
-import { type Config, type Env, readConfig } from "./config.ts";
-import { type ApnsEnvironment, HANDLE_LIFE_S, sealHandle } from "./handle.ts";
-import { MAX_PAIRS, type Pair, push, PUSH_BODY_LIMIT } from "./push.ts";
+import { type ClientData, type ClientDataV2, parseClientData, parseClientDataV2 } from "./client-data.ts";
+import { type Config, type Env, readConfig, type Version } from "./config.ts";
+import { HANDLE_LIFE_S, sealHandle } from "./handle.ts";
+import { MAX_PAIRS, type Pair, push, PUSH_BODY_LIMIT, type PushContext } from "./push.ts";
+import { PUSH_V2_BODY_LIMIT, pushV2, readPushRequest } from "./push-v2.ts";
 import { SealKeyUnavailable } from "./seal.ts";
 
 export type { Env } from "./config.ts";
-
-/** The route versions this relay serves (§ 10). */
-export const SUPPORTED_VERSIONS = [1] as const;
-
-/** Body limits (§ 9). The challenge route's is the relay's own: its body is empty or `{}`. */
-const LIMITS = { challenge: 4096, attest: 16384, mint: 4096, push: PUSH_BODY_LIMIT } as const;
-type Route = keyof typeof LIMITS;
 
 type ErrorCode =
   | "bad_request"
@@ -41,6 +36,7 @@ type ErrorCode =
   | "method_not_allowed"
   | "too_large"
   | "too_many_pairs"
+  | "too_many"
   | "internal"
   | "unavailable";
 
@@ -58,6 +54,7 @@ const STATUS: Record<ErrorCode, number> = {
   method_not_allowed: 405,
   too_large: 413,
   too_many_pairs: 413,
+  too_many: 413,
   internal: 500,
   unavailable: 503,
 };
@@ -141,9 +138,9 @@ function bytesOf(s: string): Uint8Array {
   return decodeBase64url(s) ?? fail("bad_request");
 }
 
-/** Client data that passes § 6.4, with its challenge open and in date. */
-async function checkClientData(config: Config, s: string, now: number): Promise<ClientData> {
-  const d = parseClientData(s) ?? fail("bad_request");
+/** Client data of the route's version that passes § 6.4 or § 14, with its challenge open and in date. */
+async function checkClientData({ config, now, version }: Context, s: string): Promise<ClientData | ClientDataV2> {
+  const d = (version === 2 ? parseClientDataV2(s) : parseClientData(s)) ?? fail("bad_request");
   const opened = await openChallenge(config.ring, d.challenge, now);
   if (!opened.ok) fail(opened.refusal satisfies ChallengeRefusal);
   return d;
@@ -151,14 +148,16 @@ async function checkClientData(config: Config, s: string, now: number): Promise<
 
 const encoder = new TextEncoder();
 
-async function sealHandles(config: Config, d: ClientData, appId: string, now: number): Promise<{ handles: string[]; handleExpiresAt: number }> {
+/** As many keyless handles as v1's client data asks for, or a keyed one for each sender's key in v2's, in order. */
+async function sealHandles({ config, now }: Context, d: ClientData | ClientDataV2, appId: string): Promise<{ handles: string[]; handleExpiresAt: number }> {
   const handleExpiresAt = now + HANDLE_LIFE_S;
-  const apnsEnvironment: ApnsEnvironment = d.apnsEnvironment;
-  const handles = await Promise.all(Array.from({ length: d.handles }, () => sealHandle(config.ring, { expiresAt: handleExpiresAt, apnsEnvironment, appId, token: d.apnsToken })));
+  const fields = { expiresAt: handleExpiresAt, apnsEnvironment: d.apnsEnvironment, appId, token: d.apnsToken };
+  const each = "senderKeys" in d ? d.senderKeys.map((senderKey) => ({ ...fields, senderKey })) : Array.from({ length: d.handles }, () => fields);
+  const handles = await Promise.all(each.map((h) => sealHandle(config.ring, h)));
   return { handles, handleExpiresAt };
 }
 
-type Context = { config: Config; now: number; anchor: TrustAnchor; fetch: ApnsFetch; sendDeadlineMs: number };
+type Context = { config: Config; now: number; anchor: TrustAnchor; fetch: ApnsFetch; sendDeadlineMs: number; version: Version };
 
 /** § 6.2. */
 async function challengeRoute(body: Uint8Array, { config, now }: Context): Promise<Response> {
@@ -167,11 +166,12 @@ async function challengeRoute(body: Uint8Array, { config, now }: Context): Promi
 }
 
 /** § 6.3, in order. */
-async function attestRoute(body: Uint8Array, { config, now, anchor }: Context): Promise<Response> {
+async function attestRoute(body: Uint8Array, ctx: Context): Promise<Response> {
+  const { config, now, anchor } = ctx;
   // 1. At most 16 KB (read before), and three strings.
   const f = strings(jsonObject(body), "keyId", "attestation", "clientData");
   // 2. Client data, and its challenge.
-  const d = await checkClientData(config, f.clientData, now);
+  const d = await checkClientData(ctx, f.clientData);
   // 3. The attestation, over SHA-256 of the exact client data string.
   const result = await verifyAttestation({
     attestation: bytesOf(f.attestation),
@@ -187,7 +187,7 @@ async function attestRoute(body: Uint8Array, { config, now, anchor }: Context): 
   const a = result.attested;
   const attestedKeyExpiresAt = now + ATTESTED_KEY_LIFE_S;
   const attestedKey = await sealAttestedKey(config.ring, { expiresAt: attestedKeyExpiresAt, attestEnvironment: a.environment, category: a.category, appId: a.appId, publicKey: a.publicKey });
-  const { handles, handleExpiresAt } = await sealHandles(config, d, a.appId, now);
+  const { handles, handleExpiresAt } = await sealHandles(ctx, d, a.appId);
   return json(200, {
     attestedKey,
     attestedKeyExpiresAt,
@@ -199,7 +199,8 @@ async function attestRoute(body: Uint8Array, { config, now, anchor }: Context): 
 }
 
 /** § 6.5, in order. */
-async function mintRoute(body: Uint8Array, { config, now }: Context): Promise<Response> {
+async function mintRoute(body: Uint8Array, ctx: Context): Promise<Response> {
+  const { config, now } = ctx;
   // 1. At most 4 KB (read before), and three strings.
   const f = strings(jsonObject(body), "attestedKey", "assertion", "clientData");
   // 2. The attested key: it opens, is in date, and its app and signing kind are still allowed.
@@ -215,9 +216,9 @@ async function mintRoute(body: Uint8Array, { config, now }: Context): Promise<Re
   });
   if (!result.ok) return refuse("assertion_invalid", { step: result.step });
   // 4. Client data, and its challenge.
-  const d = await checkClientData(config, f.clientData, now);
+  const d = await checkClientData(ctx, f.clientData);
   // 5. The handles, and the attested key re-sealed for another 365 days under the current secret.
-  const { handles, handleExpiresAt } = await sealHandles(config, d, key.appId, now);
+  const { handles, handleExpiresAt } = await sealHandles(ctx, d, key.appId);
   const attestedKeyExpiresAt = now + ATTESTED_KEY_LIFE_S;
   const attestedKey = await sealAttestedKey(config.ring, { ...key, expiresAt: attestedKeyExpiresAt });
   return json(200, { handles, handleExpiresAt, attestedKey, attestedKeyExpiresAt });
@@ -236,27 +237,42 @@ function pushPairs(body: Uint8Array): Pair[] {
   });
 }
 
+const pushContext = ({ config, now, fetch, sendDeadlineMs }: Context): PushContext => ({
+  ring: config.ring,
+  appIds: config.appIds,
+  now,
+  sendBudget: config.sendBudget,
+  maxOpen: config.maxOpen,
+  providerToken: config.providerTokens.at(now),
+  fetch,
+  deadlineMs: sendDeadlineMs,
+});
+
 /** § 8: one push per device, and an answer for every pair. */
-async function pushRoute(body: Uint8Array, { config, now, fetch, sendDeadlineMs }: Context): Promise<Response> {
+async function pushRoute(body: Uint8Array, ctx: Context): Promise<Response> {
   const pairs = pushPairs(body);
-  const result = await push(pairs, {
-    ring: config.ring,
-    appIds: config.appIds,
-    now,
-    sendBudget: config.sendBudget,
-    maxOpen: config.maxOpen,
-    providerToken: config.providerTokens.at(now),
-    fetch,
-    deadlineMs: sendDeadlineMs,
-  });
-  return json(200, result);
+  return json(200, await push(pairs, pushContext(ctx)));
 }
 
-const ROUTES: Record<Route, (body: Uint8Array, ctx: Context) => Promise<Response>> = {
-  challenge: challengeRoute,
-  attest: attestRoute,
-  mint: mintRoute,
-  push: pushRoute,
+/** § 15: Apple's notifications, passed on, and a result for each. */
+async function pushV2Route(body: Uint8Array, ctx: Context): Promise<Response> {
+  const settings = ctx.config.v2 ?? fail("unavailable");
+  const request = readPushRequest(jsonObject(body));
+  if (typeof request === "string") return refuse(request);
+  return json(200, { results: await pushV2(request, pushContext(ctx), settings) });
+}
+
+/** A route: its body limit (§ 9), and its work. The challenge route's limit is the relay's own: its body is empty or `{}`. */
+type Route = { limit: number; run: (body: Uint8Array, ctx: Context) => Promise<Response> };
+
+const SHARED_ROUTES = {
+  challenge: { limit: 4096, run: challengeRoute },
+  attest: { limit: 16384, run: attestRoute },
+  mint: { limit: 4096, run: mintRoute },
+};
+const ROUTES: Record<Version, Record<string, Route>> = {
+  1: { ...SHARED_ROUTES, push: { limit: PUSH_BODY_LIMIT, run: pushRoute } },
+  2: { ...SHARED_ROUTES, push: { limit: PUSH_V2_BODY_LIMIT, run: pushV2Route } },
 };
 
 /** `application/json`, in any case, with or without parameters. */
@@ -265,14 +281,17 @@ function isJson(request: Request): boolean {
   return type !== null && type.split(";")[0].trim().toLowerCase() === "application/json";
 }
 
-/** Which route a path names under the mount, or the refusal for it (§ 6.1). */
-function route(pathname: string, basePath: string): Route | Response {
-  const prefix = `${basePath}/`;
+/** Which route a path names under the mount, or the refusal for it (§ 6.1, § 20). */
+function route(pathname: string, config: Config): (Route & { version: Version }) | Response {
+  const prefix = `${config.basePath}/`;
   if (!pathname.startsWith(prefix)) return refuse("not_found");
   const m = /^v([0-9]+)\/(.*)$/.exec(pathname.slice(prefix.length));
   if (!m) return refuse("not_found");
-  if (m[1] !== "1") return refuse("unknown_version", { supported: SUPPORTED_VERSIONS });
-  return Object.hasOwn(ROUTES, m[2]) ? (m[2] as Route) : refuse("not_found");
+  const version = config.versions.find((v) => String(v) === m[1]);
+  if (!version) return refuse("unknown_version", { supported: config.versions });
+  // A v2 setting out of form does to every v2 path what a v1 setting does to every path.
+  if (version === 2 && !config.v2) return refuse("unavailable");
+  return Object.hasOwn(ROUTES[version], m[2]) ? { ...ROUTES[version][m[2]], version } : refuse("not_found");
 }
 
 export type Dependencies = {
@@ -292,11 +311,11 @@ export function makeHandler(deps: Dependencies) {
       try {
         const config = await readConfig(env);
         if (!config) return refuse("unavailable");
-        const r = route(new URL(request.url).pathname, config.basePath);
+        const r = route(new URL(request.url).pathname, config);
         if (r instanceof Response) return r;
         if (request.method !== "POST" || !isJson(request)) return refuse("method_not_allowed");
-        const body = await readBody(request, LIMITS[r]);
-        return await ROUTES[r](body, { config, now: deps.now(), anchor: deps.anchor, fetch: deps.fetch, sendDeadlineMs: deps.sendDeadlineMs });
+        const body = await readBody(request, r.limit);
+        return await r.run(body, { config, now: deps.now(), anchor: deps.anchor, fetch: deps.fetch, sendDeadlineMs: deps.sendDeadlineMs, version: r.version });
       } catch (e) {
         if (e instanceof Refusal) return e.response;
         // A seal key that failed to derive is the relay's fault: try later, never a dead value.

@@ -4,7 +4,7 @@
 // The answers never say which pairs share a device. A pair's answer depends only on its position, its own
 // handle and blob, and, inside the window, on the pair that stood for its device. Nothing is kept or logged.
 
-import { type ApnsFetch, type Outcome, type PushAnswer, type Push, sendAll } from "./apns.ts";
+import { type ApnsFetch, answerFor, backgroundPush, type Outcome, type PushAnswer, type Push, sendAll } from "./apns.ts";
 import { decodeBase64url } from "./base64.ts";
 import { type Handle, openHandle, pushAnswerFor } from "./handle.ts";
 import type { SealRing } from "./seal.ts";
@@ -32,7 +32,7 @@ export type PushContext = {
 };
 
 /** The device a handle names: its APNs environment, app ID and token. */
-const deviceOf = (h: Handle): string => `${h.apnsEnvironment}\u0000${h.appId}\u0000${Array.from(h.token, (b) => b.toString(16).padStart(2, "0")).join("")}`;
+export const deviceOf = (h: Handle): string => `${h.apnsEnvironment}\u0000${h.appId}\u0000${Array.from(h.token, (b) => b.toString(16).padStart(2, "0")).join("")}`;
 
 /** A blob that § 8.3 step 2 accepts: strict base64url of 1 to 3,000 bytes. */
 function blobPasses(blob: string): boolean {
@@ -95,17 +95,17 @@ export async function push(pairs: readonly Pair[], ctx: PushContext): Promise<Pu
       continue;
     }
     firstOf.set(device, p.i);
-    const { apnsEnvironment, appId, token } = p.handle;
-    sends.push({ i: p.i, push: { apnsEnvironment, appId, token, blob: pairs[p.i].blob } });
+    sends.push({ i: p.i, push: backgroundPush(p.handle, pairs[p.i].blob, ctx.now) });
   }
 
   // Steps 5 and 6: one push per device, in order of first appearance, and Apple's answers mapped.
   const sent = await sendAll(
     ctx.fetch,
     sends.map((s) => s.push),
-    { token: ctx.providerToken, now: ctx.now, deadlineMs: ctx.deadlineMs },
+    // Only for these does the answer depend on the reason (§ 8.3's table).
+    { token: ctx.providerToken, deadlineMs: ctx.deadlineMs, readsReason: (status) => status === 400 || status === 429 },
   );
-  sends.forEach((s, k) => (outcomes[s.i] = sent[k]));
+  sends.forEach((s, k) => (outcomes[s.i] = answerFor(sent[k])));
   for (const [i, first] of standsFor) outcomes[i] = outcomes[first];
 
   // Step 7: answer. retryAfter is the largest any `again` needs, or 0.

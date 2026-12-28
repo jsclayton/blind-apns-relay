@@ -2,6 +2,8 @@
 
 A small push relay for iOS apps, built for a Cloudflare Worker. A device proves with App Attest that it runs a real copy of a listed app, and the relay hands back its APNs token sealed under the relay's own key. Anyone who holds that sealed handle can then post it with a blob, and the relay opens the handle and forwards the blob to Apple's push service as a background push. The blob is opaque to the relay: it can be encrypted to a key only the app holds, so the relay can't read what it carries.
 
+An instance can also serve a second version of the push route, **v2**, which passes on Apple's own headers and payload, so an app can show a notification. It is off unless you turn it on: see [Serve version 2](#5-serve-version-2-optional).
+
 The relay is generic and stateless. Its configuration is the app IDs it may push to and the APNs key. It keeps nothing: no database, no stored registrations, and no log of tokens, handles or sender addresses. The source is open so that anyone can check what it does. The protocol it speaks is in [`docs/protocol/PROTOCOL.md`](docs/protocol/PROTOCOL.md).
 
 This repository is the library. You run the relay from your own repository, an **instance**, which imports this one at a pinned version and holds your route, your app IDs and your limits. Nothing deploys from this repository.
@@ -19,6 +21,8 @@ A test, `test/keeps-nothing.test.ts`, checks this. It sends every route every ki
 **What Cloudflare keeps.** Cloudflare's analytics keep a sample of the requests to the relay's path for up to 31 days, with each request's address, path and user agent, and Security Events record each request a rate limiting rule blocks. Neither holds a request's body, so neither holds a token, a handle or a blob.
 
 **What its answers never say.** A device can hand handles to several senders, or several handles to one. When one request holds handles for the same device, the relay sends that device one push, not several. The relay's answers never say which handles share a device: each pair's answer depends only on where it stands in the request, on its own handle and blob, and on what Apple said about its device. One limit remains (§ 8.3). Apple's answer for a device reaches every handle for that device at once, for example when the app is deleted. So a sender that watched for handles that always fail together could, over time, guess that they share a device.
+
+**At v2.** The relay also sees each sender's public key, inside its handle, and the headers and payload it passes on. A payload that isn't encrypted is readable by the relay as it passes, and by Apple. With `SEALED_ONLY`, the relay refuses a payload that holds anything beside a value of the sealed form and one fixed alert. That narrows what can be readable, but the relay can't check that the value is really encrypted. It keeps and logs as little as at v1: nothing. § 16 and § 19 of the protocol say what links two handles at v2, and what doesn't.
 
 ## Run your own instance
 
@@ -192,6 +196,58 @@ Two more settings live in Cloudflare's dashboard, not in the Worker:
 - **The route fails closed.** On Workers Free, once the daily request quota is spent, the route answers an error and never falls through to another Worker on the same hostname.
 
 Check the relay is up: `curl -i -X POST -H 'content-type: application/json' https://push.example.com/apns/v1/challenge` answers a challenge with status `200`. A `503` means a setting or a secret is missing or malformed, or two of them disagree.
+
+### 5. Serve version 2 (optional)
+
+No release of the relay serves v2 yet. This section describes the release that will.
+
+At v1 a sender posts a blob, and the relay makes the background push around it. At v2 (§ 14 to § 20 of the protocol) a sender posts Apple's own headers and payload, and the relay passes them on as they are:
+
+- An app names its senders' public keys when it mints, and gets one handle for each. At v2, a push by such a handle needs that sender's signature.
+- The answer holds a result for each notification, with Apple's own status and reason, and how long to wait before that one is sent again.
+- `/v1` goes on as before, beside it. Its push route takes the new handles too, for a background push with a blob, and asks for no signature.
+
+Four settings under `vars` in `wrangler.jsonc` control it. Left out, they leave an instance as it was:
+
+| Setting | What it is |
+|---|---|
+| `VERSIONS` | The route versions served: `1`, or `1,2`. Default `1` |
+| `PUSH_TYPES` | The push types taken at v2, comma-separated, such as `background,alert`. `*` takes any. Default `background` |
+| `SEALED_ONLY` | `true` takes only payloads that hold a sealed value and nothing readable, apart from `OUTER_ALERT`. Default `false` |
+| `OUTER_ALERT` | The one alert that a push may show under `SEALED_ONLY`, as compact JSON. Needed there unless `PUSH_TYPES` is `background` alone |
+
+For example, for an app that decrypts each alert on the device:
+
+```json
+{
+  "VERSIONS": "1,2",
+  "PUSH_TYPES": "background,alert",
+  "SEALED_ONLY": "true",
+  "OUTER_ALERT": "{\"body\":\"New message\"}"
+}
+```
+
+`VERSIONS` out of form answers `503` on every route. Any of the other three out of form answers `503` on the v2 routes alone.
+
+**Turn it on in two deployments.** An older release can't read the handles that v2 makes, and answers `again` for them until it can.
+
+1. Deploy the release that knows v2, with `VERSIONS` left at `1`. It already reads the new handles, and makes none.
+2. Once that deployment serves every request, set `VERSIONS` to `1,2` and the other settings, and deploy again.
+
+Send each deployment to all requests at once, never as a gradual deployment, and from step 2 on never roll back to a release that doesn't know v2 (§ 2.2).
+
+**Lower `MAX_OPEN` on Workers Free.** The relay checks every signature before it sends the first push, so a request that runs out of CPU sends nothing. Workers Free allows 10 ms of CPU for each request. In `workerd` on an Apple silicon Mac, with Apple's service replaced by a stand-in, a push request took this much CPU, in ms:
+
+| Notifications in the request | 1 | 25 | 50 | 100 |
+|---|---|---|---|---|
+| v2, signed, 300-byte payloads | 0.2 | 1.9 | 3.8 | 7.2 |
+| v2, signed, 4,096-byte payloads | 0.2 | 2.4 | 4.5 | 9.2 |
+| v1, 480-byte blobs | | | | 2.6 |
+
+These are for a Worker that is already warm. The first push after a start took 6 to 10 ms more. Cloudflare's servers may be slower than that Mac, and real sends to Apple cost some CPU too, so read the table for its proportions and measure your own instance.
+
+- **On Workers Free**, set `MAX_OPEN` to `25` before you set `VERSIONS` to `1,2`, and raise it only after you measure. It holds for `/v1` too: a pair or notification past it isn't opened, and the sender is told to send it again at once.
+- **On Workers Paid**, whose default limit is 30 seconds, the default of 100 fits.
 
 ## Work on the library
 

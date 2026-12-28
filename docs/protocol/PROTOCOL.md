@@ -569,9 +569,9 @@ It needs Node 24 or later, and `@noble/curves` (2.4.0, pinned). Before it writes
 | `attested-key.json` | An attested key's fields, layout and seal, its key ID in both encodings, and its re-seal at a later mint. Cases under a stated policy: App Store, TestFlight and no category accepted; expired, an unlisted app, development signing, enterprise, App Attest's development environment, a dropped key ID, a changed byte, seal version 0, and a newer layout or seal version (`503`) refused. The P-256 point stands in for an App Attest key |
 | `jwt.json` | RFC 6979's own check, a test APNs key (`.p8`, scalar and public key), the window's `iat`, the token, the next window's token, and a window whose raw signature is high-S, with its raw and normalised tokens |
 | `push.json` | Three push requests, each with its `SEND_BUDGET` and `MAX_OPEN`, Apple's stub answers, the requests the relay must make to Apple (URL, headers, body), and the answer. The blob is 481 opaque bytes. **A mixed batch** (window 5): a duplicate inside the window, an expired handle, an oversize, empty, standard-base64 and padded blob, the previous key, Apple's `410` and `503`, pairs past the window, a duplicate of a sent device past the window (`again`), a changed handle, a key ID the relay doesn't hold (`again`), a retired key ID, an unlisted app, and a newer seal and layout version (`again`). **Apple's answers:** one pair per row of § 8.3's table, then a duplicate inside the window whose first pair Apple answered `again`. **The window and `MAX_OPEN`:** an expired handle past the window (`gone`) and past `MAX_OPEN` (`again`), and `retryAfter` 0. Then the request's own refusals: not JSON, no or empty `pairs`, a non-string or missing field, 101 pairs, and a body over 512 KB |
-| `v2.json` | The v2 route (§ 14 to § 20). A keyed handle's fields, layout and seal, and its refusals. Client data v2 with each kind of sender key that is refused. The text a sender signs, and its signature. A sealed payload with its keys, and three that don't open. Push requests, each with its settings, Apple's stub answers, the requests the relay must make to Apple, and the answer: notifications passed on as given, signatures, the order of the checks, what a background push may hold, `SEALED_ONLY`, the form of a notification, Apple's answers with each one's `retryAfter`, handles this relay can't open yet, the window and `MAX_OPEN`, and `onePerDevice`. Then the request's own refusals. `inWords` tells of one case that some JSON readers couldn't load |
+| `v2.json` | The v2 route (§ 14 to § 20). A keyed handle's fields, layout and seal, and its refusals. Client data v2 with each kind of sender key that is refused. `attest` and `mint` at v2: what each seals for its client data, with a mint at each version by the other's attested key. The text a sender signs, and its signature. A sealed payload with its keys, and three that don't open. Push requests, each with its settings, Apple's stub answers, the requests the relay must make to Apple, and the answer: notifications passed on as given, signatures, the order of the checks, what a background push may hold, `SEALED_ONLY`, the form of a notification, Apple's answers with each one's `retryAfter`, handles this relay can't open yet, the window and `MAX_OPEN`, and `onePerDevice`. Then the request's own refusals. `inWords` tells of one case that some JSON readers couldn't load |
 
-**What isn't here:** the v2 route's `attest` and `mint`, whose vectors come with the code, and § 18's routes. And App Attest attestations and assertions can't be made without a device and Apple. The relay's tests use Apple's public sample attestation and public assertion fixtures, and drive the routes end to end with a stand-in for Apple's certificate authority.
+**What isn't here:** § 18's routes. And App Attest attestations can't be made without a device and Apple, nor real assertions: `v2.json`'s are by a stand-in key. The relay's tests use Apple's public sample attestation and public assertion fixtures, and drive the routes end to end with a stand-in for Apple's certificate authority.
 
 ## 13. The relay's configuration
 
@@ -682,7 +682,7 @@ POST <base>/v2/push
 - **`apns-topic`** left out is the handle's bundle ID. Given, it is that bundle ID, or begins with it and a dot, as some push types need. Any other is `bad_notification`. A background push takes only the bundle ID itself (below). `mdm` can't be sent, since its topic comes from a certificate and not from an app.
 - **A header left out isn't sent,** and Apple's default holds. Apple's default priority is 10, which it calls an error for a background push: a sender gives `5` there.
 - **The relay judges no value** beyond this section and § 20. Apple does.
-- **What refuses the whole request,** before any handle is opened:
+- **What refuses the whole request,** before any handle is opened. The checks run in the order written:
   - `413 too_large`: a body over 1,048,576 bytes. `413 too_many`: more than 100 notifications.
   - `400 bad_request`: not JSON; no `notifications`, or an empty one; a notification without a string `handle`, an object `headers` with string values, and a string `payload`; a `signature` that is neither a string nor `null`; a `onePerDevice` that is neither a boolean nor `null`.
   - `null` in those last two is the same as left out.
@@ -741,7 +741,7 @@ One result for each notification, in the request's order. **`status` and `reason
 | `signature` | None on a keyed handle, a wrong one, or outside the 300 seconds | Keeps the handle, mends the fault |
 | `not_allowed` | A push type that the instance doesn't take, any but `background` with a keyless handle, a background push that breaks § 15.1's rules for one, or a payload that `SEALED_ONLY` refuses | Keeps the handle, drops the notification |
 | `bad_notification` | A header or topic that § 15.1 refuses, or a payload that is empty, isn't a JSON object, isn't well-formed Unicode, or is over 5,120 bytes | Keeps the handle, drops the notification |
-| Any other word | A later relay's | As `try_again` |
+| Any other word | A later relay's | As `try_again`. With no `retryAfter` beside it, after 60 seconds |
 
 **`retryAfter`** stands on each result that the sender should send again, in seconds, and on no other. The answer as a whole has none, so one device's wait never holds up another's notification. On `try_again` it is 0 past the window or `MAX_OPEN`, and 60 otherwise. On Apple's answers it is the table's. An answer that refuses the whole request has v1's meaning (§ 6.1, § 8.2).
 
@@ -761,7 +761,7 @@ One result for each notification, in the request's order. **`status` and `reason
 
 - **Every re-send is signed anew,** since a signature is good for 300 seconds.
 - **60 seconds after a `5xx` is this protocol's choice.** Apple advises 15 minutes. So a sender that gets the same answer again doubles its own wait each time, up to 15 minutes.
-- **Three tries are plenty.** What a sender does with a request that failed as a whole is § 8.2's.
+- **Three tries are plenty.** What a sender does with a request that failed as a whole is § 8.2's, read with `results` for `answers`.
 
 **Apple's `timestamp` isn't passed on.** The same time on two handles would say that they are one device.
 
@@ -808,7 +808,7 @@ Version `0x01` is HPKE ([RFC 9180](https://www.rfc-editor.org/rfc/rfc9180)) in *
 - A notification service extension opens an alert. The app opens a background push itself.
 - **An app with several senders tries each:** its own key for a subscription with that sender's public key, until one opens the words. The one that opens says who sent it. A miss costs two X25519 and a failed tag. So nothing in the clear needs to say which sender it is, and nothing should. An app ignores a background push that none of them opens.
 - **The extension reads the keys where the app keeps them:** a keychain group or a folder that the two share, readable while the device is locked (after its first unlock), and never synced or restored to another device.
-- **A repeat** (an `id` seen before) should make no sound. Apple can hold a replayed push for a device that is offline, up to its `apns-expiration`. So an app keeps each `id` for as long as its senders' longest expiration, and 10 minutes more for the signature's window (§ 15.2). An extension can't drop an alert without Apple's filtering entitlement, so it shows it quietly. With an `apns-collapse-id`, the repeat takes the first one's place.
+- **A repeat** (an `id` seen before) should make no sound. Apple can hold a replayed push for a device that is offline, up to its `apns-expiration`. So an app keeps each `id` for as long as its senders' longest expiration, or for 30 days when a sender gives none, and 10 minutes more for the signature's window (§ 15.2). An extension can't drop an alert without Apple's filtering entitlement, so it shows it quietly. With an `apns-collapse-id`, the repeat takes the first one's place.
 - An `at` that is too old is the app's to judge.
 
 ## 18. A second proof of a token
@@ -857,7 +857,7 @@ All of them leave an instance as it was at v1.
 
 - `VERSIONS` is `1` or `1,2`. `SEALED_ONLY` is a flag (§ 13).
 - `PUSH_TYPES` is `*` alone, or one or more names of lowercase letters, with commas and no spaces.
-- `OUTER_ALERT` is a JSON object equal to its own `JSON.stringify(JSON.parse(…))`. With so much as one space more, no checked payload could hold it.
+- `OUTER_ALERT` is a JSON object equal to its own `JSON.stringify(JSON.parse(…))`. With so much as one space more, no checked payload could hold it. As in § 15.1, no string in it holds a lone surrogate, and no key U+0000.
 - A setting that is needed and missing is out of form.
 
 **Under `SEALED_ONLY`:**
@@ -865,6 +865,6 @@ All of them leave an instance as it was at v1.
 - Beside `aps` stands `sealed` or nothing. It is base64url of at least 50 bytes, whose first byte is from `0x01` to `0x1f`. Text rarely begins with such a byte, so most words put there by mistake are refused.
 - At `background`, `aps` is as § 15.1 says. At any other push type it holds `alert`, equal to `OUTER_ALERT`, and may hold `"mutable-content":1` and `"sound":"default"`. Nothing else: the badge is inside.
 
-**A v2 setting out of form** answers `503 unavailable` on the v2 routes alone, and `/v1` goes on. `VERSIONS` out of form does so on every route, as a v1 setting does (§ 13).
+**A v2 setting out of form** answers `503 unavailable` on the v2 routes alone, and `/v1` goes on. While `VERSIONS` is `1`, they answer `404 unknown_version` as before: the instance doesn't serve v2. `VERSIONS` out of form answers `503` on every route, as a v1 setting does (§ 13).
 
 **`MAX_OPEN` at v2.** A signature costs more to check than a handle to open, and every check comes before the first push goes out, so a request that runs out of CPU sends nothing. Measure an instance's CPU for each request before raising `MAX_OPEN` where v2 is served.

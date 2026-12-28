@@ -11,6 +11,7 @@ import {
   sealHandle,
 } from "../src/handle.ts";
 import { openSeal, seal, SealRing, sealWithIv } from "../src/seal.ts";
+import { concat } from "./attest-kit.ts";
 import { fromB64url, hex, loadVector, toB64url, unhex } from "./vectors.ts";
 
 type Fields = { expiresAt: number; apnsEnvironment: ApnsEnvironment; appId: string; tokenHex: string };
@@ -140,12 +141,30 @@ test("layouts the vectors don't hold are refused as § 5 says", async () => {
     ["an app ID that isn't UTF-8", badUtf8, "bad_layout"],
     ["an environment byte of 255", withByte(5, 255), "bad_layout"],
     ["layout version 255", withByte(0, 255), "newer_version"],
-    ["a newer layout version on a plaintext that's otherwise junk", new Uint8Array([2]), "newer_version"],
+    ["a newer layout version on a plaintext that's otherwise junk", new Uint8Array([3]), "newer_version"],
+    ["layout 2's version byte only", new Uint8Array([2]), "bad_layout"],
+    ["layout 2 on layout 1's fields, with no key", withByte(0, 2), "bad_layout"],
+    ["layout 1 with a key after it", concat(valid, new Uint8Array(32)), "bad_layout"],
     ["a 255-byte token", longToken, "opens"],
     ["a listed app ID behind a byte-order mark", withBom, "app_not_listed"],
   ] as [string, Uint8Array, string][]) {
     assert.equal(await resultOf(currentOnly, toB64url(await seal(currentOnly, "handle", layout))), want, name);
   }
+});
+
+test("layout 2: a keyed handle is layout 1's fields and 32 bytes more, and opens to its key (§ 14.2)", async () => {
+  const h = handleOf(v.valid.fields);
+  const senderKey = new Uint8Array(32).fill(0xc4);
+  const layout = packHandle({ ...h, senderKey });
+  assert.equal(hex(layout), `02${v.valid.layoutHex.slice(2)}${hex(senderKey)}`);
+  const opened = await openHandle(currentOnly, await sealHandle(currentOnly, { ...h, senderKey }), at);
+  assert.deepEqual(opened, { ok: true, handle: { ...h, senderKey } });
+  // A keyless one has no such field at all.
+  const keyless = await openHandle(currentOnly, v.valid.sealedB64url, at);
+  assert.ok(keyless.ok && !("senderKey" in keyless.handle));
+  for (const cut of [1, 31, 32, 33]) assert.equal(await resultOf(currentOnly, toB64url(await seal(currentOnly, "handle", layout.slice(0, -cut)))), "bad_layout", `${cut} bytes short`);
+  assert.equal(await resultOf(currentOnly, toB64url(await seal(currentOnly, "handle", concat(layout, new Uint8Array(1))))), "bad_layout", "a byte too many");
+  for (const n of [0, 31, 33]) assert.throws(() => packHandle({ ...h, senderKey: new Uint8Array(n) }), RangeError);
 });
 
 test("a value sealed for another purpose is never a handle", async () => {

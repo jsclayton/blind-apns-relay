@@ -162,6 +162,111 @@
       }
     ]
   },
+  "routes": {
+    "about": "`attest` and `mint` at v2 (§ 14). An answer's handles and attested key carry random IVs, so each is given as the layout it opens to: `handleLayoutsHex` in the answer's order, which is `senderKeys`' at v2, and `attestedKeyLayoutHex`, the same at both versions.",
+    "attestPrivateHex": "fd9a46c0431449e39d3f64b23a014df561a21f6c1db737e82fb6121e23101298",
+    "attestPublicHex": "04054f29d487703e634fd284c6b22ffba1bb203041f0ca1b69453b60ea15f3e7d85f8d72d2935f727781c967829d60d4daa0b7cf376dbb83b6b0ac0699ce6aa78f",
+    "challenge": "AQLGxHen6tYj92pWbT2g1PJnsRxAPPJc6KKtD9CSBAO3TOnb1u85biV5Z7itzApSnu4x",
+    "attestedKeyLayoutHex": "016cf04d1401041e414243444531323334352e636f6d2e6578616d706c652e7075736861707004054f29d487703e634fd284c6b22ffba1bb203041f0ca1b69453b60ea15f3e7d85f8d72d2935f727781c967829d60d4daa0b7cf376dbb83b6b0ac0699ce6aa78f",
+    "attest": {
+      "about": "The attestation over it is Apple's to make, so it isn't here (§ 12).",
+      "route": "/v2/attest",
+      "clientData": "{\"v\":2,\"challenge\":\"AQLGxHen6tYj92pWbT2g1PJnsRxAPPJc6KKtD9CSBAO3TOnb1u85biV5Z7itzApSnu4x\",\"apnsToken\":\"96cb0240717d172ece93cab136bcbe93921467fc5b6dd93d7c6aed85ce48fe45\",\"apnsEnvironment\":\"production\",\"senderKeys\":[\"BNFTrNiZ_PFpZPswaVeLcZwJnjb4gzpTHAK9QGaD9mU\",\"mjLdBtj2DSsp4vMtEaJe1KeWI5VPHJGKl0kYCQKD40U\",\"Q3PhN9bzewEN3f5rpuFC3Qus8RVnxX2ZdLSBcwuzeBQ\",\"IQIL_Cbexe__zUqlvv1pfEGoU_traxIHdwf6UZx0jfQ\",\"EMChC9XZlvTvInjZIjgYtVAUSdnwxbEG_-ER41QDHHA\",\"qnqvAnwslwHuFuQHZzWgb2chZEmCYTnAbBLRoNxlDWM\",\"ywTby7Ro9oTENuFXO4FDv_VeSUGSIezu6Vt_PZjMc34\",\"3bDqEdd98DR5p24zkKNWzVHX-Hh1YNkgzygXvOVznoE\",\"eiji2vkxjrBJNc-YFn-uIehUycLNJ2yIO2YyHgG1mmU\",\"KQU0SEtZceegzm6Ua5pHth35Xy7zsO6pGbxbrdphFUk\",\"bIEz_FK9T8oCtGeXtPBQFQwCKZH-R6CKtwcm9RBfzVU\",\"23_8NO77lur7KZFkFWzbaIYarBTTF_5e7nDDN5w5C-M\",\"KJ3oiWnnLWzAcSEwEVYOttv1iKApVakBUDHNY8KA9mQ\",\"q2ETeRQeA8j1JKZvTwFhBF61Cu2EZkZdz8F-La_GGek\",\"ztC4uGv-Nx0evMEv4wQ7w8WY_Caem3qw_awH8tvUFoE\",\"-wDMp_5Gpx4eVVwTVuonBWxQ7pEhGAkHVuPRal_gGd8\",\"2ZiC9fOJE83WkiMLirgAEMo3bRcnEBSxp31zQXLYZTw\",\"wGDeE6W5P4qGfLhRLg3VzBmGvy6MWiK_aMiqmCkcJtU\",\"XngzFUGjuXYuqqG9DoxLLvMbjyjdc79AwUEV4pKZR5c\",\"GpY2cZJ72hVOOdAN7krSnnkCnZS7yU_JcL2fHH0HMfg\"]}",
+      "clientDataHashHex": "57982ed414bd8245a578e287fad95fc43332b5885aab31f860bc3dffe4eecf07",
+      "handleLayoutsHex": [
+        "026b5e3394011e414243444531323334352e636f6d2e6578616d706c652e707573686170702096cb0240717d172ece93cab136bcbe93921467fc5b6dd93d7c6aed85ce48fe4504d153acd899fcf16964fb3069578b719c099e36f8833a531c02bd406683f665",
+        "026b5e3394011e414243444531323334352e636f6d2e6578616d706c652e707573686170702096cb0240717d172ece93cab136bcbe93921467fc5b6dd93d7c6aed85ce48fe459a32dd06d8f60d2b29e2f32d11a25ed4a79623954f1c918a974918090283e345",
+        "026b5e3394011e414243444531323334352e636f6d2e6578616d706c652e707573686170702096cb0240717d172ece93cab136bcbe93921467fc5b6dd93d7c6aed85ce48fe454373e137d6f37b010dddfe6ba6e142dd0bacf11567c57d9974b481730bb37814",
+        "026b5e3394011e414243444531323334352e636f6d2e6578616d706c652e707573686170702096cb0240717d172ece93cab136bcbe93921467fc5b6dd93d7c6aed85ce48fe4521020bfc26dec5efffcd4aa5befd697c41a853fb6b6b12077707fa519c748df4",
+        "026b5e3394011e414243444531323334352e636f6d2e6578616d706c652e707573686170702096cb0240717d172ece93cab136bcbe93921467fc5b6dd93d7c6aed85ce48fe4510c0a10bd5d996f4ef2278d9223818b5501449d9f0c5b106ffe111e354031c70",
+        "026b5e3394011e414243444531323334352e636f6d2e6578616d706c652e707573686170702096cb0240717d172ece93cab136bcbe93921467fc5b6dd93d7c6aed85ce48fe45aa7aaf027c2c9701ee16e4076735a06f67216449826139c06c12d1a0dc650d63",
+        "026b5e3394011e414243444531323334352e636f6d2e6578616d706c652e707573686170702096cb0240717d172ece93cab136bcbe93921467fc5b6dd93d7c6aed85ce48fe45cb04dbcbb468f684c436e1573b8143bff55e49419221eceee95b7f3d98cc737e",
+        "026b5e3394011e414243444531323334352e636f6d2e6578616d706c652e707573686170702096cb0240717d172ece93cab136bcbe93921467fc5b6dd93d7c6aed85ce48fe45ddb0ea11d77df03479a76e3390a356cd51d7f8787560d920cf2817bce5739e81",
+        "026b5e3394011e414243444531323334352e636f6d2e6578616d706c652e707573686170702096cb0240717d172ece93cab136bcbe93921467fc5b6dd93d7c6aed85ce48fe457a28e2daf9318eb04935cf98167fae21e854c9c2cd276c883b66321e01b59a65",
+        "026b5e3394011e414243444531323334352e636f6d2e6578616d706c652e707573686170702096cb0240717d172ece93cab136bcbe93921467fc5b6dd93d7c6aed85ce48fe45290534484b5971e7a0ce6e946b9a47b61df95f2ef3b0eea919bc5badda611549",
+        "026b5e3394011e414243444531323334352e636f6d2e6578616d706c652e707573686170702096cb0240717d172ece93cab136bcbe93921467fc5b6dd93d7c6aed85ce48fe456c8133fc52bd4fca02b46797b4f050150c022991fe47a08ab70726f5105fcd55",
+        "026b5e3394011e414243444531323334352e636f6d2e6578616d706c652e707573686170702096cb0240717d172ece93cab136bcbe93921467fc5b6dd93d7c6aed85ce48fe45db7ffc34eefb96eafb299164156cdb68861aac14d317fe5eee70c3379c390be3",
+        "026b5e3394011e414243444531323334352e636f6d2e6578616d706c652e707573686170702096cb0240717d172ece93cab136bcbe93921467fc5b6dd93d7c6aed85ce48fe45289de88969e72d6cc071213011560eb6dbf588a02955a9015031cd63c280f664",
+        "026b5e3394011e414243444531323334352e636f6d2e6578616d706c652e707573686170702096cb0240717d172ece93cab136bcbe93921467fc5b6dd93d7c6aed85ce48fe45ab611379141e03c8f524a66f4f0161045eb50aed8466465dcfc17e2dafc619e9",
+        "026b5e3394011e414243444531323334352e636f6d2e6578616d706c652e707573686170702096cb0240717d172ece93cab136bcbe93921467fc5b6dd93d7c6aed85ce48fe45ced0b8b86bfe371d1ebcc12fe3043bc3c598fc269e9b7ab0fdac07f2dbd41681",
+        "026b5e3394011e414243444531323334352e636f6d2e6578616d706c652e707573686170702096cb0240717d172ece93cab136bcbe93921467fc5b6dd93d7c6aed85ce48fe45fb00cca7fe46a71e1e555c1356ea27056c50ee912118090756e3d16a5fe019df",
+        "026b5e3394011e414243444531323334352e636f6d2e6578616d706c652e707573686170702096cb0240717d172ece93cab136bcbe93921467fc5b6dd93d7c6aed85ce48fe45d99882f5f38913cdd692230b8ab80010ca376d17271014b1a77d734172d8653c",
+        "026b5e3394011e414243444531323334352e636f6d2e6578616d706c652e707573686170702096cb0240717d172ece93cab136bcbe93921467fc5b6dd93d7c6aed85ce48fe45c060de13a5b93f8a867cb8512e0dd5cc1986bf2e8c5a22bf68c8aa98291c26d5",
+        "026b5e3394011e414243444531323334352e636f6d2e6578616d706c652e707573686170702096cb0240717d172ece93cab136bcbe93921467fc5b6dd93d7c6aed85ce48fe455e78331541a3b9762eaaa1bd0e8c4b2ef31b8f28dd73bf40c14115e292994797",
+        "026b5e3394011e414243444531323334352e636f6d2e6578616d706c652e707573686170702096cb0240717d172ece93cab136bcbe93921467fc5b6dd93d7c6aed85ce48fe451a963671927bda154e39d00dee4ad29e79029d94bbc94fc970bd9f1c7d0731f8"
+      ]
+    },
+    "mints": [
+      {
+        "name": "at v2, by an attested key from v1",
+        "route": "/v2/mint",
+        "request": {
+          "attestedKey": "AQLQOfNHVZmcAR5VnCmAw2que-8uVIItK3USnjJ2NNmAZLK2tT8oElJT_LqigZpzhSrztKwLBv2s7TvwKB61hrUWxzdCfbToqB4CUJtzXaFCV5abOkNkY4Wfs_fVCvZOouMaHx4gBTVINP7_JPJMYRXhPGlmj3Y325Rlv-zX06RjcwgZmA",
+          "assertion": "omlzaWduYXR1cmVYRjBEAiBWfbP4iXUpE0G5YJVhiH8oBFl1wVwF42iDXKDiS9wWfQIgUpD8uwq7GyGeZMuLvUV5YDqbUZDNmjjECQpTS9b_ISlxYXV0aGVudGljYXRvckRhdGFYJYlqxos0kKyoU4XcGB8hViA5vZEwyWg6EYkl1kmQ_SpTQAAAAAE",
+          "clientData": "{\"v\":2,\"challenge\":\"AQLGxHen6tYj92pWbT2g1PJnsRxAPPJc6KKtD9CSBAO3TOnb1u85biV5Z7itzApSnu4x\",\"apnsToken\":\"96cb0240717d172ece93cab136bcbe93921467fc5b6dd93d7c6aed85ce48fe45\",\"apnsEnvironment\":\"production\",\"senderKeys\":[\"BNFTrNiZ_PFpZPswaVeLcZwJnjb4gzpTHAK9QGaD9mU\",\"mjLdBtj2DSsp4vMtEaJe1KeWI5VPHJGKl0kYCQKD40U\",\"Q3PhN9bzewEN3f5rpuFC3Qus8RVnxX2ZdLSBcwuzeBQ\",\"IQIL_Cbexe__zUqlvv1pfEGoU_traxIHdwf6UZx0jfQ\",\"EMChC9XZlvTvInjZIjgYtVAUSdnwxbEG_-ER41QDHHA\",\"qnqvAnwslwHuFuQHZzWgb2chZEmCYTnAbBLRoNxlDWM\",\"ywTby7Ro9oTENuFXO4FDv_VeSUGSIezu6Vt_PZjMc34\",\"3bDqEdd98DR5p24zkKNWzVHX-Hh1YNkgzygXvOVznoE\",\"eiji2vkxjrBJNc-YFn-uIehUycLNJ2yIO2YyHgG1mmU\",\"KQU0SEtZceegzm6Ua5pHth35Xy7zsO6pGbxbrdphFUk\",\"bIEz_FK9T8oCtGeXtPBQFQwCKZH-R6CKtwcm9RBfzVU\",\"23_8NO77lur7KZFkFWzbaIYarBTTF_5e7nDDN5w5C-M\",\"KJ3oiWnnLWzAcSEwEVYOttv1iKApVakBUDHNY8KA9mQ\",\"q2ETeRQeA8j1JKZvTwFhBF61Cu2EZkZdz8F-La_GGek\",\"ztC4uGv-Nx0evMEv4wQ7w8WY_Caem3qw_awH8tvUFoE\",\"-wDMp_5Gpx4eVVwTVuonBWxQ7pEhGAkHVuPRal_gGd8\",\"2ZiC9fOJE83WkiMLirgAEMo3bRcnEBSxp31zQXLYZTw\",\"wGDeE6W5P4qGfLhRLg3VzBmGvy6MWiK_aMiqmCkcJtU\",\"XngzFUGjuXYuqqG9DoxLLvMbjyjdc79AwUEV4pKZR5c\",\"GpY2cZJ72hVOOdAN7krSnnkCnZS7yU_JcL2fHH0HMfg\"]}"
+        },
+        "status": 200,
+        "handleLayoutsHex": [
+          "026b5e3394011e414243444531323334352e636f6d2e6578616d706c652e707573686170702096cb0240717d172ece93cab136bcbe93921467fc5b6dd93d7c6aed85ce48fe4504d153acd899fcf16964fb3069578b719c099e36f8833a531c02bd406683f665",
+          "026b5e3394011e414243444531323334352e636f6d2e6578616d706c652e707573686170702096cb0240717d172ece93cab136bcbe93921467fc5b6dd93d7c6aed85ce48fe459a32dd06d8f60d2b29e2f32d11a25ed4a79623954f1c918a974918090283e345",
+          "026b5e3394011e414243444531323334352e636f6d2e6578616d706c652e707573686170702096cb0240717d172ece93cab136bcbe93921467fc5b6dd93d7c6aed85ce48fe454373e137d6f37b010dddfe6ba6e142dd0bacf11567c57d9974b481730bb37814",
+          "026b5e3394011e414243444531323334352e636f6d2e6578616d706c652e707573686170702096cb0240717d172ece93cab136bcbe93921467fc5b6dd93d7c6aed85ce48fe4521020bfc26dec5efffcd4aa5befd697c41a853fb6b6b12077707fa519c748df4",
+          "026b5e3394011e414243444531323334352e636f6d2e6578616d706c652e707573686170702096cb0240717d172ece93cab136bcbe93921467fc5b6dd93d7c6aed85ce48fe4510c0a10bd5d996f4ef2278d9223818b5501449d9f0c5b106ffe111e354031c70",
+          "026b5e3394011e414243444531323334352e636f6d2e6578616d706c652e707573686170702096cb0240717d172ece93cab136bcbe93921467fc5b6dd93d7c6aed85ce48fe45aa7aaf027c2c9701ee16e4076735a06f67216449826139c06c12d1a0dc650d63",
+          "026b5e3394011e414243444531323334352e636f6d2e6578616d706c652e707573686170702096cb0240717d172ece93cab136bcbe93921467fc5b6dd93d7c6aed85ce48fe45cb04dbcbb468f684c436e1573b8143bff55e49419221eceee95b7f3d98cc737e",
+          "026b5e3394011e414243444531323334352e636f6d2e6578616d706c652e707573686170702096cb0240717d172ece93cab136bcbe93921467fc5b6dd93d7c6aed85ce48fe45ddb0ea11d77df03479a76e3390a356cd51d7f8787560d920cf2817bce5739e81",
+          "026b5e3394011e414243444531323334352e636f6d2e6578616d706c652e707573686170702096cb0240717d172ece93cab136bcbe93921467fc5b6dd93d7c6aed85ce48fe457a28e2daf9318eb04935cf98167fae21e854c9c2cd276c883b66321e01b59a65",
+          "026b5e3394011e414243444531323334352e636f6d2e6578616d706c652e707573686170702096cb0240717d172ece93cab136bcbe93921467fc5b6dd93d7c6aed85ce48fe45290534484b5971e7a0ce6e946b9a47b61df95f2ef3b0eea919bc5badda611549",
+          "026b5e3394011e414243444531323334352e636f6d2e6578616d706c652e707573686170702096cb0240717d172ece93cab136bcbe93921467fc5b6dd93d7c6aed85ce48fe456c8133fc52bd4fca02b46797b4f050150c022991fe47a08ab70726f5105fcd55",
+          "026b5e3394011e414243444531323334352e636f6d2e6578616d706c652e707573686170702096cb0240717d172ece93cab136bcbe93921467fc5b6dd93d7c6aed85ce48fe45db7ffc34eefb96eafb299164156cdb68861aac14d317fe5eee70c3379c390be3",
+          "026b5e3394011e414243444531323334352e636f6d2e6578616d706c652e707573686170702096cb0240717d172ece93cab136bcbe93921467fc5b6dd93d7c6aed85ce48fe45289de88969e72d6cc071213011560eb6dbf588a02955a9015031cd63c280f664",
+          "026b5e3394011e414243444531323334352e636f6d2e6578616d706c652e707573686170702096cb0240717d172ece93cab136bcbe93921467fc5b6dd93d7c6aed85ce48fe45ab611379141e03c8f524a66f4f0161045eb50aed8466465dcfc17e2dafc619e9",
+          "026b5e3394011e414243444531323334352e636f6d2e6578616d706c652e707573686170702096cb0240717d172ece93cab136bcbe93921467fc5b6dd93d7c6aed85ce48fe45ced0b8b86bfe371d1ebcc12fe3043bc3c598fc269e9b7ab0fdac07f2dbd41681",
+          "026b5e3394011e414243444531323334352e636f6d2e6578616d706c652e707573686170702096cb0240717d172ece93cab136bcbe93921467fc5b6dd93d7c6aed85ce48fe45fb00cca7fe46a71e1e555c1356ea27056c50ee912118090756e3d16a5fe019df",
+          "026b5e3394011e414243444531323334352e636f6d2e6578616d706c652e707573686170702096cb0240717d172ece93cab136bcbe93921467fc5b6dd93d7c6aed85ce48fe45d99882f5f38913cdd692230b8ab80010ca376d17271014b1a77d734172d8653c",
+          "026b5e3394011e414243444531323334352e636f6d2e6578616d706c652e707573686170702096cb0240717d172ece93cab136bcbe93921467fc5b6dd93d7c6aed85ce48fe45c060de13a5b93f8a867cb8512e0dd5cc1986bf2e8c5a22bf68c8aa98291c26d5",
+          "026b5e3394011e414243444531323334352e636f6d2e6578616d706c652e707573686170702096cb0240717d172ece93cab136bcbe93921467fc5b6dd93d7c6aed85ce48fe455e78331541a3b9762eaaa1bd0e8c4b2ef31b8f28dd73bf40c14115e292994797",
+          "026b5e3394011e414243444531323334352e636f6d2e6578616d706c652e707573686170702096cb0240717d172ece93cab136bcbe93921467fc5b6dd93d7c6aed85ce48fe451a963671927bda154e39d00dee4ad29e79029d94bbc94fc970bd9f1c7d0731f8"
+        ]
+      },
+      {
+        "name": "at v1, by an attested key from v2",
+        "route": "/v1/mint",
+        "request": {
+          "attestedKey": "AQJo9EyRLaEkzS4rSpzN5xHdIctYR9K16jNLsG9hG45slz9hMBD-MwnKQ-avac_sHOAZUqoI2siT1tl6yHtrs14O_ViY6lSsP18qcg9ofmVtE_zf89DZ0UbEkbvx6zddJnzdpOVJeTeqqfwId1QZkr_g4G3HxfACPSHCcov6mAtGyW-NHA",
+          "assertion": "omlzaWduYXR1cmVYRjBEAiA23sPfr7bZrDIyLI3uz-kWpPINJoleO4er3VGJVDW2VAIgAwG00ro_4922BPP0AEC4Y-_Th6tlXvNf1PlpUjGojb1xYXV0aGVudGljYXRvckRhdGFYJYlqxos0kKyoU4XcGB8hViA5vZEwyWg6EYkl1kmQ_SpTQAAAAAE",
+          "clientData": "{\"v\":1,\"challenge\":\"AQLGxHen6tYj92pWbT2g1PJnsRxAPPJc6KKtD9CSBAO3TOnb1u85biV5Z7itzApSnu4x\",\"apnsToken\":\"96cb0240717d172ece93cab136bcbe93921467fc5b6dd93d7c6aed85ce48fe45\",\"apnsEnvironment\":\"production\",\"handles\":2}"
+        },
+        "status": 200,
+        "handleLayoutsHex": [
+          "016b5e3394011e414243444531323334352e636f6d2e6578616d706c652e707573686170702096cb0240717d172ece93cab136bcbe93921467fc5b6dd93d7c6aed85ce48fe45",
+          "016b5e3394011e414243444531323334352e636f6d2e6578616d706c652e707573686170702096cb0240717d172ece93cab136bcbe93921467fc5b6dd93d7c6aed85ce48fe45"
+        ]
+      },
+      {
+        "name": "client data v1 at v2",
+        "route": "/v2/mint",
+        "request": {
+          "attestedKey": "AQLQOfNHVZmcAR5VnCmAw2que-8uVIItK3USnjJ2NNmAZLK2tT8oElJT_LqigZpzhSrztKwLBv2s7TvwKB61hrUWxzdCfbToqB4CUJtzXaFCV5abOkNkY4Wfs_fVCvZOouMaHx4gBTVINP7_JPJMYRXhPGlmj3Y325Rlv-zX06RjcwgZmA",
+          "assertion": "omlzaWduYXR1cmVYRjBEAiA23sPfr7bZrDIyLI3uz-kWpPINJoleO4er3VGJVDW2VAIgAwG00ro_4922BPP0AEC4Y-_Th6tlXvNf1PlpUjGojb1xYXV0aGVudGljYXRvckRhdGFYJYlqxos0kKyoU4XcGB8hViA5vZEwyWg6EYkl1kmQ_SpTQAAAAAE",
+          "clientData": "{\"v\":1,\"challenge\":\"AQLGxHen6tYj92pWbT2g1PJnsRxAPPJc6KKtD9CSBAO3TOnb1u85biV5Z7itzApSnu4x\",\"apnsToken\":\"96cb0240717d172ece93cab136bcbe93921467fc5b6dd93d7c6aed85ce48fe45\",\"apnsEnvironment\":\"production\",\"handles\":2}"
+        },
+        "status": 400,
+        "error": "bad_request"
+      },
+      {
+        "name": "client data v2 at v1",
+        "route": "/v1/mint",
+        "request": {
+          "attestedKey": "AQJo9EyRLaEkzS4rSpzN5xHdIctYR9K16jNLsG9hG45slz9hMBD-MwnKQ-avac_sHOAZUqoI2siT1tl6yHtrs14O_ViY6lSsP18qcg9ofmVtE_zf89DZ0UbEkbvx6zddJnzdpOVJeTeqqfwId1QZkr_g4G3HxfACPSHCcov6mAtGyW-NHA",
+          "assertion": "omlzaWduYXR1cmVYRjBEAiBWfbP4iXUpE0G5YJVhiH8oBFl1wVwF42iDXKDiS9wWfQIgUpD8uwq7GyGeZMuLvUV5YDqbUZDNmjjECQpTS9b_ISlxYXV0aGVudGljYXRvckRhdGFYJYlqxos0kKyoU4XcGB8hViA5vZEwyWg6EYkl1kmQ_SpTQAAAAAE",
+          "clientData": "{\"v\":2,\"challenge\":\"AQLGxHen6tYj92pWbT2g1PJnsRxAPPJc6KKtD9CSBAO3TOnb1u85biV5Z7itzApSnu4x\",\"apnsToken\":\"96cb0240717d172ece93cab136bcbe93921467fc5b6dd93d7c6aed85ce48fe45\",\"apnsEnvironment\":\"production\",\"senderKeys\":[\"BNFTrNiZ_PFpZPswaVeLcZwJnjb4gzpTHAK9QGaD9mU\",\"mjLdBtj2DSsp4vMtEaJe1KeWI5VPHJGKl0kYCQKD40U\",\"Q3PhN9bzewEN3f5rpuFC3Qus8RVnxX2ZdLSBcwuzeBQ\",\"IQIL_Cbexe__zUqlvv1pfEGoU_traxIHdwf6UZx0jfQ\",\"EMChC9XZlvTvInjZIjgYtVAUSdnwxbEG_-ER41QDHHA\",\"qnqvAnwslwHuFuQHZzWgb2chZEmCYTnAbBLRoNxlDWM\",\"ywTby7Ro9oTENuFXO4FDv_VeSUGSIezu6Vt_PZjMc34\",\"3bDqEdd98DR5p24zkKNWzVHX-Hh1YNkgzygXvOVznoE\",\"eiji2vkxjrBJNc-YFn-uIehUycLNJ2yIO2YyHgG1mmU\",\"KQU0SEtZceegzm6Ua5pHth35Xy7zsO6pGbxbrdphFUk\",\"bIEz_FK9T8oCtGeXtPBQFQwCKZH-R6CKtwcm9RBfzVU\",\"23_8NO77lur7KZFkFWzbaIYarBTTF_5e7nDDN5w5C-M\",\"KJ3oiWnnLWzAcSEwEVYOttv1iKApVakBUDHNY8KA9mQ\",\"q2ETeRQeA8j1JKZvTwFhBF61Cu2EZkZdz8F-La_GGek\",\"ztC4uGv-Nx0evMEv4wQ7w8WY_Caem3qw_awH8tvUFoE\",\"-wDMp_5Gpx4eVVwTVuonBWxQ7pEhGAkHVuPRal_gGd8\",\"2ZiC9fOJE83WkiMLirgAEMo3bRcnEBSxp31zQXLYZTw\",\"wGDeE6W5P4qGfLhRLg3VzBmGvy6MWiK_aMiqmCkcJtU\",\"XngzFUGjuXYuqqG9DoxLLvMbjyjdc79AwUEV4pKZR5c\",\"GpY2cZJ72hVOOdAN7krSnnkCnZS7yU_JcL2fHH0HMfg\"]}"
+        },
+        "status": 400,
+        "error": "bad_request"
+      }
+    ]
+  },
   "signature": {
     "privateSeedHex": "be5ed45ba268798a537692bb8eeb2bd25f0be8b22637e4bb9bed2edf83c3dd29",
     "publicKey": "9gsEfYHKGdIMLWljox3MPAtsQmyiRGIGwnheY6cmlUg",
@@ -1078,6 +1183,38 @@
               "apns-priority": "10"
             },
             "payload": "{\"aps\":{\"alert\":{\"title\":\"Example\",\"body\":\"New message\"},\"mutable-content\":1,\"sound\":\"default\"},\"sealed\":\"ASh8vQePYeRaVjPvzhb1cGlV7vslgAFF1EXSeGuyN8Ni9kTyGblF7FmIwP6iKllBbe5UBmymLQ5YGS0sa_AKL5jJgJiAATCvDRpt8qC_bx8339NfPSgr0-qj6YcAp3hj1aGWwD1kmhHdQq0KWXbUx8UNZiWCRDU6rPrNh7glTslAg0oOy8NvdEKxZxboWS8GsuRl6S6evi0bZC-v4SPMMG6x60ahD7DyHGBGDzmcUI9CtbTaIsWsbsKdCBAKOg2_84-rTz-734rBK7g3onPpSr6epa-VK42R4LkLp-lPARIknAG5h8rqt8uZRhmo6A4hZBCt_LNrIFq6LAwdz6yDDiF4OQZNtToQQzuJ9I-1-yFn_dNovOJVntD7iH94Y5Q0WEUKWQqSrQzatXpcaz5LU74\"}"
+          },
+          {
+            "handle": "AQKvBgvTNF7UAmU73x66mI6nhDpaBtWI4v4L45FiMhFD7ByRxFNd6xTSOFj76DJMurmwC-P3-VJNzobXZHYXmsSfJJYG8S8NcnKUo75Zfp0Z5DdxqzGKoAq9_qBkzHkSmxcf5A",
+            "headers": {
+              "apns-push-type": "background",
+              "apns-priority": "5"
+            },
+            "payload": "{\"aps\":{\"content-available\":1},\"\\ud800\":\"a\"}"
+          },
+          {
+            "handle": "AQKvBgvTNF7UAmU73x66mI6nhDpaBtWI4v4L45FiMhFD7ByRxFNd6xTSOFj76DJMurmwC-P3-VJNzobXZHYXmsSfJJYG8S8NcnKUo75Zfp0Z5DdxqzGKoAq9_qBkzHkSmxcf5A",
+            "headers": {
+              "apns-push-type": "background",
+              "apns-priority": "5"
+            },
+            "payload": "{\"aps\":{\"content-available\":1},\"v\":{\"w\":[\"\\udc00\"]}}"
+          },
+          {
+            "handle": "AQKvBgvTNF7UAmU73x66mI6nhDpaBtWI4v4L45FiMhFD7ByRxFNd6xTSOFj76DJMurmwC-P3-VJNzobXZHYXmsSfJJYG8S8NcnKUo75Zfp0Z5DdxqzGKoAq9_qBkzHkSmxcf5A",
+            "headers": {
+              "apns-push-type": "background",
+              "apns-priority": "5"
+            },
+            "payload": "{\"aps\":{\"content-available\":1},\"v\":[{\"w\\u0000\":1}]}"
+          },
+          {
+            "handle": "AQKvBgvTNF7UAmU73x66mI6nhDpaBtWI4v4L45FiMhFD7ByRxFNd6xTSOFj76DJMurmwC-P3-VJNzobXZHYXmsSfJJYG8S8NcnKUo75Zfp0Z5DdxqzGKoAq9_qBkzHkSmxcf5A",
+            "headers": {
+              "apns-push-type": "background",
+              "apns-priority": "5"
+            },
+            "payload": "{\"aps\":{\"content-available\":1},\"v\":\"\\u0000\"}"
           }
         ]
       },
@@ -1106,7 +1243,11 @@
         "another push type's topic",
         "another push type's topic, by a keyed handle",
         "alert, which this instance doesn't take",
-        "alert with a keyless handle"
+        "alert with a keyless handle",
+        "a lone surrogate in a key, escaped",
+        "a lone surrogate below the first level",
+        "a key with a NUL in it below the first level",
+        "a NUL in a value"
       ],
       "appleRequests": [
         {
@@ -1170,6 +1311,19 @@
             "apns-topic": "com.example.pushapp"
           },
           "body": "{\"aps\":{\"content-available\":1},\"sealed\":\"ASh8vQePYeRaVjPvzhb1cGlV7vslgAFF1EXSeGuyN8Ni9kTyGblF7FmIwP6iKllBbe5UBmymLQ5YGS0sa_AKL5jJgJiAATCvDRpt8qC_bx8339NfPSgr0-qj6YcAp3hj1aGWwD1kmhHdQq0KWXbUx8UNZiWCRDU6rPrNh7glTslAg0oOy8NvdEKxZxboWS8GsuRl6S6evi0bZC-v4SPMMG6x60ahD7DyHGBGDzmcUI9CtbTaIsWsbsKdCBAKOg2_84-rTz-734rBK7g3onPpSr6epa-VK42R4LkLp-lPARIknAG5h8rqt8uZRhmo6A4hZBCt_LNrIFq6LAwdz6yDDiF4OQZNtToQQzuJ9I-1-yFn_dNovOJVntD7iH94Y5Q0WEUKWQqSrQzatXpcaz5LU74\"}",
+          "appleAnswers": {
+            "status": 200
+          }
+        },
+        {
+          "notification": 28,
+          "url": "https://api.push.apple.com/3/device/6a60e1b834e795b2a17d785e39b413fc8888ba336c7bc1c18543e8244dde1ac0",
+          "headers": {
+            "apns-push-type": "background",
+            "apns-priority": "5",
+            "apns-topic": "com.example.pushapp"
+          },
+          "body": "{\"aps\":{\"content-available\":1},\"v\":\"\\u0000\"}",
           "appleAnswers": {
             "status": 200
           }
@@ -1256,6 +1410,19 @@
           },
           {
             "error": "not_allowed"
+          },
+          {
+            "error": "not_allowed"
+          },
+          {
+            "error": "not_allowed"
+          },
+          {
+            "error": "not_allowed"
+          },
+          {
+            "status": 200,
+            "apns-id": "<Apple's>"
           }
         ]
       }
@@ -2770,6 +2937,113 @@
       }
     },
     {
+      "name": "one push for each device, and Apple says wait",
+      "about": "`onePerDevice`. The one that stands for the others gives them its `retryAfter` too.",
+      "settings": {
+        "PUSH_TYPES": "*",
+        "SEALED_ONLY": false,
+        "OUTER_ALERT": null,
+        "sendBudget": 100,
+        "maxOpen": 100
+      },
+      "request": {
+        "notifications": [
+          {
+            "handle": "AQIq8W0AyJxhEqL1UZ5Dmt8fYGrvFDQ6wXhDlQAI3LFPeakyaCWaJmGgU5BDFYWKIPlU-QURPD93a7vH99Ge1_MJGeGvhrhFfqIBs0RIj9st-gDVniY7ONbXQ-rASJBN-bsgc6CXY99Jk2Xb_VqhQZL1_yYdXoALCiZ46i4098Eo91Pw",
+            "headers": {
+              "apns-push-type": "background",
+              "apns-priority": "5"
+            },
+            "payload": "{\"aps\":{\"content-available\":1},\"sealed\":\"ASh8vQePYeRaVjPvzhb1cGlV7vslgAFF1EXSeGuyN8Ni9kTyGblF7FmIwP6iKllBbe5UBmymLQ5YGS0sa_AKL5jJgJiAATCvDRpt8qC_bx8339NfPSgr0-qj6YcAp3hj1aGWwD1kmhHdQq0KWXbUx8UNZiWCRDU6rPrNh7glTslAg0oOy8NvdEKxZxboWS8GsuRl6S6evi0bZC-v4SPMMG6x60ahD7DyHGBGDzmcUI9CtbTaIsWsbsKdCBAKOg2_84-rTz-734rBK7g3onPpSr6epa-VK42R4LkLp-lPARIknAG5h8rqt8uZRhmo6A4hZBCt_LNrIFq6LAwdz6yDDiF4OQZNtToQQzuJ9I-1-yFn_dNovOJVntD7iH94Y5Q0WEUKWQqSrQzatXpcaz5LU74\"}",
+            "signature": "1796151700.k8eHmFsVAsJIuh_n2kFzrCjzVJoo15BUR5wYNeE85oRm1uXd000EK9gLc0hDTyzOZCgeTBmSssKOwTKsSCd3AA"
+          },
+          {
+            "handle": "AQLqSaQzmFxpJoeU7nqOu6_pbD0tOy6SK0OszbbavJ560gI_Hd5MS6juUYuUXbnf7lnObSZ8Ya73lctFjmj-LMnQDjKc5lJN2oV_FhNYewhEIef9UCBJNAOvs5xGx8x3hHA7_zygXbbeS0KiDR53cNPTkW_752StlZJW5Eyi7nFNV5fh",
+            "headers": {
+              "apns-push-type": "background",
+              "apns-priority": "5"
+            },
+            "payload": "{\"aps\":{\"content-available\":1},\"sealed\":\"ASh8vQePYeRaVjPvzhb1cGlV7vslgAFF1EXSeGuyN8Ni9kTyGblF7FmIwP6iKllBbe5UBmymLQ5YGS0sa_AKL5jJgJiAATCvDRpt8qC_bx8339NfPSgr0-qj6YcAp3hj1aGWwD1kmhHdQq0KWXbUx8UNZiWCRDU6rPrNh7glTslAg0oOy8NvdEKxZxboWS8GsuRl6S6evi0bZC-v4SPMMG6x60ahD7DyHGBGDzmcUI9CtbTaIsWsbsKdCBAKOg2_84-rTz-734rBK7g3onPpSr6epa-VK42R4LkLp-lPARIknAG5h8rqt8uZRhmo6A4hZBCt_LNrIFq6LAwdz6yDDiF4OQZNtToQQzuJ9I-1-yFn_dNovOJVntD7iH94Y5Q0WEUKWQqSrQzatXpcaz5LU74\"}",
+            "signature": "1796151700.h241Sy80pGr1m4yFkXUA4Zw-RELBMNtRMLWiSA9VY1WUCiSSZ9FmuVSqJmQcQwugJfWIPGNn1UrR2BRfCdqtCQ"
+          },
+          {
+            "handle": "AQLrjWUEbxC2QmMM9yPjMDLIBye6RHW4i_NsHqQcKzGmB-Sm-OxvorclooVTAW4P_MwXKDE8Q5yAb_c0lRhJ8TUKBO-HDFv2we7Vb_W2A8-FH3dhzZ-VI7VcqnYO8HNcfrBK5wAm37bXL6QTuHhoRTkbALLj8owONyJf9kSxfhRDVer_",
+            "headers": {
+              "apns-push-type": "background",
+              "apns-priority": "5"
+            },
+            "payload": "{\"aps\":{\"content-available\":1},\"sealed\":\"ASh8vQePYeRaVjPvzhb1cGlV7vslgAFF1EXSeGuyN8Ni9kTyGblF7FmIwP6iKllBbe5UBmymLQ5YGS0sa_AKL5jJgJiAATCvDRpt8qC_bx8339NfPSgr0-qj6YcAp3hj1aGWwD1kmhHdQq0KWXbUx8UNZiWCRDU6rPrNh7glTslAg0oOy8NvdEKxZxboWS8GsuRl6S6evi0bZC-v4SPMMG6x60ahD7DyHGBGDzmcUI9CtbTaIsWsbsKdCBAKOg2_84-rTz-734rBK7g3onPpSr6epa-VK42R4LkLp-lPARIknAG5h8rqt8uZRhmo6A4hZBCt_LNrIFq6LAwdz6yDDiF4OQZNtToQQzuJ9I-1-yFn_dNovOJVntD7iH94Y5Q0WEUKWQqSrQzatXpcaz5LU74\"}",
+            "signature": "1796151700.1pR6sbFR8yglAsgVyIC5UArzZ5ugKlhqXvqrR33bEqCPv2bugIZOMQi_qarGSumaG3298hEWgQDOUqL2__CXCw"
+          }
+        ],
+        "onePerDevice": true
+      },
+      "notes": [
+        "phone A: sent",
+        "phone B: sent",
+        "phone A by its other handle: takes the first one's answer, `retryAfter` and all"
+      ],
+      "appleStub": {
+        "96cb0240717d172ece93cab136bcbe93921467fc5b6dd93d7c6aed85ce48fe45": {
+          "status": 429,
+          "reason": "TooManyRequests"
+        },
+        "79476f7ab1d823835a98781e2dcc7684165387c2976fd93312a39460f80425d9": {
+          "status": 503,
+          "reason": "ServiceUnavailable"
+        }
+      },
+      "appleRequests": [
+        {
+          "notification": 0,
+          "url": "https://api.push.apple.com/3/device/96cb0240717d172ece93cab136bcbe93921467fc5b6dd93d7c6aed85ce48fe45",
+          "headers": {
+            "apns-push-type": "background",
+            "apns-priority": "5",
+            "apns-topic": "com.example.pushapp"
+          },
+          "body": "{\"aps\":{\"content-available\":1},\"sealed\":\"ASh8vQePYeRaVjPvzhb1cGlV7vslgAFF1EXSeGuyN8Ni9kTyGblF7FmIwP6iKllBbe5UBmymLQ5YGS0sa_AKL5jJgJiAATCvDRpt8qC_bx8339NfPSgr0-qj6YcAp3hj1aGWwD1kmhHdQq0KWXbUx8UNZiWCRDU6rPrNh7glTslAg0oOy8NvdEKxZxboWS8GsuRl6S6evi0bZC-v4SPMMG6x60ahD7DyHGBGDzmcUI9CtbTaIsWsbsKdCBAKOg2_84-rTz-734rBK7g3onPpSr6epa-VK42R4LkLp-lPARIknAG5h8rqt8uZRhmo6A4hZBCt_LNrIFq6LAwdz6yDDiF4OQZNtToQQzuJ9I-1-yFn_dNovOJVntD7iH94Y5Q0WEUKWQqSrQzatXpcaz5LU74\"}",
+          "appleAnswers": {
+            "status": 429,
+            "reason": "TooManyRequests"
+          }
+        },
+        {
+          "notification": 1,
+          "url": "https://api.sandbox.push.apple.com/3/device/79476f7ab1d823835a98781e2dcc7684165387c2976fd93312a39460f80425d9",
+          "headers": {
+            "apns-push-type": "background",
+            "apns-priority": "5",
+            "apns-topic": "com.example.pushapp"
+          },
+          "body": "{\"aps\":{\"content-available\":1},\"sealed\":\"ASh8vQePYeRaVjPvzhb1cGlV7vslgAFF1EXSeGuyN8Ni9kTyGblF7FmIwP6iKllBbe5UBmymLQ5YGS0sa_AKL5jJgJiAATCvDRpt8qC_bx8339NfPSgr0-qj6YcAp3hj1aGWwD1kmhHdQq0KWXbUx8UNZiWCRDU6rPrNh7glTslAg0oOy8NvdEKxZxboWS8GsuRl6S6evi0bZC-v4SPMMG6x60ahD7DyHGBGDzmcUI9CtbTaIsWsbsKdCBAKOg2_84-rTz-734rBK7g3onPpSr6epa-VK42R4LkLp-lPARIknAG5h8rqt8uZRhmo6A4hZBCt_LNrIFq6LAwdz6yDDiF4OQZNtToQQzuJ9I-1-yFn_dNovOJVntD7iH94Y5Q0WEUKWQqSrQzatXpcaz5LU74\"}",
+          "appleAnswers": {
+            "status": 503,
+            "reason": "ServiceUnavailable"
+          }
+        }
+      ],
+      "response": {
+        "results": [
+          {
+            "status": 429,
+            "reason": "TooManyRequests",
+            "retryAfter": 1200
+          },
+          {
+            "status": 503,
+            "reason": "ServiceUnavailable",
+            "retryAfter": 60
+          },
+          {
+            "status": 429,
+            "reason": "TooManyRequests",
+            "retryAfter": 1200
+          }
+        ]
+      }
+    },
+    {
       "name": "the same without onePerDevice",
       "about": "`null` is the same as left out. Every one is sent, and has an `apns-id`.",
       "settings": {
@@ -2930,6 +3204,12 @@
       {
         "name": "101 notifications",
         "make": "the notification below, 101 times",
+        "status": 413,
+        "error": "too_many"
+      },
+      {
+        "name": "101 notifications, and a onePerDevice that is a string: the first check that fails",
+        "make": "the notification below, 101 times, with \"onePerDevice\": \"true\"",
         "status": 413,
         "error": "too_many"
       },

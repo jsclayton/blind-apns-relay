@@ -3,7 +3,7 @@
 // 1. Its Wrangler file turns Cloudflare's logs, traces, Logpush and tail Workers off, and declares no binding.
 // 2. Its source names no console, no storage and no execution context.
 // 3. Every route, driven to every outcome it has, runs under a watch. The watch records each use of a binding
-//    (KV, D1, R2, Durable Objects, Analytics Engine, a queue or anything else in `env` that isn't a § 13
+//    (KV, D1, R2, Durable Objects, Analytics Engine, a queue or anything else in `env` that isn't a § 13 or § 20
 //    setting), of the execution context (`waitUntil`, `passThroughOnException`), of the Cache API, each
 //    console call, each write to stdout or stderr, each request to anywhere but Apple, and each promise that
 //    fails with no one to catch it. The requests carry unique marker values: tokens, handles, blobs, an
@@ -24,6 +24,7 @@ import worker, { makeHandler } from "../src/index.ts";
 import { readSealConfig } from "../src/seal.ts";
 import { type KeyPair, keyFromLabel, makeAssertion, makeAttestation, makeAuthority, sha256, utf8 } from "./attest-kit.ts";
 import { APP_ID, ENV, NOW, OTHER_LISTED_APP_ID } from "./relay-env.ts";
+import { ALERT, type Note, QUIET, senderKey, signed } from "./v2-kit.ts";
 import { fromB64url, hex, toB64, toB64url } from "./vectors.ts";
 
 const ROOT = join(import.meta.dirname, "..");
@@ -161,8 +162,8 @@ function dump(v: unknown, seen = new Set<object>()): string {
 
 type Event = { kind: string; text: string };
 
-/** The § 13 settings: the only things in `env` the relay may read. */
-const SETTINGS = new Set(["APP_IDS", "SEAL_KEY_CURRENT", "SEAL_KEY_PREVIOUS", "SEAL_KEYS_RETIRED", "APNS_KEY", "APNS_KEY_ID", "APNS_TEAM_ID", "ALLOW_DEVELOPMENT", "ALLOWED_CATEGORIES", "ALLOW_NO_CATEGORY", "SEND_BUDGET", "MAX_OPEN", "BASE_PATH"]);
+/** The § 13 and § 20 settings: the only things in `env` the relay may read. */
+const SETTINGS = new Set(["APP_IDS", "SEAL_KEY_CURRENT", "SEAL_KEY_PREVIOUS", "SEAL_KEYS_RETIRED", "APNS_KEY", "APNS_KEY_ID", "APNS_TEAM_ID", "ALLOW_DEVELOPMENT", "ALLOWED_CATEGORIES", "ALLOW_NO_CATEGORY", "SEND_BUDGET", "MAX_OPEN", "BASE_PATH", "VERSIONS", "PUSH_TYPES", "SEALED_ONLY", "OUTER_ALERT"]);
 
 /** A binding, or a cache, that records every use: each property read, call and construction, at any depth. */
 function recorder(record: (e: Event) => void, kind: string, path: string): unknown {
@@ -653,6 +654,183 @@ async function driveEverything(d: Driver) {
   assert.deepEqual(viaWorker.body, { answers: ["accepted"], retryAfter: 0 });
 }
 
+/** The same for the v2 routes (§ 14, § 15), on an instance that serves them. */
+async function driveV2(d: Driver) {
+  const { markers, watch } = d;
+  const authority = await makeAuthority(NOW);
+  const appKey: KeyPair = await keyFromLabel("P-256", "blind-relay keeps-nothing test: an App Attest key, v2");
+  const relay = relayAt(authority.anchor, NOW);
+  const env: Env = { ...ENV, VERSIONS: "1,2", PUSH_TYPES: "background,alert" };
+  markers.bytes("the App Attest public key, v2", appKey.point);
+  const TOKEN = tokenFor("attest and mint, v2");
+  markers.bytes("the APNs token at attest and mint, v2", TOKEN);
+  const keys = Array.from({ length: 20 }, (_, i) => senderKey(`keeps nothing ${i}`));
+  for (const k of keys) markers.bytes("a sender's public key", k.publicKey);
+
+  // ----- what comes before the route -----
+  await d.refused(relay, "v2: a route while VERSIONS is 1", `/v2/push/${hex(TOKEN)}`, { status: 404, error: "unknown_version", supported: [1] });
+  await d.refused(relay, "v2: an unknown route", `/v2/${hex(TOKEN)}`, { status: 404, error: "not_found" }, { env });
+  for (const path of ["/v2/challenge", "/v2/attest", "/v2/mint", "/v2/push"]) {
+    await d.refused(relay, `v2: GET ${path}`, path, { status: 405, error: "method_not_allowed" }, { method: "GET", env });
+    await d.refused(relay, `v2: text/plain ${path}`, path, { status: 405, error: "method_not_allowed" }, { body: hex(TOKEN), contentType: "text/plain", env });
+    await d.refused(relay, `v2: a setting out of form ${path}`, path, { status: 503, error: "unavailable" }, { body: JSON.stringify({ token: hex(TOKEN) }), env: { ...env, SEALED_ONLY: "maybe" } });
+  }
+
+  // ----- challenge, attest and mint -----
+  const clientData = async (o: Record<string, unknown> = {}) => {
+    const a = await d.send(relay, "v2 challenge: issued", "/v2/challenge", { env });
+    assert.equal(a.status, 200, a.text);
+    const { challenge } = a.body as { challenge: string };
+    markers.text("a challenge", challenge);
+    const s = JSON.stringify({ v: 2, challenge, apnsToken: hex(TOKEN), apnsEnvironment: "production", senderKeys: keys.map((k) => toB64url(k.publicKey)), ...o });
+    markers.text("client data", s);
+    return s;
+  };
+  const attestBody = async (s: string) => {
+    const { attestation, keyId } = await makeAttestation({ authority, key: appKey, clientDataHash: sha256(utf8(s)), appId: APP_ID, now: NOW });
+    markers.bytes("an attestation", attestation);
+    return JSON.stringify({ keyId: toB64url(keyId), attestation: toB64url(attestation), clientData: s });
+  };
+  const mintBody = async (attestedKey: string, s: string) => {
+    const assertion = await makeAssertion({ key: appKey, clientDataHash: sha256(utf8(s)), appId: APP_ID });
+    markers.bytes("an assertion", assertion);
+    return JSON.stringify({ attestedKey, assertion: toB64url(assertion), clientData: s });
+  };
+  const attested = await d.send(relay, "v2 attest: accepted", "/v2/attest", { env, body: await attestBody(await clientData()) });
+  assert.equal(attested.status, 200, attested.text);
+  const { attestedKey, handles } = attested.body as { attestedKey: string; handles: string[] };
+  markers.text("the attested key", attestedKey);
+  for (const h of handles) markers.text("a handle from attest", h);
+  const minted = await d.send(relay, "v2 mint: accepted", "/v2/mint", { env, body: await mintBody(attestedKey, await clientData()) });
+  assert.equal(minted.status, 200, minted.text);
+  markers.text("the re-sealed attested key", (minted.body as { attestedKey: string }).attestedKey);
+  for (const h of (minted.body as { handles: string[] }).handles) markers.text("a handle from mint", h);
+  for (const [name, o] of [["client data v1", { v: 1, handles: 1 }], ["a repeated key", { senderKeys: Array(2).fill(toB64url(keys[0].publicKey)) }], ["a key of small order", { senderKeys: [toB64url(new Uint8Array(32))] }]] as const) {
+    const s = await clientData(o);
+    await d.refused(relay, `v2 attest: ${name}`, "/v2/attest", { status: 400, error: "bad_request" }, { env, body: await attestBody(s) });
+    await d.refused(relay, `v2 mint: ${name}`, "/v2/mint", { status: 400, error: "bad_request" }, { env, body: await mintBody(attestedKey, s) });
+  }
+
+  // ----- push: every result a notification can get -----
+  const words = (name: string) => {
+    const w = `words ${toB64url(label(`words ${name}`))}`;
+    markers.text(`the payload ${name}`, w);
+    return w;
+  };
+  const alertOf = (name: string) => JSON.stringify({ aps: { alert: words(name) } });
+  const silentOf = (name: string) => JSON.stringify({ aps: { "content-available": 1 }, mine: words(name) });
+  const deviceOf = async (name: string, o: { keyed?: boolean; expiresAt?: number } = {}) => {
+    const key = senderKey(`keeps nothing, ${name}`);
+    const token = tokenFor(`v2 ${name}`);
+    markers.bytes(`the APNs token ${name}`, token);
+    markers.bytes("a sender's public key", key.publicKey);
+    const ring = readSealConfig({ SEAL_KEY_CURRENT: ENV.SEAL_KEY_CURRENT as string })!;
+    const handle = await sealHandle(ring, { expiresAt: o.expiresAt ?? NOW + HANDLE_LIFE_S, apnsEnvironment: "production", appId: APP_ID, token, ...(o.keyed !== false && { senderKey: key.publicKey }) });
+    markers.text(`the handle ${name}`, handle);
+    return { key, handle, token: hex(token) };
+  };
+  type Device = Awaited<ReturnType<typeof deviceOf>>;
+  const note = (device: Device, payload: string, headers: Record<string, string> = ALERT, at = NOW): Note => {
+    const n = signed({ handle: device.handle, headers, payload }, device.key, at);
+    markers.text("a signature", n.signature!);
+    markers.text("a signature", n.signature!.split(".")[1]);
+    return n;
+  };
+  const reply = (status: number, reason: string, token: string): AppleReply => ({ status, body: JSON.stringify({ reason, timestamp: 1796151000123, echo: token }) });
+  const good = await deviceOf("accepted");
+  const gone = await deviceOf("gone");
+  const busy = await deviceOf("busy");
+  const lost = await deviceOf("lost");
+  const quiet = await deviceOf("keyless", { keyed: false });
+  const dead = await deviceOf("dead", { expiresAt: NOW - 1 });
+  watch.appleReplies = { ...watch.appleReplies, [good.token]: { status: 200 }, [quiet.token]: { status: 200 }, [gone.token]: reply(410, "Unregistered", gone.token), [busy.token]: reply(429, "TooManyRequests", busy.token), [lost.token]: { network: true } };
+  const collapseId = `collapse-${toB64url(label("collapse"))}`;
+  const apnsId = "5ec2e7a1-7e57-4c0d-9e57-ab5ec0dea173";
+  markers.text("the header apns-collapse-id", collapseId);
+  markers.text("the header apns-id", apnsId);
+  const topic = "com.example.elsewhere-marker";
+  markers.text("a refused topic", topic);
+  const forged = note(good, alertOf("forged"));
+  const notifications = [
+    note(good, alertOf("accepted"), { ...ALERT, "apns-collapse-id": collapseId, "apns-id": apnsId }),
+    note(gone, alertOf("gone")),
+    note(busy, alertOf("busy")),
+    note(lost, alertOf("lost")),
+    { handle: quiet.handle, headers: QUIET, payload: silentOf("keyless") },
+    { handle: quiet.handle, headers: ALERT, payload: alertOf("keyless") },
+    note(dead, alertOf("dead")),
+    { ...forged, payload: alertOf("changed") },
+    note(good, alertOf("old"), ALERT, NOW - 301),
+    note(good, alertOf("another topic"), { ...ALERT, "apns-topic": topic }),
+    note(good, `not JSON ${words("not JSON")}`),
+    note(good, alertOf("voip"), { "apns-push-type": "voip" }),
+    note(good, alertOf("past the window")),
+  ];
+  const sentBefore = watch.toApple.length;
+  const pushed = await d.send(relay, "v2 push: every result", "/v2/push", { env: { ...env, SEND_BUDGET: "5" }, body: JSON.stringify({ notifications }) });
+  const APPLES = "00000000-0000-0000-0000-000000000000";
+  assert.deepEqual(pushed.body, {
+    results: [
+      { status: 200, "apns-id": APPLES },
+      { status: 410, "apns-id": APPLES, reason: "Unregistered" },
+      { status: 429, "apns-id": APPLES, reason: "TooManyRequests", retryAfter: 1200 },
+      { error: "try_again", retryAfter: 60 },
+      { status: 200, "apns-id": APPLES },
+      { error: "not_allowed" },
+      { error: "handle_dead" },
+      { error: "signature" },
+      { error: "signature" },
+      { error: "bad_notification" },
+      { error: "bad_notification" },
+      { error: "not_allowed" },
+      { error: "try_again", retryAfter: 0 },
+    ],
+  });
+  assert.equal(watch.toApple.length - sentBefore, 5);
+
+  const twice = [1, 2].map(() => ({ handle: gone.handle, headers: QUIET, payload: silentOf("twice") })).map((n) => signed(n, gone.key));
+  const deduped = await d.send(relay, "v2 push: onePerDevice", "/v2/push", { env, body: JSON.stringify({ notifications: twice, onePerDevice: true }) });
+  assert.deepEqual(deduped.body, { results: Array(2).fill({ status: 410, reason: "Unregistered" }) });
+  const strict = { ...env, SEALED_ONLY: "true", OUTER_ALERT: `{"body":"New message"}` };
+  const unsealed = await d.send(relay, "v2 push: SEALED_ONLY", "/v2/push", { env: strict, body: JSON.stringify({ notifications: [note(good, alertOf("unsealed"))] }) });
+  assert.deepEqual(unsealed.body, { results: [{ error: "not_allowed" }] });
+  const hung = await deviceOf("deadline");
+  watch.appleReplies[hung.token] = { hang: true };
+  const slow = await d.send(relayAt(authority.anchor, NOW, 50), "v2 push: a send past the deadline", "/v2/push", { env, body: JSON.stringify({ notifications: [note(hung, alertOf("deadline"))] }) });
+  assert.deepEqual(slow.body, { results: [{ error: "try_again", retryAfter: 60 }] });
+
+  // ----- push: what refuses the whole request -----
+  const one = notifications[0];
+  for (const [name, status, error, body] of [
+    ["not JSON", 400, "bad_request", `${good.handle} ${one.payload}`],
+    ["none", 400, "bad_request", JSON.stringify({ notifications: [], handle: good.handle })],
+    ["a payload that is an object", 400, "bad_request", JSON.stringify({ notifications: [{ ...one, payload: JSON.parse(one.payload) }] })],
+    ["onePerDevice with an alert", 400, "bad_request", JSON.stringify({ notifications: [one], onePerDevice: true })],
+    ["too many", 413, "too_many", JSON.stringify({ notifications: Array(101).fill(one) })],
+    ["too large", 413, "too_large", JSON.stringify({ notifications: [one], pad: "x".repeat(1024 * 1024) })],
+  ] as const) {
+    await d.refused(relay, `v2 push: ${name}`, "/v2/push", { status, error }, { env, body });
+  }
+
+  // ----- the relay's own fault, whose error holds a token -----
+  const proto = Object.getPrototypeOf(crypto.subtle) as SubtleCrypto;
+  const verify = proto.verify;
+  proto.verify = () => Promise.reject(new Error(`verification failed, holding ${good.token}`));
+  try {
+    const p = await d.send(relay, "v2 push: a check that fails to run", "/v2/push", { env, body: JSON.stringify({ notifications: [one] }) });
+    assert.deepEqual(p.body, { results: [{ error: "try_again", retryAfter: 60 }] });
+  } finally {
+    proto.verify = verify;
+  }
+
+  // ----- the Worker itself, with its own clock -----
+  const clock = Math.floor(Date.now() / 1000);
+  const live = await deviceOf("the Worker's push", { expiresAt: clock + HANDLE_LIFE_S });
+  watch.appleReplies[live.token] = { status: 200 };
+  const viaWorker = await d.send(theWorker, "v2: the Worker: a push", "/v2/push", { env, body: JSON.stringify({ notifications: [note(live, alertOf("the Worker's push"), ALERT, clock)] }) });
+  assert.deepEqual(viaWorker.body, { results: [{ status: 200, "apns-id": APPLES }] });
+}
+
 /** What the watch found: every use of storage or the context, every console call, and every marker. */
 function findings(watch: Watch, markers: Markers, outcomes: readonly Outcome[]): string[] {
   const found: string[] = [];
@@ -665,18 +843,21 @@ function findings(watch: Watch, markers: Markers, outcomes: readonly Outcome[]):
     }
   }
   for (const a of watch.toApple) {
-    // Apple gets a token in the path and a blob in the body, by design. Never the caller's address, a handle or a key.
-    const extra = markers.findIn(a.text).filter((m) => !m.startsWith("the APNs token") && !m.startsWith("the blob"));
+    // Apple gets a token in the path, and a blob, or at v2 the sender's headers and payload, by design. Never the
+    // caller's address, a handle, a sender's key, a signature or another key.
+    const extra = markers.findIn(a.text).filter((m) => !["the APNs token", "the blob", "the payload", "the header"].some((s) => m.startsWith(s)));
     for (const m of extra) found.push(`a request to Apple holds ${m}`);
   }
-  for (const o of outcomes) {
+  for (const outcome of outcomes) {
+    // v2's challenge, attest and mint answer with the same things as v1's.
+    const o = { ...outcome, label: outcome.label.replace(/^v2 /, "") };
     for (const m of markers.findIn(`${o.text} ${o.headers}`)) {
       // A challenge's answer is a challenge, and attest and mint answer with what they sealed. Nothing else is answered back.
       const own = (o.label.startsWith("challenge: issued") || o.label === "challenge: an empty body" || o.label === "challenge: {}" || o.label === "the Worker: a challenge") && m === "a challenge";
       const sealed =
         (o.label === "attest: accepted" && (m === "the attested key" || m === "a handle from attest")) ||
         (o.label === "mint: accepted" && (m === "the re-sealed attested key" || m === "a handle from mint"));
-      if (!own && !sealed) found.push(`the answer to "${o.label}" holds ${m}`);
+      if (!own && !sealed) found.push(`the answer to "${outcome.label}" holds ${m}`);
     }
   }
   return found;
@@ -699,10 +880,11 @@ test("every route, at every outcome, keeps nothing, logs nothing and echoes noth
   watch.start({ forward: () => true });
   try {
     await driveEverything(d);
+    await driveV2(d);
   } finally {
     await watch.stop();
   }
-  assert.ok(d.outcomes.length >= 60, `every outcome was driven (${d.outcomes.length})`);
+  assert.ok(d.outcomes.length >= 105, `every outcome was driven (${d.outcomes.length})`);
   assert.ok(markers.size > 200, "the markers were seeded");
   assert.deepEqual(findings(watch, markers, d.outcomes), []);
 });
