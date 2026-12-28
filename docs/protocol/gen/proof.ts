@@ -3,7 +3,7 @@
 
 import { ed25519 } from "@noble/curves/ed25519.js";
 import * as L from "./lib.ts";
-import { isSenderKey, kit, packHandle2, vector as v2 } from "./v2.ts";
+import { isSenderKey, kit, packHandle2, spareBits, vector as v2 } from "./v2.ts";
 
 const { b64url, hex, unhex, testBytes, utf8, concat, u8, u32, unb64url } = L;
 const { NOW, LIFE, CURRENT, STRANGER, RETIRED } = kit;
@@ -156,6 +156,11 @@ const nulls = async (name: string, list: Uint8Array[], want: boolean[]) => {
 await nulls("a sender's key of small order: null in its place, and the others get theirs", [keys[0], SMALL_ORDER, keys[1]], [false, true, false]);
 await nulls("a sender's key that decodes to no point: the same", [NOT_A_POINT, keys[0]], [true, false]);
 await nulls("no good key at all", [SMALL_ORDER], [true]);
+{
+  const request = { ticket: good, more: 1 }, { status, ...answer } = await handlesRoute(JSON.stringify(request));
+  same(status, 200, "a field that nobody knows is ignored at handles");
+  ticketCases.push({ name: "a field that nobody knows is ignored", request, status, answer });
+}
 const handlesRefusals: Record<string, unknown>[] = [];
 for (const [name, body, want, make] of [
   ["not JSON", "x", "400 bad_request"], ["null", "null", "400 bad_request"], ["no ticket", "{}", "400 bad_request"], ["a ticket that is a number", `{"ticket":5}`, "400 bad_request"],
@@ -236,7 +241,7 @@ await prove("an app that may not, and the store fails: the store isn't asked", a
 await prove("a bad nonce, for an app that may not: the form comes first", ask({ appId: IPHONE, nonce: "" }), "400 bad_request");
 for (const [name, more] of [
   ["no app ID", { appId: undefined }], ["a token in capitals", { apnsToken: hex(TOKEN).toUpperCase() }], ["an empty token", { apnsToken: "" }], ["a token of 256 bytes", { apnsToken: "ab".repeat(256) }], ["another environment", { apnsEnvironment: "sandbox" }],
-  ["no senders' keys", { senderKeys: undefined }], ["an empty list of keys", { senderKeys: [] }], ["21 keys", { senderKeys: keys.map(b64url) }], ["a key twice", { senderKeys: [b64url(keys[0]), b64url(keys[0])] }], ["a key of 31 bytes", { senderKeys: [b64url(keys[0].slice(1))] }], ["a key with padding", { senderKeys: [b64url(keys[0]) + "="] }], ["a key that is a number", { senderKeys: [5] }],
+  ["no senders' keys", { senderKeys: undefined }], ["an empty list of keys", { senderKeys: [] }], ["21 keys", { senderKeys: keys.map(b64url) }], ["a key twice", { senderKeys: [b64url(keys[0]), b64url(keys[0])] }], ["a key of 31 bytes", { senderKeys: [b64url(keys[0].slice(1))] }], ["a key with padding", { senderKeys: [b64url(keys[0]) + "="] }], ["a key with spare bits set", { senderKeys: [spareBits(b64url(keys[0]))] }], ["a key that is a number", { senderKeys: [5] }],
   ["no nonce", { nonce: undefined }], ["a nonce of 15 bytes", { nonce: b64url(NONCE.slice(1)) }], ["a nonce of 17 bytes", { nonce: b64url(concat(NONCE, u8(0))) }], ["a nonce with padding", { nonce: b64url(NONCE) + "==" }],
 ] as [string, object][]) await prove(name, ask(more), "400 bad_request");
 await prove("not JSON", "x", "400 bad_request"); await prove("null", "null", "400 bad_request");

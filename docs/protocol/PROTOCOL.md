@@ -115,9 +115,9 @@ Every other refusal is final.
 
 - **`challenge`.** A repeated IV there could at worst let someone forge challenges, which only widens the replay window of § 11.
 - **`ticket`,** at an instance that allows § 18's proof. A repeated IV would matter more here: whoever held both tickets could work out how to forge one, and so get handles for any token they know. But only a device gets a ticket, and the relay sends one token at most 3 in a minute, which is 4,320 in a day. Someone who receives the pushes of 1,000 devices needs more than two years to collect 2³². Tickets for made-up tokens count toward the relay's own total, and nobody receives them. At 1,000 a second without a pause, that total reaches 2³² after 50 days, and the chance of any repeat is then still under 2⁻³².
-- **`handle`.** Each one comes after a proof, but a proof can be used again while it lasts: a ticket for its hour, a `mint` for its challenge's 120 seconds, for up to 20 handles each time. The caller receives them all, and a repeated IV could let them forge a handle for any token they know. At 1,000 requests a second, 2³² handles take 2.5 days. From one address at § 9.1's limit they take 3.4 years. The chance of any repeat is by then still under 2⁻³². A `mint` seals one attested key as well, so that key is always further from the bound.
+- **`handle`.** Each one comes after a proof, but a proof can be used again while it lasts: a ticket for its hour, an `attest` or `mint` for its challenge's 120 seconds, for up to 20 handles each time. The caller receives them all, and a repeated IV could let them forge a handle for any token they know. At 1,000 requests a second, 2³² handles take 2.5 days. From one address at § 9.1's limit they take 3.4 years. The chance of any repeat is by then still under 2⁻³². An `attest` or `mint` seals one attested key as well, so that key is never nearer the bound.
 
-Rotate the secret long before any key nears the bound, and after a long flood of `prove`, `handles` or `mint` (§ 2.1).
+Rotate the secret long before any key nears the bound, and after a long flood of `prove`, `handles`, `attest` or `mint` (§ 2.1).
 
 ### 2.1 Rotation
 
@@ -506,7 +506,7 @@ Apple doesn't dedupe: the same token twice in one request woke the app twice. Th
 | At v2: a signature's time | 300 s either way of the relay's clock | Short enough that a replay is cheap; long enough for a clock that is off |
 | At v2: `prove`, `handles` and `end` bodies (§ 18, § 21) | 4 KB | A ticket with 20 keys is about 1,000 characters |
 | Ticket life (§ 18) | 3,600 s | Time to try `handles` again after a failure |
-| Tickets sent to one token | 3 in each minute of the clock | A stranger who knows a token can show that device little |
+| Tickets sent to one token | 3 in each minute of the clock | Without it, a stranger who knows a token could send that device any number of alerts |
 | Time for one call to the store (§ 22) | 5 s, then it counts as failed | A push still answers well inside the 60 s that a sender waits |
 | Time to send a ticket, after the answer | 10 s | Within what a host allows after an answer |
 | Time the relay spends sending | 30 s per request | A sender that waits 60 s for an answer (§ 8.2) gets one |
@@ -592,9 +592,9 @@ It needs Node 24 or later, and `@noble/curves` (2.4.0, pinned). Before it writes
 | `attested-key.json` | An attested key's fields, layout and seal, its key ID in both encodings, and its re-seal at a later mint. Cases under a stated policy: App Store, TestFlight and no category accepted; expired, an unlisted app, development signing, enterprise, App Attest's development environment, a dropped key ID, a changed byte, seal version 0, and a newer layout or seal version (`503`) refused. The P-256 point stands in for an App Attest key |
 | `jwt.json` | RFC 6979's own check, a test APNs key (`.p8`, scalar and public key), the window's `iat`, the token, the next window's token, and a window whose raw signature is high-S, with its raw and normalised tokens |
 | `push.json` | Three push requests, each with its `SEND_BUDGET` and `MAX_OPEN`, Apple's stub answers, the requests the relay must make to Apple (URL, headers, body), and the answer. The blob is 481 opaque bytes. **A mixed batch** (window 5): a duplicate inside the window, an expired handle, an oversize, empty, standard-base64 and padded blob, the previous key, Apple's `410` and `503`, pairs past the window, a duplicate of a sent device past the window (`again`), a changed handle, a key ID the relay doesn't hold (`again`), a retired key ID, an unlisted app, and a newer seal and layout version (`again`). **Apple's answers:** one pair per row of § 8.3's table, then a duplicate inside the window whose first pair Apple answered `again`. **The window and `MAX_OPEN`:** an expired handle past the window (`gone`) and past `MAX_OPEN` (`again`), and `retryAfter` 0. Then the request's own refusals: not JSON, no or empty `pairs`, a non-string or missing field, 101 pairs, and a body over 512 KB |
-| `v2.json` | The v2 route (§ 14 to § 20). A keyed handle's fields, layout and seal, and its refusals. Client data v2 with each kind of sender key that is refused. `attest` and `mint` at v2: what each seals for its client data, with a mint at each version by the other's attested key. The text a sender signs, and its signature. A sealed payload with its keys, and three that don't open. Push requests, each with its settings, Apple's stub answers, the requests the relay must make to Apple, and the answer: notifications passed on as given, signatures, the order of the checks, what a background push may hold, `SEALED_ONLY`, the form of a notification, Apple's answers with each one's `retryAfter`, handles this relay can't open yet, the window and `MAX_OPEN`, and `onePerDevice`. Then the request's own refusals. `inWords` tells of one case that some JSON readers couldn't load |
+| `v2.json` | The v2 route (§ 14 to § 20). A keyed handle's fields, layout and seal, and its refusals. Client data v2 with each kind of sender key that is refused, and each that gives a `null`. `attest` and `mint` at v2: what each seals for its client data, with a mint at each version by the other's attested key, and one with senders' keys that aren't good. The text a sender signs, and its signature. A sealed payload with its keys, and three that don't open. Push requests, each with its settings, Apple's stub answers, the requests the relay must make to Apple, and the answer: notifications passed on as given, signatures, the order of the checks, what a background push may hold, `SEALED_ONLY`, the form of a notification, Apple's answers with each one's `retryAfter`, handles this relay can't open yet, the window and `MAX_OPEN`, and `onePerDevice`. Then the request's own refusals. `inWords` tells of one case that some JSON readers couldn't load |
 | `proof.json` | § 18's proof. The key and AAD of the purpose `ticket`; a ticket's fields, layout and seal, and each kind that `handles` refuses: expired, changed, too new, sealed for another purpose, a wrong layout, and an app that may no longer use the proof. A ticket with a sender's key that isn't good, which gives a `null` in its place. `prove` with its bodies, its calls to the store, its answers, and the push that carries the ticket, byte for byte: for the third push in a minute and the fourth, for each of Apple's answers, and when the store fails. The key of a count. The settings `APP_PROOFS` and `PROOF_ALERT` |
-| `ended.json` | § 21's end of a handle. The fingerprint and the day until which it is kept. `end` with its bodies, its calls to the store and its answers: a good one, a wrong token, dead handles, handles this relay can't open yet, and when the store fails. A batch at `/v1/push` and one at `/v2/push` with ended handles in them, with the one look at the list, and both again when the list can't be read. The settings `ENDED_HANDLES` and `HANDLE_DAYS` |
+| `ended.json` | § 21's end of a handle. The fingerprint and the day until which it is kept. `end` with its bodies, its calls to the store and its answers: a good one, a wrong token, dead handles, handles this relay can't open yet, and when the store fails. A batch at `/v1/push` and one at `/v2/push` with ended handles in them, with the one look at the list, and both again when the list can't be read. What an instance with `VERSIONS` `1` answers. The settings `ENDED_HANDLES` and `HANDLE_DAYS` |
 
 **What isn't here:** App Attest attestations can't be made without a device and Apple, nor real assertions: `v2.json`'s are by a stand-in key. The relay's tests use Apple's public sample attestation and public assertion fixtures, and drive the routes end to end with a stand-in for Apple's certificate authority.
 
@@ -657,7 +657,9 @@ An instance serves it only when its settings say so (§ 20). A new release of th
 {"v":2,"challenge":"…","apnsToken":"<lowercase hex>","apnsEnvironment":"production","senderKeys":["<base64url, 32 bytes>","…"]}
 ```
 
-- `senderKeys` replaces `handles`: 1 to 20 Ed25519 public keys. The answer has one handle for each, in the same order. `400 bad_request` for a repeated key, one that [RFC 8032](https://www.rfc-editor.org/rfc/rfc8032) § 5.1.3 doesn't decode to a point of the curve, and one of the eight points of small order. Signatures that pass for such a point can be made without any private key, and libraries differ on whether they take them.
+- `senderKeys` replaces `handles`: 1 to 20 Ed25519 public keys. The answer has one handle for each, in the same order.
+- **A key that is no usable point gets `null` in its place,** and the others get their handles: one sender's bad key must not cost the other senders theirs (§ 14.3). That is a key that [RFC 8032](https://www.rfc-editor.org/rfc/rfc8032) § 5.1.3 doesn't decode to a point of the curve, and one of the eight points of small order. Signatures that pass for such a point can be made without any private key, and libraries differ on whether they take them. For the app a `null` is that sender's fault: it hands out the other handles, and asks that sender for another key.
+- **What an app can see by itself is `400 bad_request`** for the whole request: a key that isn't base64url (§ 1) of 32 bytes, with padding or with spare bits set too, and one that stands twice. So the app checks each key before it sends the list. It leaves out a key of the wrong form, and of two that are the same it keeps the one it had first. Then it tells the sender whose key it left out.
 - **One key for each handle, never shared.** A sender makes a new key pair for each subscription and gives the app the public half. Two handles with one key would tell the relay that they have one sender.
 - **An app should always send 20.** It fills up the list with keys that it makes and throws away, and discards their handles, so the relay never learns how many senders a device has.
 - **A renewal may bring new keys,** and a sender should make a new pair for each one.
@@ -675,7 +677,7 @@ A sender needs two private keys for each subscription: one that signs (§ 15.2) 
 
 Purpose `handle`. § 5's layout with byte 0 as `0x02`, and 32 bytes more at the end: the sender's public key.
 
-- **No handle is longer than 774 characters:** a keyed one with the longest app ID and token. A longer string is no handle, and is refused as any other that doesn't open.
+- **No handle is longer than 774 characters:** a keyed one with the longest app ID and token. A longer string is no handle, and the relay refuses it without decoding or opening it. Its header (§ 2) still counts, as for any string: a newer relay may make longer handles, so a newer seal version, or a key ID that the relay doesn't hold, is `again` at v1 and `try_again` at v2. Any other is dead.
 - A handle of layout 2 is a **keyed** handle, and one of layout 1 is **keyless**.
 - **A keyless handle sends background pushes alone at v2.** Whoever holds one can push with it. Nothing shows, but it isn't harmless: Apple allows an app only a few background pushes, and keeps only one notification for an app while its device is offline, so a thief's push may push out an alert that waits.
 - **A keyed handle works at `/v1/push` too,** with no signature. What v1 sends is silent, and a sender keeps a way back.
@@ -883,7 +885,7 @@ POST <base>/v2/prove
 
 **The relay's steps, in order:**
 
-1. The body is at most 4 KB (`413 too_large`), and each field has its form (`400 bad_request`): `appId` a string, 1 to 20 `senderKeys` of 32 bytes, none twice, and a `nonce` of 16 bytes. An app can see a key of another length, or one that stands twice, by itself: it leaves that key out, and tells the sender. Whether a key is one that § 14 takes is `handles`' to check, so that callers who have proved nothing can't make the relay do that work.
+1. The body is at most 4 KB (`413 too_large`), and each field has its form (`400 bad_request`): `appId` a string, 1 to 20 `senderKeys` of 32 bytes, none twice, and a `nonce` of 16 bytes. An app can see by itself a key that isn't base64url (§ 1) of 32 bytes, and one that stands twice: it leaves such a key out before it calls, as § 14 says. Whether a key is a usable point is `handles`' to check, so that callers who have proved nothing can't make the relay do that work.
 2. The app is in `APP_IDS` and may use this proof, else `403 app_not_allowed`.
 3. The relay adds one to the token's count (§ 18.4). If the store fails, or the host can't let work go on after an answer (§ 22), it is `503 unavailable`, and nothing is sent.
 4. **It answers `200 {}`.**
@@ -972,7 +974,7 @@ One entry for each of the ticket's keys, in order: a keyed handle, or `null` for
 1. The body is at most 4 KB (`413 too_large`), and `ticket` is a string (`400 bad_request`).
 2. The ticket opens for the purpose `ticket`. A `newer_version` is `503 unavailable`, and any other refusal of § 2, or a string that isn't base64url, is `401 ticket_invalid`. Past `expiresAt` it is `401 ticket_expired`.
 3. Its app is still in `APP_IDS` and may still use this proof, else `403 app_not_allowed`.
-4. The relay seals a handle for each key. **A key that § 14 doesn't take gets `null` in its place,** and the others get their handles: one sender's bad key must not cost the other senders theirs (§ 14.3).
+4. The relay seals a handle for each key. **A key that is no usable point (§ 14) gets `null` in its place,** and the others get their handles: one sender's bad key must not cost the other senders theirs (§ 14.3).
 
 **What the app does with an answer:**
 
@@ -1031,7 +1033,7 @@ All of them leave an instance as it was at v1.
 - `PUSH_TYPES` is `*` alone, or one or more names of lowercase letters, with commas and no spaces.
 - `OUTER_ALERT` is a JSON object equal to its own `JSON.stringify(JSON.parse(…))`. With so much as one space more, no checked payload could hold it. As in § 15.1, no string in it holds a lone surrogate, and no key U+0000.
 - `APP_PROOFS` is one or more entries, with commas and no spaces. Each app ID in it is in `APP_IDS` too, and stands there once.
-- `PROOF_ALERT` has `OUTER_ALERT`'s form, and is at most 1,024 bytes. At least one of `title`, `subtitle`, `body`, `title-loc-key`, `subtitle-loc-key` and `loc-key` in it is a string that isn't empty: Apple shows nothing without words, and then runs no extension either.
+- `PROOF_ALERT` has `OUTER_ALERT`'s form, and is at most 1,024 bytes. At least one of `title`, `subtitle`, `body`, `title-loc-key`, `subtitle-loc-key` and `loc-key` in it is a string that isn't empty: without words, Apple runs no extension that could take the ticket.
 - `ENDED_HANDLES` is a flag. `HANDLE_DAYS` is an integer from 60 to 365, with no sign or leading zero.
 - A setting that is needed and missing is out of form.
 

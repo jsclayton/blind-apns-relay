@@ -110,7 +110,7 @@ function store(fails: boolean): { looks: string[][]; lookUp: LookUp } {
   return { looks, lookUp: (handles) => { looks.push(handles.map(fingerprint)); return fails ? null : new Set(handles.filter((h) => list.includes(fingerprint(h)))); } };
 }
 const by = (x: "A" | "A2" | "B" | "C", payload = shown, headers: Record<string, string> = alert): Note => sign({ handle: H[x], headers, payload }, senders[x].seed);
-const settings: Settings = { ...open, sendBudget: 2, maxOpen: 10 };
+const settings: Settings = { ...open, sendBudget: 2, maxOpen: 11 };
 type Row = [name: string, note: Note, listRead: string, listFails: string];
 const rows: Row[] = [
   ["phone A by an ended handle", by("A"), "handle_dead", "try_again 60"],
@@ -119,6 +119,7 @@ const rows: Row[] = [
   ["an ended keyless handle, and a payload of the wrong form", { handle: H.old, headers: quiet, payload: "{" }, "handle_dead", "try_again 60"],
   ["a handle that doesn't open: the list isn't asked about it", { ...by("A"), handle: H.A + "=" }, "handle_dead", "handle_dead"],
   ["a handle under a key ID the relay doesn't hold: the list isn't asked about it", { ...by("A"), handle: stranger }, "try_again 60", "try_again 60"],
+  ["a handle of a newer seal version: the same", { ...by("A"), handle: b64url(newerSeal) }, "try_again 60", "try_again 60"],
   ["an ended handle whose app is no longer listed: dead before the list is asked", { ...by("A"), handle: unlisted }, "handle_dead", "handle_dead"],
   ["phone B: sent. An ended handle took no place in the window", by("B"), "200", "try_again 60"],
   ["phone C: past the window", by("C"), "try_again 0", "try_again 60"],
@@ -176,9 +177,11 @@ const pairs: [string, string, string, string, string][] = [
   ["an ended handle with an empty blob: the handle comes first", H.A, "", "gone", "again"],
   ["an empty blob on a handle that wasn't ended", H.C, "", "refused", "again"],
   ["expired: the list isn't asked about it", expired, blob, "gone", "gone"],
+  ["under a key ID the relay doesn't hold: the list isn't asked about it", stranger, blob, "again", "again"],
+  ["a newer seal version: the same", b64url(newerSeal), blob, "again", "again"],
   ["phone B by a handle that wasn't ended: sent", H.B, blob, "accepted", "again"],
 ];
-pushes.push(await pushV1("a batch with ended handles in it", pairs.map(([n, h, b, w]) => [n, h, b, w]), { sendBudget: 48, maxOpen: 100 }, false, 0));
+pushes.push(await pushV1("a batch with ended handles in it", pairs.map(([n, h, b, w]) => [n, h, b, w]), { sendBudget: 48, maxOpen: 100 }, false, 60));
 pushes.push(await pushV1(SAME, pairs.map(([n, h, b, , w]) => [n, h, b, w]), { sendBudget: 48, maxOpen: 100 }, true, 60));
 
 // ---------- § 20: the two settings ----------
@@ -204,4 +207,5 @@ export const vector = {
   pushes: { about: `The list holds \`list\`. \`looks\`: each look at it, with what is asked; there is never more than one. \`appleRequests\` leaves out the headers that v2.json and push.json show. Apple answers each with 200. The cases at \`/v1/push\` hold whatever VERSIONS says. The bundle ID is ${BUNDLE}.`, list, cases: pushes },
   settingsCases: { about: "§ 20. `handleExpiresAt`: that of a handle made at `now`.", cases: settingsCases },
   notServed: { about: "An instance with VERSIONS `1,2` and ENDED_HANDLES off.", settings: {}, routes: ["/v2/end"], status: 404, error: "not_found" },
+  versions1: { about: "An instance with VERSIONS `1` and ENDED_HANDLES on: it serves no `end`. The cases at `/v1/push` hold here too, since the list may have been filled before.", settings: { VERSIONS: "1", ENDED_HANDLES: "true" }, routes: ["/v2/end"], status: 404, error: "unknown_version", supported: [1] },
 };

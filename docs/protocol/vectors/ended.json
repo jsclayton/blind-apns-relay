@@ -392,7 +392,7 @@
           "SEALED_ONLY": false,
           "OUTER_ALERT": null,
           "sendBudget": 2,
-          "maxOpen": 10
+          "maxOpen": 11
         },
         "request": {
           "notifications": [
@@ -442,6 +442,15 @@
             },
             {
               "handle": "AQNpHjHphVjIQ8l4wXVRRAfhiZ8xpjKFiwtoyun6nYMXjOIdZwzMVca8EadiX_Uw1LI5idh5qubWuMFQhcIcKXEhp1qCdCd56kkGpXrL_VBVel7vk69V5SkaWHZ2goAlD4ARvSciO7CbI_rUigdpljW54XQ2hgO0a79SoWpi-W-nALI4",
+              "headers": {
+                "apns-push-type": "alert",
+                "apns-priority": "10"
+              },
+              "payload": "{\"aps\":{\"alert\":{\"title\":\"Example\",\"body\":\"New message\"},\"mutable-content\":1,\"sound\":\"default\"},\"sealed\":\"ASh8vQePYeRaVjPvzhb1cGlV7vslgAFF1EXSeGuyN8Ni9kTyGblF7FmIwP6iKllBbe5UBmymLQ5YGS0sa_AKL5jJgJiAATCvDRpt8qC_bx8339NfPSgr0-qj6YcAp3hj1aGWwD1kmhHdQq0KWXbUx8UNZiWCRDU6rPrNh7glTslAg0oOy8NvdEKxZxboWS8GsuRl6S6evi0bZC-v4SPMMG6x60ahD7DyHGBGDzmcUI9CtbTaIsWsbsKdCBAKOg2_84-rTz-734rBK7g3onPpSr6epa-VK42R4LkLp-lPARIknAG5h8rqt8uZRhmo6A4hZBCt_LNrIFq6LAwdz6yDDiF4OQZNtToQQzuJ9I-1-yFn_dNovOJVntD7iH94Y5Q0WEUKWQqSrQzatXpcaz5LU74\"}",
+              "signature": "1796151700.uiocmBT9MG856-XV_4C1j7pwDerCCghUFVh6ShlGxakFKx5TbU0tmA3dK96n66UDJHDXa3ZdmA7Q5LNOM6ZIDw"
+            },
+            {
+              "handle": "AgJcmel6GlKDTpEq8gW596S8tef3qhn-GdPKIqmKnsp0idhy4fTda-B1UfbTT4dYhzJqXODwoHFZiKpD1DED2AgEw9UjMTkJRi8_0UUEB2GRFL8rK1NkVq-NyX0xXuP18xt4BcCRF0zSU6PMim4h1Z-tJjIiuVpVP5PhAVXFZmEBwTiM",
               "headers": {
                 "apns-push-type": "alert",
                 "apns-priority": "10"
@@ -503,6 +512,7 @@
           "an ended keyless handle, and a payload of the wrong form",
           "a handle that doesn't open: the list isn't asked about it",
           "a handle under a key ID the relay doesn't hold: the list isn't asked about it",
+          "a handle of a newer seal version: the same",
           "an ended handle whose app is no longer listed: dead before the list is asked",
           "phone B: sent. An ended handle took no place in the window",
           "phone C: past the window",
@@ -535,7 +545,7 @@
             }
           },
           {
-            "notification": 7,
+            "notification": 8,
             "url": "https://api.push.apple.com/3/device/16188800bbd5ef6468ea54efdcb52d3dac36ad2e4b093ea0fa8b8e163083a910",
             "headers": {
               "apns-push-type": "alert",
@@ -571,6 +581,10 @@
               "retryAfter": 60
             },
             {
+              "error": "try_again",
+              "retryAfter": 60
+            },
+            {
               "error": "handle_dead"
             },
             {
@@ -599,7 +613,7 @@
           "SEALED_ONLY": false,
           "OUTER_ALERT": null,
           "sendBudget": 2,
-          "maxOpen": 10
+          "maxOpen": 11
         },
         "storeFails": true,
         "request": {
@@ -650,6 +664,15 @@
             },
             {
               "handle": "AQNpHjHphVjIQ8l4wXVRRAfhiZ8xpjKFiwtoyun6nYMXjOIdZwzMVca8EadiX_Uw1LI5idh5qubWuMFQhcIcKXEhp1qCdCd56kkGpXrL_VBVel7vk69V5SkaWHZ2goAlD4ARvSciO7CbI_rUigdpljW54XQ2hgO0a79SoWpi-W-nALI4",
+              "headers": {
+                "apns-push-type": "alert",
+                "apns-priority": "10"
+              },
+              "payload": "{\"aps\":{\"alert\":{\"title\":\"Example\",\"body\":\"New message\"},\"mutable-content\":1,\"sound\":\"default\"},\"sealed\":\"ASh8vQePYeRaVjPvzhb1cGlV7vslgAFF1EXSeGuyN8Ni9kTyGblF7FmIwP6iKllBbe5UBmymLQ5YGS0sa_AKL5jJgJiAATCvDRpt8qC_bx8339NfPSgr0-qj6YcAp3hj1aGWwD1kmhHdQq0KWXbUx8UNZiWCRDU6rPrNh7glTslAg0oOy8NvdEKxZxboWS8GsuRl6S6evi0bZC-v4SPMMG6x60ahD7DyHGBGDzmcUI9CtbTaIsWsbsKdCBAKOg2_84-rTz-734rBK7g3onPpSr6epa-VK42R4LkLp-lPARIknAG5h8rqt8uZRhmo6A4hZBCt_LNrIFq6LAwdz6yDDiF4OQZNtToQQzuJ9I-1-yFn_dNovOJVntD7iH94Y5Q0WEUKWQqSrQzatXpcaz5LU74\"}",
+              "signature": "1796151700.uiocmBT9MG856-XV_4C1j7pwDerCCghUFVh6ShlGxakFKx5TbU0tmA3dK96n66UDJHDXa3ZdmA7Q5LNOM6ZIDw"
+            },
+            {
+              "handle": "AgJcmel6GlKDTpEq8gW596S8tef3qhn-GdPKIqmKnsp0idhy4fTda-B1UfbTT4dYhzJqXODwoHFZiKpD1DED2AgEw9UjMTkJRi8_0UUEB2GRFL8rK1NkVq-NyX0xXuP18xt4BcCRF0zSU6PMim4h1Z-tJjIiuVpVP5PhAVXFZmEBwTiM",
               "headers": {
                 "apns-push-type": "alert",
                 "apns-priority": "10"
@@ -736,6 +759,10 @@
             },
             {
               "error": "handle_dead"
+            },
+            {
+              "error": "try_again",
+              "retryAfter": 60
             },
             {
               "error": "try_again",
@@ -916,6 +943,14 @@
               "blob": "dxvkSkL-O3SIgvbAHlLVT0wvnz7pIF5R5hrBBCUL67k"
             },
             {
+              "handle": "AQNpHjHphVjIQ8l4wXVRRAfhiZ8xpjKFiwtoyun6nYMXjOIdZwzMVca8EadiX_Uw1LI5idh5qubWuMFQhcIcKXEhp1qCdCd56kkGpXrL_VBVel7vk69V5SkaWHZ2goAlD4ARvSciO7CbI_rUigdpljW54XQ2hgO0a79SoWpi-W-nALI4",
+              "blob": "dxvkSkL-O3SIgvbAHlLVT0wvnz7pIF5R5hrBBCUL67k"
+            },
+            {
+              "handle": "AgJcmel6GlKDTpEq8gW596S8tef3qhn-GdPKIqmKnsp0idhy4fTda-B1UfbTT4dYhzJqXODwoHFZiKpD1DED2AgEw9UjMTkJRi8_0UUEB2GRFL8rK1NkVq-NyX0xXuP18xt4BcCRF0zSU6PMim4h1Z-tJjIiuVpVP5PhAVXFZmEBwTiM",
+              "blob": "dxvkSkL-O3SIgvbAHlLVT0wvnz7pIF5R5hrBBCUL67k"
+            },
+            {
               "handle": "AQIt-y5hGzHCJlD_xM7yQiMFfguSjZLTjFCInfiCB4CqiceZuE3PNzLfr_nxEbcDelVZYzF8z-OqDzg8s-H_Fv_2x461bFuGryWDBUgUEPK3pvDs8o7WokUvihn96q3QYaV2PHFpg9k6mhxm4xN3mZvlj30u7vkqVAjGiodOZALj8coG",
               "blob": "dxvkSkL-O3SIgvbAHlLVT0wvnz7pIF5R5hrBBCUL67k"
             }
@@ -928,6 +963,8 @@
           "an ended handle with an empty blob: the handle comes first",
           "an empty blob on a handle that wasn't ended",
           "expired: the list isn't asked about it",
+          "under a key ID the relay doesn't hold: the list isn't asked about it",
+          "a newer seal version: the same",
           "phone B by a handle that wasn't ended: sent"
         ],
         "looks": [
@@ -947,7 +984,7 @@
             "body": "{\"aps\":{\"content-available\":1},\"v\":1,\"blob\":\"dxvkSkL-O3SIgvbAHlLVT0wvnz7pIF5R5hrBBCUL67k\"}"
           },
           {
-            "pair": 6,
+            "pair": 8,
             "url": "https://api.push.apple.com/3/device/16188800bbd5ef6468ea54efdcb52d3dac36ad2e4b093ea0fa8b8e163083a910",
             "body": "{\"aps\":{\"content-available\":1},\"v\":1,\"blob\":\"dxvkSkL-O3SIgvbAHlLVT0wvnz7pIF5R5hrBBCUL67k\"}"
           }
@@ -960,9 +997,11 @@
             "gone",
             "refused",
             "gone",
+            "again",
+            "again",
             "accepted"
           ],
-          "retryAfter": 0
+          "retryAfter": 60
         }
       },
       {
@@ -1000,6 +1039,14 @@
               "blob": "dxvkSkL-O3SIgvbAHlLVT0wvnz7pIF5R5hrBBCUL67k"
             },
             {
+              "handle": "AQNpHjHphVjIQ8l4wXVRRAfhiZ8xpjKFiwtoyun6nYMXjOIdZwzMVca8EadiX_Uw1LI5idh5qubWuMFQhcIcKXEhp1qCdCd56kkGpXrL_VBVel7vk69V5SkaWHZ2goAlD4ARvSciO7CbI_rUigdpljW54XQ2hgO0a79SoWpi-W-nALI4",
+              "blob": "dxvkSkL-O3SIgvbAHlLVT0wvnz7pIF5R5hrBBCUL67k"
+            },
+            {
+              "handle": "AgJcmel6GlKDTpEq8gW596S8tef3qhn-GdPKIqmKnsp0idhy4fTda-B1UfbTT4dYhzJqXODwoHFZiKpD1DED2AgEw9UjMTkJRi8_0UUEB2GRFL8rK1NkVq-NyX0xXuP18xt4BcCRF0zSU6PMim4h1Z-tJjIiuVpVP5PhAVXFZmEBwTiM",
+              "blob": "dxvkSkL-O3SIgvbAHlLVT0wvnz7pIF5R5hrBBCUL67k"
+            },
+            {
               "handle": "AQIt-y5hGzHCJlD_xM7yQiMFfguSjZLTjFCInfiCB4CqiceZuE3PNzLfr_nxEbcDelVZYzF8z-OqDzg8s-H_Fv_2x461bFuGryWDBUgUEPK3pvDs8o7WokUvihn96q3QYaV2PHFpg9k6mhxm4xN3mZvlj30u7vkqVAjGiodOZALj8coG",
               "blob": "dxvkSkL-O3SIgvbAHlLVT0wvnz7pIF5R5hrBBCUL67k"
             }
@@ -1024,6 +1071,8 @@
             "again",
             "again",
             "gone",
+            "again",
+            "again",
             "again"
           ],
           "retryAfter": 60
@@ -1153,5 +1202,20 @@
     ],
     "status": 404,
     "error": "not_found"
+  },
+  "versions1": {
+    "about": "An instance with VERSIONS `1` and ENDED_HANDLES on: it serves no `end`. The cases at `/v1/push` hold here too, since the list may have been filled before.",
+    "settings": {
+      "VERSIONS": "1",
+      "ENDED_HANDLES": "true"
+    },
+    "routes": [
+      "/v2/end"
+    ],
+    "status": 404,
+    "error": "unknown_version",
+    "supported": [
+      1
+    ]
   }
 }

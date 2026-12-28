@@ -1,19 +1,21 @@
-// The relay keeps nothing and logs nothing (PROTOCOL.md § 11). This file shows it three ways:
+// The relay keeps nothing and logs nothing (PROTOCOL.md § 11), but for what § 19 names at an instance that turns on § 18's
+// proof or § 21's list. This file shows it four ways:
 //
 // 1. Its Wrangler file turns Cloudflare's logs, traces, Logpush and tail Workers off, and declares no binding.
-// 2. Its source names no console, no storage and no execution context.
+// 2. Its source names no console, no storage and no execution context, but D1 and `waitUntil` in one place each.
 // 3. Every route, driven to every outcome it has, runs under a watch. The watch records each use of a binding
 //    (KV, D1, R2, Durable Objects, Analytics Engine, a queue or anything else in `env` that isn't a § 13 or § 20
 //    setting), of the execution context (`waitUntil`, `passThroughOnException`), of the Cache API, each
 //    console call, each write to stdout or stderr, each request to anywhere but Apple, and each promise that
 //    fails with no one to catch it. The requests carry unique marker values: tokens, handles, blobs, an
 //    attested key, an address, a user agent. Everything recorded, and every answer, is searched for them.
+// 4. The same watch, with both parts on and a real D1: every row that it then holds is compared with § 19's table.
 //
 // A last test plants each kind of leak in a copy of the relay and checks the watch catches it, so the watch
 // can't pass by seeing nothing.
 
 import assert from "node:assert/strict";
-import { createHash } from "node:crypto";
+import { createHash, createHmac, hkdfSync } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -22,8 +24,10 @@ import type { Env } from "../src/config.ts";
 import { type ApnsEnvironment, HANDLE_LIFE_S, sealHandle } from "../src/handle.ts";
 import worker, { makeHandler } from "../src/index.ts";
 import { readSealConfig } from "../src/seal.ts";
+import { d1Store } from "../src/store-d1.ts";
 import { type KeyPair, keyFromLabel, makeAssertion, makeAttestation, makeAuthority, sha256, utf8 } from "./attest-kit.ts";
 import { APP_ID, ENV, NOW, OTHER_LISTED_APP_ID } from "./relay-env.ts";
+import { localD1 } from "./store-kit.ts";
 import { ALERT, type Note, QUIET, senderKey, signed } from "./v2-kit.ts";
 import { fromB64url, hex, toB64, toB64url } from "./vectors.ts";
 
@@ -117,15 +121,20 @@ test("the JSONC reader keeps strings whole and drops comments and trailing comma
 
 // ---------- 2. the source ----------
 
-test("the relay's source names no console, storage, cache or execution context", () => {
+test("the relay's source names no console, storage, cache or execution context, but D1 and waitUntil in one place each", () => {
   const forbidden = /\bconsole\s*\.|\bcaches\b|\bwaitUntil\b|\bpassThroughOnException\b|cloudflare:workers|\bDurableObject|\bKVNamespace\b|\bD1Database\b|\bR2Bucket\b|\bAnalyticsEngineDataset\b|\bprocess\s*\.|\bglobalThis\b/;
-  for (const file of readdirSync(join(ROOT, "src"))) {
+  // PROTOCOL.md § 22: the one store, which src/store-d1.ts is, and work after the answer, which `later` leaves.
+  const allowed: Record<string, RegExp> = { "store-d1.ts": /\bD1Database\b/g, "index.ts": /\?: D1Database\b|^export type HostContext = \{ waitUntil\(|^  host\?\.waitUntil\(done\);$/g };
+  let calls = 0;
+  for (const file of readdirSync(join(ROOT, "src")).filter((f) => f.endsWith(".ts"))) {
     const lines = readFileSync(join(ROOT, "src", file), "utf8").split("\n");
     lines.forEach((line, i) => {
       const code = line.replace(/\/\*.*?\*\//g, "").replace(/\/\/.*$/, "").replace(/^\s*\*.*$/, "");
-      assert.ok(!forbidden.test(code), `src/${file}:${i + 1}: ${line.trim()}`);
+      calls += code.match(/\.waitUntil\b/g)?.length ?? 0;
+      assert.ok(!forbidden.test(allowed[file] ? code.replace(allowed[file], "") : code), `src/${file}:${i + 1}: ${line.trim()}`);
     });
   }
+  assert.equal(calls, 1, "one place leaves work for after the answer");
 });
 
 // ---------- 3. the watch ----------
@@ -163,7 +172,7 @@ function dump(v: unknown, seen = new Set<object>()): string {
 type Event = { kind: string; text: string };
 
 /** The § 13 and § 20 settings: the only things in `env` the relay may read. */
-const SETTINGS = new Set(["APP_IDS", "SEAL_KEY_CURRENT", "SEAL_KEY_PREVIOUS", "SEAL_KEYS_RETIRED", "APNS_KEY", "APNS_KEY_ID", "APNS_TEAM_ID", "ALLOW_DEVELOPMENT", "ALLOWED_CATEGORIES", "ALLOW_NO_CATEGORY", "SEND_BUDGET", "MAX_OPEN", "BASE_PATH", "VERSIONS", "PUSH_TYPES", "SEALED_ONLY", "OUTER_ALERT"]);
+const SETTINGS = new Set(["APP_IDS", "SEAL_KEY_CURRENT", "SEAL_KEY_PREVIOUS", "SEAL_KEYS_RETIRED", "APNS_KEY", "APNS_KEY_ID", "APNS_TEAM_ID", "ALLOW_DEVELOPMENT", "ALLOWED_CATEGORIES", "ALLOW_NO_CATEGORY", "SEND_BUDGET", "MAX_OPEN", "BASE_PATH", "VERSIONS", "PUSH_TYPES", "SEALED_ONLY", "OUTER_ALERT", "APP_PROOFS", "PROOF_ALERT", "ENDED_HANDLES", "HANDLE_DAYS"]);
 
 /** A binding, or a cache, that records every use: each property read, call and construction, at any depth. */
 function recorder(record: (e: Event) => void, kind: string, path: string): unknown {
@@ -197,16 +206,17 @@ function recorder(record: (e: Event) => void, kind: string, path: string): unkno
   });
 }
 
-/** Bindings of every kind the relay must never use, sitting beside its settings. */
-const BINDINGS = ["RELAY_KV", "RELAY_DB", "RELAY_BUCKET", "RELAY_OBJECTS", "RELAY_ANALYTICS", "RELAY_QUEUE", "RELAY_SERVICE", "RELAY_LOGS"];
+/** Bindings of every kind the relay must never use, sitting beside its settings. `STORE` too: only § 18 and § 21 may touch it. */
+const BINDINGS = ["STORE", "RELAY_KV", "RELAY_DB", "RELAY_BUCKET", "RELAY_OBJECTS", "RELAY_ANALYTICS", "RELAY_QUEUE", "RELAY_SERVICE", "RELAY_LOGS"];
 
-/** `env` as the Worker gets it: the settings, readable; every other name, and any listing, recorded. */
-function watchedEnv(settings: Env, record: (e: Event) => void): Env {
+/** `env` as the Worker gets it: the settings, readable; every other name, and any listing, recorded. With `store`, `STORE` is it. */
+function watchedEnv(settings: Env, record: (e: Event) => void, store?: unknown): Env {
   const target: Record<string, unknown> = { ...settings };
   for (const b of BINDINGS) target[b] = recorder(record, "binding", `env.${b}`);
+  if (store) target.STORE = store;
   return new Proxy(target, {
     get(t, p) {
-      if (typeof p === "string" && SETTINGS.has(p)) return t[p];
+      if (typeof p === "string" && (SETTINGS.has(p) || (store && p === "STORE"))) return t[p];
       record({ kind: "binding", text: `env.${String(p)}` });
       return typeof p === "string" ? t[p] : undefined;
     },
@@ -396,7 +406,7 @@ const BASE = "https://relay.example.com/apns";
 
 /** A relay with the test anchor and a fixed clock, reaching Apple through the global `fetch`, as the Worker does. */
 const relayAt = (anchor: Dependencies["anchor"], now: number, sendDeadlineMs = 30_000): Fetch =>
-  (makeHandler({ anchor, now: () => now, fetch: ((url, init) => fetch(url, init)) as ApnsFetch, sendDeadlineMs }) as ExportedHandler<Env>).fetch as Fetch;
+  (makeHandler({ anchor, now: () => now, fetch: ((url, init) => fetch(url, init)) as ApnsFetch, sendDeadlineMs, store: (env) => env.STORE && d1Store(env.STORE), storeDeadlineMs: 2000 }) as ExportedHandler<Env>).fetch as Fetch;
 type Dependencies = Parameters<typeof makeHandler>[0];
 
 /** The Worker as Cloudflare runs it: its own clock and Apple's root. */
@@ -406,18 +416,23 @@ class Driver {
   readonly outcomes: Outcome[] = [];
   readonly watch: Watch;
   readonly markers: Markers;
+  /** What the relay left for after its answers, at a host with a store. */
+  readonly after: { label: string; work: Promise<unknown> }[] = [];
   constructor(watch: Watch, markers: Markers) {
     this.watch = watch;
     this.markers = markers;
   }
 
   /** One request, with the caller's address, through a watched `env` and a watched execution context. */
-  async send(handler: Fetch, label: string, path: string, init: { method?: string; body?: string; contentType?: string | null; env?: Env } = {}): Promise<Outcome> {
+  async send(handler: Fetch, label: string, path: string, init: { method?: string; body?: string; contentType?: string | null; env?: Env; store?: unknown } = {}): Promise<Outcome> {
     const headers = new Headers();
     if (init.contentType !== null) headers.set("content-type", init.contentType ?? "application/json");
     const request = addressed(new Request(`${BASE}${path}`, { method: init.method ?? "POST", headers, body: init.body }));
-    const ctx = recorder(this.watch.record, "context", "ctx") as ExecutionContext;
-    const response = await handler(request, watchedEnv(init.env ?? ENV, this.watch.record), ctx);
+    const watched = recorder(this.watch.record, "context", "ctx") as ExecutionContext;
+    // With a store, `waitUntil` is there to be used, and who used it is written down. Nothing else of the context is.
+    const waitUntil = (work: Promise<unknown>) => void this.after.push({ label, work });
+    const ctx = init.store ? new Proxy(watched, { get: (t, p) => (p === "waitUntil" ? waitUntil : Reflect.get(t, p)) }) : watched;
+    const response = await handler(request, watchedEnv(init.env ?? ENV, this.watch.record, init.store), ctx);
     const text = await response.text();
     let body: unknown = null;
     try {
@@ -705,7 +720,7 @@ async function driveV2(d: Driver) {
   assert.equal(minted.status, 200, minted.text);
   markers.text("the re-sealed attested key", (minted.body as { attestedKey: string }).attestedKey);
   for (const h of (minted.body as { handles: string[] }).handles) markers.text("a handle from mint", h);
-  for (const [name, o] of [["client data v1", { v: 1, handles: 1 }], ["a repeated key", { senderKeys: Array(2).fill(toB64url(keys[0].publicKey)) }], ["a key of small order", { senderKeys: [toB64url(new Uint8Array(32))] }]] as const) {
+  for (const [name, o] of [["client data v1", { v: 1, handles: 1 }], ["a repeated key", { senderKeys: Array(2).fill(toB64url(keys[0].publicKey)) }], ["a key with padding", { senderKeys: [`${toB64url(keys[0].publicKey)}=`] }]] as const) {
     const s = await clientData(o);
     await d.refused(relay, `v2 attest: ${name}`, "/v2/attest", { status: 400, error: "bad_request" }, { env, body: await attestBody(s) });
     await d.refused(relay, `v2 mint: ${name}`, "/v2/mint", { status: 400, error: "bad_request" }, { env, body: await mintBody(attestedKey, s) });
@@ -844,8 +859,9 @@ function findings(watch: Watch, markers: Markers, outcomes: readonly Outcome[]):
   }
   for (const a of watch.toApple) {
     // Apple gets a token in the path, and a blob, or at v2 the sender's headers and payload, by design. Never the
-    // caller's address, a handle, a sender's key, a signature or another key.
-    const extra = markers.findIn(a.text).filter((m) => !["the APNs token", "the blob", "the payload", "the header"].some((s) => m.startsWith(s)));
+    // caller's address, a handle, a sender's key, a signature or another key. The push of § 18.3 holds the app's nonce
+    // and the ticket.
+    const extra = markers.findIn(a.text).filter((m) => !["the APNs token", "the blob", "the payload", "the header", "a ticket", "the nonce"].some((s) => m.startsWith(s)));
     for (const m of extra) found.push(`a request to Apple holds ${m}`);
   }
   for (const outcome of outcomes) {
@@ -856,6 +872,7 @@ function findings(watch: Watch, markers: Markers, outcomes: readonly Outcome[]):
       const own = (o.label.startsWith("challenge: issued") || o.label === "challenge: an empty body" || o.label === "challenge: {}" || o.label === "the Worker: a challenge") && m === "a challenge";
       const sealed =
         (o.label === "attest: accepted" && (m === "the attested key" || m === "a handle from attest")) ||
+        (o.label === "handles: accepted" && m === "a handle from handles") ||
         (o.label === "mint: accepted" && (m === "the re-sealed attested key" || m === "a handle from mint"));
       if (!own && !sealed) found.push(`the answer to "${outcome.label}" holds ${m}`);
     }
@@ -887,6 +904,118 @@ test("every route, at every outcome, keeps nothing, logs nothing and echoes noth
   assert.ok(d.outcomes.length >= 105, `every outcome was driven (${d.outcomes.length})`);
   assert.ok(markers.size > 200, "the markers were seeded");
   assert.deepEqual(findings(watch, markers, d.outcomes), []);
+});
+
+/** § 18 and § 21, at an instance with both on and D1 for its store. Gives the rows that § 19 says it then holds. */
+async function driveStore(d: Driver, store: D1Database) {
+  const { markers, watch } = d;
+  const relay = relayAt(undefined as never, NOW);
+  const env: Env = { ...ENV, VERSIONS: "1,2", APP_IDS: `${APP_ID},${OTHER_LISTED_APP_ID}`, APP_PROOFS: `${APP_ID}:attest+push`, PROOF_ALERT: `{"body":"Setting up"}`, ENDED_HANDLES: "true", HANDLE_DAYS: "365" };
+  const send = (label: string, path: string, body: unknown, more: Parameters<Driver["send"]>[3] = {}) => d.send(relay, label, path, { env, store, body: typeof body === "string" ? body : JSON.stringify(body), ...more });
+  const refused = async (label: string, path: string, body: unknown, status: number, error: string, more: Parameters<Driver["send"]>[3] = {}) => {
+    const r = await send(label, path, body, more);
+    assert.deepEqual({ status: r.status, body: r.body }, { status, body: { error } }, label);
+  };
+  const done = async (label: string, path: string, body: unknown) => {
+    const r = await send(label, path, body);
+    assert.deepEqual({ status: r.status, body: r.body }, { status: 200, body: {} }, label);
+  };
+  /** A D1 that fails, with an error that holds a token. */
+  const broken = { prepare: () => { throw new Error(`D1 failed, holding ${hex(TOKEN)}`); } };
+
+  // ----- prove, past its limit -----
+  const TOKEN = tokenFor("prove");
+  const NONCE = new Uint8Array(label("nonce").subarray(0, 16));
+  const keys = Array.from({ length: 20 }, (_, i) => senderKey(`keeps nothing, prove ${i}`));
+  markers.bytes("the APNs token at prove", TOKEN);
+  markers.bytes("the nonce of a prove", NONCE);
+  for (const k of keys) markers.bytes("a sender's public key", k.publicKey);
+  watch.appleReplies = { [hex(TOKEN)]: { status: 410, body: JSON.stringify({ reason: "Unregistered", echo: hex(TOKEN) }) } };
+  const ask = { appId: APP_ID, apnsToken: hex(TOKEN), apnsEnvironment: "production", senderKeys: keys.map((k) => toB64url(k.publicKey)), nonce: toB64url(NONCE) };
+  const before = watch.toApple.length;
+  for (const n of [1, 2, 3, 4]) await done(`prove: number ${n}`, "/v2/prove", ask);
+  await Promise.all(d.after.map((a) => a.work));
+  const pushes = watch.toApple.slice(before);
+  assert.equal(pushes.length, 3);
+  const { ticket } = (JSON.parse(pushes[0].text.slice(pushes[0].text.indexOf('{"aps"'))) as { proof: { ticket: string } }).proof;
+  for (const p of pushes) markers.text("a ticket", /"ticket":"([^"]+)"/.exec(p.text)![1]);
+  await refused("prove: a field missing", "/v2/prove", { ...ask, nonce: undefined }, 400, "bad_request");
+  await refused("prove: another app", "/v2/prove", { ...ask, appId: OTHER_LISTED_APP_ID }, 403, "app_not_allowed");
+  await refused("prove: too large", "/v2/prove", { ...ask, more: "x".repeat(4096) }, 413, "too_large");
+  await refused("prove: a store that fails", "/v2/prove", ask, 503, "unavailable", { store: broken });
+
+  // ----- handles -----
+  const given = await send("handles: accepted", "/v2/handles", { ticket });
+  assert.equal(given.status, 200, given.text);
+  const handles = (given.body as { handles: string[] }).handles;
+  for (const h of handles) markers.text("a handle from handles", h);
+  const forged = tamper(ticket);
+  markers.text("a forged ticket", forged);
+  await refused("handles: a ticket the relay didn't seal", "/v2/handles", { ticket: forged }, 401, "ticket_invalid");
+  await refused("handles: not JSON", "/v2/handles", ticket, 400, "bad_request");
+  await refused("handles: an app that no longer may", "/v2/handles", { ticket }, 403, "app_not_allowed", { env: { ...env, APP_PROOFS: `${OTHER_LISTED_APP_ID}:push` } });
+  const expired = await d.send(relayAt(undefined as never, NOW + 3601), "handles: an expired ticket", "/v2/handles", { env, store, body: JSON.stringify({ ticket }) });
+  assert.deepEqual(expired.body, { error: "ticket_expired" });
+
+  // ----- end -----
+  const [ended, kept] = handles;
+  await done("end: a wrong token", "/v2/end", { handle: kept, apnsToken: hex(tokenFor("another")) });
+  await done("end: ended", "/v2/end", { handle: ended, apnsToken: hex(TOKEN) });
+  await done("end: ended again", "/v2/end", { handle: ended, apnsToken: hex(TOKEN) });
+  await done("end: a dead handle", "/v2/end", { handle: tamper(kept), apnsToken: hex(TOKEN) });
+  await refused("end: a token in capitals", "/v2/end", { handle: ended, apnsToken: hex(TOKEN).toUpperCase() }, 400, "bad_request");
+  await refused("end: a store that fails", "/v2/end", { handle: ended, apnsToken: hex(TOKEN) }, 503, "unavailable", { store: broken });
+
+  // ----- a push, by the list -----
+  watch.appleReplies = { [hex(TOKEN)]: { status: 200 } };
+  const blob = toB64url(label("blob, with a list"));
+  markers.text("the blob with a list", blob);
+  const pairs = [ended, kept].map((handle) => ({ handle, blob }));
+  assert.deepEqual((await send("push: with a list", "/v1/push", { pairs })).body, { answers: ["gone", "accepted"], retryAfter: 0 });
+  assert.deepEqual((await send("push: a list that can't be read", "/v1/push", { pairs }, { store: broken })).body, { answers: ["again", "again"], retryAfter: 60 });
+  const notifications = [ended, kept].map((handle) => ({ handle, headers: QUIET, payload: "{" }));
+  assert.deepEqual((await send("v2 push: with a list", "/v2/push", { notifications })).body, { results: [{ error: "handle_dead" }, { error: "bad_notification" }] });
+
+  await Promise.all(d.after.map((a) => a.work));
+  // By Node's own HKDF, HMAC and SHA-256, from the text.
+  const minute = Buffer.alloc(4);
+  minute.writeUInt32BE(NOW - (NOW % 60));
+  const seal = Buffer.from((ENV.SEAL_KEY_CURRENT as string).split(":")[1], "base64");
+  const countKey = Buffer.from(hkdfSync("sha256", seal, "blind-relay/count/v1", "ticket", 32));
+  const lastDay = NOW + 365 * 86400;
+  return {
+    counts: [{ name: createHmac("sha256", countKey).update(minute).update(TOKEN).digest("hex"), until: NOW - (NOW % 60) + 60, n: 4 }],
+    ended: [{ fingerprint: createHash("sha256").update("blind-relay/ended/v1").update(fromB64url(ended)).digest("hex"), until: lastDay - (lastDay % 86400) + 86400 }],
+  };
+}
+
+test("with § 18 and § 21 on: the store holds what § 19 names and nothing more, and the rest is as before", async (t) => {
+  const { db, close } = await localD1();
+  // However the test ends: a D1 left open would keep the process from ending.
+  t.after(close);
+  const watch = new Watch();
+  const markers = new Markers();
+  for (const [name, s] of [["the caller's address", ADDRESS_V4], ["the caller's address", ADDRESS_V6], ["the caller's user agent", USER_AGENT], ["the caller's ray ID", CF_RAY], ["the caller's city", CITY], ["the caller's network", AS_ORG]]) markers.text(name, s);
+  const d = new Driver(watch, markers);
+  let want: Record<string, Record<string, unknown>[]>;
+  watch.start({ forward: () => true });
+  try {
+    want = await driveStore(d, db);
+  } finally {
+    await watch.stop();
+  }
+  assert.deepEqual(findings(watch, markers, d.outcomes), []);
+  // Work is left for after the answer by a count and by an add, and by nothing else.
+  assert.deepEqual(d.after.map((a) => a.label), ["prove: number 1", "prove: number 2", "prove: number 3", "prove: number 4", "end: ended", "end: ended again"]);
+  // Every row of every table, whole.
+  const { results: tables } = await db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT GLOB '_cf*' AND name NOT GLOB 'sqlite*' ORDER BY name").all<{ name: string }>();
+  const rows: typeof want = {};
+  for (const { name } of tables) {
+    const { results } = await db.prepare(`SELECT * FROM ${name}`).all();
+    rows[name] = results.map((r) => Object.fromEntries(Object.entries(r).map(([k, x]) => [k, Array.isArray(x) ? hex(Uint8Array.from(x)) : x])));
+  }
+  assert.deepEqual(rows, want);
+  assert.deepEqual(markers.findIn(dump(rows)), []);
 });
 
 // ---------- the watch can't be fooled ----------

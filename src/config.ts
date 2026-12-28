@@ -10,6 +10,7 @@ import { ProviderTokens } from "./apns.ts";
 import { type AttestPolicy, INVALID_CATEGORIES } from "./appattest.ts";
 import { decodeBase64, decodeBase64url } from "./base64.ts";
 import { isCompact, parseObject } from "./compact-json.ts";
+import { HANDLE_LIFE_S } from "./handle.ts";
 import { readSealConfig, type SealRing } from "./seal.ts";
 
 /** A Worker setting: a string from a secret or a variable, or a JSON value from `vars`. */
@@ -34,6 +35,10 @@ export type Env = {
   PUSH_TYPES?: Setting;
   SEALED_ONLY?: Setting;
   OUTER_ALERT?: Setting;
+  APP_PROOFS?: Setting;
+  PROOF_ALERT?: Setting;
+  ENDED_HANDLES?: Setting;
+  HANDLE_DAYS?: Setting;
 };
 
 /** A route version this relay can serve (§ 10). */
@@ -46,13 +51,23 @@ export type V2Settings = {
   sealedOnly: boolean;
   /** The one outer `alert`, as compact JSON. */
   outerAlert: string | null;
+  /** The `alert` of the push that carries a ticket (§ 18.3), as compact JSON. Null only where no app may ask for one. */
+  proofAlert: string | null;
 };
 
 export type Config = {
   ring: SealRing;
-  /** The listed app IDs, each with the SHA-256 an attestation's rpIdHash would carry. */
-  apps: readonly { appId: string; rpIdHash: Uint8Array }[];
+  /** Every listed app ID. */
   appIds: ReadonlySet<string>;
+  /** Those that may prove a token with App Attest (`attest`, `mint`), each with the SHA-256 its rpIdHash would carry. */
+  attestApps: readonly { appId: string; rpIdHash: Uint8Array }[];
+  attestAppIds: ReadonlySet<string>;
+  /** Those that may prove one with a ticket (§ 18). With none, `prove` and `handles` aren't served. */
+  ticketAppIds: ReadonlySet<string>;
+  /** Whether an app can end a handle, and every push looks at the list (§ 21). */
+  endedHandles: boolean;
+  /** A new handle's life, in seconds (§ 21.4). */
+  handleLifeS: number;
   policy: AttestPolicy;
   /** The APNs provider tokens, signed with `APNS_KEY` under `APNS_KEY_ID` and `APNS_TEAM_ID` (§ 7). */
   providerTokens: ProviderTokens;
@@ -77,6 +92,8 @@ export const DEFAULTS = {
   VERSIONS: "1",
   PUSH_TYPES: "background",
   SEALED_ONLY: "false",
+  ENDED_HANDLES: "false",
+  HANDLE_DAYS: "60",
 } as const;
 
 const KEYS = [
@@ -97,17 +114,28 @@ const KEYS = [
   "PUSH_TYPES",
   "SEALED_ONLY",
   "OUTER_ALERT",
+  "APP_PROOFS",
+  "PROOF_ALERT",
+  "ENDED_HANDLES",
+  "HANDLE_DAYS",
 ] as const satisfies readonly (keyof Env)[];
 
 const TEAM_ID = /^[A-Z0-9]{10}$/;
 const KEY_ID = /^[A-Z0-9]{10}$/;
 const BUNDLE_ID = /^[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*$/;
 const BASE_PATH = /^(?:\/[A-Za-z0-9._~-]+)*$/;
+const APP_PROOF = /^([^:]+):(attest|push|attest\+push)$/;
 const PUSH_TYPES = /^[a-z]+(?:,[a-z]+)*$/;
 const VERSIONS: ReadonlyMap<string, readonly Version[]> = new Map([
   ["1", [1]],
   ["1,2", [1, 2]],
 ]);
+const DAY_S = 86400;
+const MIN_HANDLE_DAYS = HANDLE_LIFE_S / DAY_S;
+const MAX_HANDLE_DAYS = 365;
+const MAX_PROOF_ALERT_BYTES = 1024;
+/** What Apple shows as words. An alert with none of them runs no extension that could take a ticket (§ 20). */
+const ALERT_WORDS = ["title", "subtitle", "body", "title-loc-key", "subtitle-loc-key", "loc-key"];
 const encoder = new TextEncoder();
 
 const text = (v: Setting): string | undefined => (v === undefined ? undefined : String(v));
@@ -181,24 +209,49 @@ async function apnsScalar(v: Setting): Promise<Uint8Array | null> {
   }
 }
 
-/** `OUTER_ALERT`: a JSON object in the one form that a checked payload can hold it in. */
-function isOuterAlert(s: string): boolean {
+/** `APP_PROOFS`: the proof of each app it names, once each and listed in `APP_IDS`. An app it doesn't name has `attest`. */
+function appProofs(v: Setting, appIds: readonly string[]): ReadonlyMap<string, string> | null {
+  const out = new Map<string, string>();
+  for (const entry of text(v)?.split(",") ?? []) {
+    const [, appId, proof] = APP_PROOF.exec(entry) ?? [];
+    if (appId === undefined || !appIds.includes(appId) || out.has(appId)) return null;
+    out.set(appId, proof);
+  }
+  return out;
+}
+
+/** `HANDLE_DAYS`: 60 to 365, and over 60 only where a handle can be ended (§ 21.4). */
+function handleDays(v: Setting, endedHandles: boolean): number | null {
+  const days = positiveInteger(v, DEFAULTS.HANDLE_DAYS);
+  if (days === null || days < MIN_HANDLE_DAYS || days > MAX_HANDLE_DAYS) return null;
+  return days > MIN_HANDLE_DAYS && !endedHandles ? null : days;
+}
+
+/** An `alert` setting: a JSON object in the one form that a checked payload can hold it in, or null. */
+function alertObject(s: string): Record<string, unknown> | null {
   const alert = parseObject(s);
-  return alert !== null && isCompact(s, alert);
+  return alert !== null && isCompact(s, alert) ? alert : null;
+}
+
+function isProofAlert(s: string): boolean {
+  const alert = alertObject(s);
+  return alert !== null && encoder.encode(s).length <= MAX_PROOF_ALERT_BYTES && ALERT_WORDS.some((k) => typeof alert[k] === "string" && alert[k] !== "");
 }
 
 /** § 20's check on the settings that only v2 reads. Null when one is out of form, or needed and missing. */
-function v2Settings(env: Env): V2Settings | null {
+function v2Settings(env: Env, sendsTickets: boolean): V2Settings | null {
   const types = text(env.PUSH_TYPES) ?? DEFAULTS.PUSH_TYPES;
   if (types !== "*" && !PUSH_TYPES.test(types)) return null;
   const pushTypes = types === "*" ? types : new Set(types.split(","));
   const sealedOnly = flag(env.SEALED_ONLY, DEFAULTS.SEALED_ONLY);
   if (sealedOnly === null) return null;
   const outerAlert = text(env.OUTER_ALERT) ?? null;
-  if (outerAlert !== null && !isOuterAlert(outerAlert)) return null;
+  if (outerAlert !== null && !alertObject(outerAlert)) return null;
   const backgroundAlone = pushTypes !== "*" && pushTypes.size === 1 && pushTypes.has("background");
   if (sealedOnly && !backgroundAlone && outerAlert === null) return null;
-  return { pushTypes, sealedOnly, outerAlert };
+  const proofAlert = text(env.PROOF_ALERT) ?? null;
+  if (proofAlert === null ? sendsTickets : !isProofAlert(proofAlert)) return null;
+  return { pushTypes, sealedOnly, outerAlert, proofAlert };
 }
 
 async function sha256(s: string): Promise<Uint8Array> {
@@ -217,6 +270,12 @@ export async function checkConfig(env: Env): Promise<Config | null> {
   if (apnsKeyId === undefined || !KEY_ID.test(apnsKeyId)) return null;
   const ids = appIdList(env.APP_IDS, teamId);
   if (!ids) return null;
+  const proofs = appProofs(env.APP_PROOFS, ids);
+  if (!proofs) return null;
+  const endedHandles = flag(env.ENDED_HANDLES, DEFAULTS.ENDED_HANDLES);
+  if (endedHandles === null) return null;
+  const days = handleDays(env.HANDLE_DAYS, endedHandles);
+  if (days === null) return null;
   const allowDevelopment = flag(env.ALLOW_DEVELOPMENT, DEFAULTS.ALLOW_DEVELOPMENT);
   const allowNoCategory = flag(env.ALLOW_NO_CATEGORY, DEFAULTS.ALLOW_NO_CATEGORY);
   const allowedCategories = categories(env.ALLOWED_CATEGORIES);
@@ -230,11 +289,17 @@ export async function checkConfig(env: Env): Promise<Config | null> {
   if (!versions) return null;
   const scalar = await apnsScalar(env.APNS_KEY);
   if (!scalar) return null;
-  const apps = await Promise.all(ids.map(async (appId) => ({ appId, rpIdHash: await sha256(appId) })));
+  const attestAppIds = ids.filter((id) => proofs.get(id) !== "push");
+  const ticketAppIds = ids.filter((id) => proofs.get(id)?.endsWith("push"));
+  const attestApps = await Promise.all(attestAppIds.map(async (appId) => ({ appId, rpIdHash: await sha256(appId) })));
   return {
     ring,
-    apps,
     appIds: new Set(ids),
+    attestApps,
+    attestAppIds: new Set(attestAppIds),
+    ticketAppIds: new Set(ticketAppIds),
+    endedHandles,
+    handleLifeS: days * DAY_S,
     policy: { allowDevelopment, allowedCategories, allowNoCategory },
     providerTokens: new ProviderTokens(scalar, apnsKeyId, teamId),
     teamId,
@@ -242,7 +307,7 @@ export async function checkConfig(env: Env): Promise<Config | null> {
     maxOpen,
     basePath,
     versions,
-    v2: v2Settings(env),
+    v2: v2Settings(env, ticketAppIds.length > 0),
   };
 }
 

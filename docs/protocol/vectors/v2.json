@@ -131,28 +131,33 @@
         "expect": "bad_request"
       },
       {
-        "name": "a key that isn't a point",
+        "name": "a key that isn't a point: `null` in its place",
         "clientData": "{\"v\":2,\"challenge\":\"<a challenge in date>\",\"apnsToken\":\"96cb0240717d172ece93cab136bcbe93921467fc5b6dd93d7c6aed85ce48fe45\",\"apnsEnvironment\":\"production\",\"senderKeys\":[\"xQr_wFrnLuPA-7chknDfUnRekD0h4U5ptZbq2oRS6SU\"]}",
-        "expect": "bad_request"
+        "expect": "ok"
       },
       {
-        "name": "a key of small order: the neutral point",
+        "name": "a key of small order, the neutral point: `null`",
         "clientData": "{\"v\":2,\"challenge\":\"<a challenge in date>\",\"apnsToken\":\"96cb0240717d172ece93cab136bcbe93921467fc5b6dd93d7c6aed85ce48fe45\",\"apnsEnvironment\":\"production\",\"senderKeys\":[\"AQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"]}",
-        "expect": "bad_request"
+        "expect": "ok"
       },
       {
-        "name": "a key of small order: order 8",
+        "name": "a key of small order, order 8: `null`",
         "clientData": "{\"v\":2,\"challenge\":\"<a challenge in date>\",\"apnsToken\":\"96cb0240717d172ece93cab136bcbe93921467fc5b6dd93d7c6aed85ce48fe45\",\"apnsEnvironment\":\"production\",\"senderKeys\":[\"xxdqcD1N2E-6PAt2DRBnDyogU_osOczGTsf9d5KsA3o\"]}",
-        "expect": "bad_request"
+        "expect": "ok"
       },
       {
-        "name": "the neutral point, not in its one form (y is p + 1)",
+        "name": "the neutral point, not in its one form (y is p + 1): `null`",
         "clientData": "{\"v\":2,\"challenge\":\"<a challenge in date>\",\"apnsToken\":\"96cb0240717d172ece93cab136bcbe93921467fc5b6dd93d7c6aed85ce48fe45\",\"apnsEnvironment\":\"production\",\"senderKeys\":[\"7v_______________________________________38\"]}",
-        "expect": "bad_request"
+        "expect": "ok"
       },
       {
         "name": "a key with padding",
         "clientData": "{\"v\":2,\"challenge\":\"<a challenge in date>\",\"apnsToken\":\"96cb0240717d172ece93cab136bcbe93921467fc5b6dd93d7c6aed85ce48fe45\",\"apnsEnvironment\":\"production\",\"senderKeys\":[\"9gsEfYHKGdIMLWljox3MPAtsQmyiRGIGwnheY6cmlUg=\"]}",
+        "expect": "bad_request"
+      },
+      {
+        "name": "a key with spare bits set",
+        "clientData": "{\"v\":2,\"challenge\":\"<a challenge in date>\",\"apnsToken\":\"96cb0240717d172ece93cab136bcbe93921467fc5b6dd93d7c6aed85ce48fe45\",\"apnsEnvironment\":\"production\",\"senderKeys\":[\"9gsEfYHKGdIMLWljox3MPAtsQmyiRGIGwnheY6cmlUj\"]}",
         "expect": "bad_request"
       },
       {
@@ -163,7 +168,7 @@
     ]
   },
   "routes": {
-    "about": "`attest` and `mint` at v2 (§ 14). An answer's handles and attested key carry random IVs, so each is given as the layout it opens to: `handleLayoutsHex` in the answer's order, which is `senderKeys`' at v2, and `attestedKeyLayoutHex`, the same at both versions.",
+    "about": "`attest` and `mint` at v2 (§ 14). An answer's handles and attested key carry random IVs, so each is given as the layout it opens to: `handleLayoutsHex` in the answer's order, which is `senderKeys`' at v2, with a `null` where the answer has one, and `attestedKeyLayoutHex`, the same at both versions.",
     "attestPrivateHex": "fd9a46c0431449e39d3f64b23a014df561a21f6c1db737e82fb6121e23101298",
     "attestPublicHex": "04054f29d487703e634fd284c6b22ffba1bb203041f0ca1b69453b60ea15f3e7d85f8d72d2935f727781c967829d60d4daa0b7cf376dbb83b6b0ac0699ce6aa78f",
     "challenge": "AQLGxHen6tYj92pWbT2g1PJnsRxAPPJc6KKtD9CSBAO3TOnb1u85biV5Z7itzApSnu4x",
@@ -241,6 +246,22 @@
         "handleLayoutsHex": [
           "016b5e3394011e414243444531323334352e636f6d2e6578616d706c652e707573686170702096cb0240717d172ece93cab136bcbe93921467fc5b6dd93d7c6aed85ce48fe45",
           "016b5e3394011e414243444531323334352e636f6d2e6578616d706c652e707573686170702096cb0240717d172ece93cab136bcbe93921467fc5b6dd93d7c6aed85ce48fe45"
+        ]
+      },
+      {
+        "name": "at v2, with a key of small order and one that is no point: `null` for each, and the others get theirs",
+        "route": "/v2/mint",
+        "request": {
+          "attestedKey": "AQLQOfNHVZmcAR5VnCmAw2que-8uVIItK3USnjJ2NNmAZLK2tT8oElJT_LqigZpzhSrztKwLBv2s7TvwKB61hrUWxzdCfbToqB4CUJtzXaFCV5abOkNkY4Wfs_fVCvZOouMaHx4gBTVINP7_JPJMYRXhPGlmj3Y325Rlv-zX06RjcwgZmA",
+          "assertion": "omlzaWduYXR1cmVYRzBFAiAx6aVbocsffCvHIOT3nz5AzTuzV6R_61SeCVixGzlcHgIhAPViGTTmGpRmyp28CqDfTMD1Avc1CsQ4krfSWdy7Vy80cWF1dGhlbnRpY2F0b3JEYXRhWCWJasaLNJCsqFOF3BgfIVYgOb2RMMloOhGJJdZJkP0qU0AAAAAB",
+          "clientData": "{\"v\":2,\"challenge\":\"AQLGxHen6tYj92pWbT2g1PJnsRxAPPJc6KKtD9CSBAO3TOnb1u85biV5Z7itzApSnu4x\",\"apnsToken\":\"96cb0240717d172ece93cab136bcbe93921467fc5b6dd93d7c6aed85ce48fe45\",\"apnsEnvironment\":\"production\",\"senderKeys\":[\"BNFTrNiZ_PFpZPswaVeLcZwJnjb4gzpTHAK9QGaD9mU\",\"xxdqcD1N2E-6PAt2DRBnDyogU_osOczGTsf9d5KsA3o\",\"mjLdBtj2DSsp4vMtEaJe1KeWI5VPHJGKl0kYCQKD40U\",\"xQr_wFrnLuPA-7chknDfUnRekD0h4U5ptZbq2oRS6SU\"]}"
+        },
+        "status": 200,
+        "handleLayoutsHex": [
+          "026b5e3394011e414243444531323334352e636f6d2e6578616d706c652e707573686170702096cb0240717d172ece93cab136bcbe93921467fc5b6dd93d7c6aed85ce48fe4504d153acd899fcf16964fb3069578b719c099e36f8833a531c02bd406683f665",
+          null,
+          "026b5e3394011e414243444531323334352e636f6d2e6578616d706c652e707573686170702096cb0240717d172ece93cab136bcbe93921467fc5b6dd93d7c6aed85ce48fe459a32dd06d8f60d2b29e2f32d11a25ed4a79623954f1c918a974918090283e345",
+          null
         ]
       },
       {

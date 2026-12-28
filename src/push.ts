@@ -7,6 +7,7 @@
 import { type ApnsFetch, answerFor, backgroundPush, type Outcome, type PushAnswer, type Push, sendAll } from "./apns.ts";
 import { decodeBase64url } from "./base64.ts";
 import { type Handle, openHandle, pushAnswerFor } from "./handle.ts";
+import { encodeHex } from "./hex.ts";
 import type { SealRing } from "./seal.ts";
 
 /** A request's limits (§ 8.1, § 9). */
@@ -25,6 +26,8 @@ export type PushContext = {
   now: number;
   sendBudget: number;
   maxOpen: number;
+  /** Those of these handles that were ended, by one look at the list; null when it can't be read (§ 21.3). */
+  endedAmong: (handles: readonly string[]) => Promise<ReadonlySet<string> | null>;
   /** The provider token for this request: one token for every send in it. */
   providerToken: string;
   fetch: ApnsFetch;
@@ -32,7 +35,7 @@ export type PushContext = {
 };
 
 /** The device a handle names: its APNs environment, app ID and token. */
-export const deviceOf = (h: Handle): string => `${h.apnsEnvironment}\u0000${h.appId}\u0000${Array.from(h.token, (b) => b.toString(16).padStart(2, "0")).join("")}`;
+export const deviceOf = (h: Handle): string => `${h.apnsEnvironment}\u0000${h.appId}\u0000${encodeHex(h.token)}`;
 
 /** A blob that § 8.3 step 2 accepts: strict base64url of 1 to 3,000 bytes. */
 function blobPasses(blob: string): boolean {
@@ -43,15 +46,26 @@ function blobPasses(blob: string): boolean {
 const AGAIN_NOW: Outcome = { answer: "again", retryAfter: 0 };
 const AGAIN_LATER: Outcome = { answer: "again", retryAfter: 60 };
 
-/** Opens a pair's handle. A seal key that fails to derive is the relay's fault: `again`, never `gone`. */
-async function open(pair: Pair, ctx: PushContext): Promise<{ handle: Handle } | { outcome: Outcome }> {
-  try {
-    const opened = await openHandle(ctx.ring, pair.handle, { now: ctx.now, appIds: ctx.appIds });
-    if (opened.ok) return { handle: opened.handle };
-    return { outcome: pushAnswerFor(opened.refusal) === "again" ? AGAIN_LATER : { answer: "gone", retryAfter: 0 } };
-  } catch {
-    return { outcome: AGAIN_LATER };
+/** A string that opens no handle to send by: a dead one, or one that may be good later. */
+export type Unopened = "dead" | "later";
+
+/**
+ * Opens each handle, up to MAX_OPEN and in order, and then asks the list of ended handles once about all that opened
+ * (§ 21.3), before any other check on what came with them. A fault of the relay's own is `later`, never `dead`: a seal
+ * key that fails to derive, and a list that can't be read, which holds back every handle that opened.
+ */
+export async function openAll(handles: readonly string[], ctx: PushContext): Promise<(Handle | Unopened)[]> {
+  const out: (Handle | Unopened)[] = [];
+  for (const s of handles.slice(0, ctx.maxOpen)) {
+    try {
+      const opened = await openHandle(ctx.ring, s, { now: ctx.now, appIds: ctx.appIds });
+      out.push(opened.ok ? opened.handle : pushAnswerFor(opened.refusal) === "again" ? "later" : "dead");
+    } catch {
+      out.push("later");
+    }
   }
+  const ended = await ctx.endedAmong(handles.filter((_, i) => typeof out[i] === "object"));
+  return out.map((o, i) => (typeof o === "string" ? o : !ended ? "later" : ended.has(handles[i]) ? "dead" : o));
 }
 
 /** § 8.3, steps 1 to 7, for a request that passed § 8.1's checks. */
@@ -61,21 +75,22 @@ export async function push(pairs: readonly Pair[], ctx: PushContext): Promise<Pu
   // Steps 1 and 2: open each pair up to MAX_OPEN, by position, and check its blob. Past MAX_OPEN, `again`
   // without opening.
   const passed: { i: number; handle: Handle }[] = [];
+  const opened = await openAll(pairs.map((p) => p.handle), ctx);
   for (let i = 0; i < pairs.length; i++) {
     if (i >= ctx.maxOpen) {
       outcomes[i] = AGAIN_NOW;
       continue;
     }
-    const o = await open(pairs[i], ctx);
-    if ("outcome" in o) {
-      outcomes[i] = o.outcome;
+    const handle = opened[i];
+    if (typeof handle === "string") {
+      outcomes[i] = handle === "dead" ? { answer: "gone", retryAfter: 0 } : AGAIN_LATER;
       continue;
     }
     if (!blobPasses(pairs[i].blob)) {
       outcomes[i] = { answer: "refused", retryAfter: 0 };
       continue;
     }
-    passed.push({ i, handle: o.handle });
+    passed.push({ i, handle });
   }
 
   // Step 3: the send window is the first SEND_BUDGET pairs that passed, by position. Every later one is

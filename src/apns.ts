@@ -14,6 +14,7 @@
 import { p256 } from "@noble/curves/nist.js";
 import { encodeBase64url } from "./base64.ts";
 import type { ApnsEnvironment, Handle } from "./handle.ts";
+import { encodeHex } from "./hex.ts";
 
 /** The provider token's window: a token is 0 to 20 minutes old, inside Apple's hour. */
 export const TOKEN_WINDOW_S = 20 * 60;
@@ -131,8 +132,6 @@ export function backgroundPush({ apnsEnvironment, appId, token }: Handle, blob: 
   return { apnsEnvironment, token, headers, body: apnsPayload(blob) };
 }
 
-const hexOf = (b: Uint8Array): string => Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
-
 /** Apple's `reason`, when its body is JSON that names one. Any body it can't read has none. */
 async function reasonOf(response: Response): Promise<string | null> {
   try {
@@ -170,7 +169,7 @@ type SendOptions = {
 async function sendPush(fetch: ApnsFetch, push: Push, at: SendOptions & { signal: AbortSignal; aborted: Promise<never> }): Promise<AppleAnswer> {
   // Async, so that a `fetch` that throws before it gives a promise is `network` too.
   const attempt = (async () =>
-    fetch(`https://${APNS_HOST[push.apnsEnvironment]}/3/device/${hexOf(push.token)}`, {
+    fetch(`https://${APNS_HOST[push.apnsEnvironment]}/3/device/${encodeHex(push.token)}`, {
       method: "POST",
       headers: { authorization: `bearer ${at.token}`, ...push.headers, "content-type": "application/json" },
       body: push.body,
