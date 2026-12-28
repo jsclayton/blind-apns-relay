@@ -56,7 +56,7 @@ export function boundedStore(get: () => Store | undefined, deadlineMs: number): 
     } catch {
       throw new StoreUnavailable();
     } finally {
-      clearTimeout(timer);
+      if (timer !== undefined) clearTimeout(timer);
     }
   }
   return {

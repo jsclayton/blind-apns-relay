@@ -2,7 +2,7 @@
 
 A small push relay for iOS apps, built for a Cloudflare Worker. A device proves with App Attest that it runs a real copy of a listed app, and the relay hands back its APNs token sealed under the relay's own key. Anyone who holds that sealed handle can then post it with a blob, and the relay opens the handle and forwards the blob to Apple's push service as a background push. The blob is opaque to the relay: it can be encrypted to a key only the app holds, so the relay can't read what it carries.
 
-An instance can also serve a second version of the push route, **v2**, which passes on Apple's own headers and payload, so an app can show a notification. It is off unless you turn it on: see [Serve version 2](#5-serve-version-2-optional).
+An instance can also serve a second version of the push route, **v2**, which passes on Apple's own headers and payload, so an app can show a notification. It is in beta, and off unless you turn it on: see [Serve version 2](#5-serve-version-2-optional).
 
 The relay is generic and stateless. Its configuration is the app IDs it may push to and the APNs key. It keeps nothing: no database, no stored registrations, and no log of tokens, handles or sender addresses. Two optional parts of v2 need a small store, which holds no token and no handle: see [Two parts with a small store](#6-two-parts-with-a-small-store-optional). The source is open so that anyone can check what it does. The protocol it speaks is in [`docs/protocol/PROTOCOL.md`](docs/protocol/PROTOCOL.md).
 
@@ -51,7 +51,7 @@ An instance is a small repository with four files: `package.json`, `src/index.ts
 }
 ```
 
-The `#v1.1.0` names a release tag. `npm install` records the commit that tag points to in `package-lock.json`, and `npm ci` installs exactly that commit, so a moved tag can't change what you deploy. To upgrade, change the tag, run `npm install`, and read what changed before you deploy.
+The `#v1.1.0` names a release tag, the latest stable one. `npm install` records the commit that tag points to in `package-lock.json`, and `npm ci` installs exactly that commit, so a moved tag can't change what you deploy. To upgrade, change the tag, run `npm install`, and read what changed before you deploy.
 
 `src/index.ts` is one line. The relay reads every setting from the Worker's environment:
 
@@ -199,7 +199,13 @@ Check the relay is up: `curl -i -X POST -H 'content-type: application/json' http
 
 ### 5. Serve version 2 (optional)
 
-No release of the relay serves v2 yet. This section describes the release that will.
+**This is a beta.** The pre-release `v2.0.0-beta.1` serves v2, and no stable release does yet. Its v2 routes have been tested against a stand-in for Apple's service, but never with Apple itself or on a device. What they take and answer may still change before `v2.0.0`, and apps may then have to make their handles again. So try it on an instance of its own, and leave the one that your apps rely on at the stable release.
+
+To try it, name its tag in the instance's `package.json`, and run `npm install`:
+
+```json
+"blind-apns-relay": "github:jsclayton/blind-apns-relay#v2.0.0-beta.1"
+```
 
 At v1 a sender posts a blob, and the relay makes the background push around it. At v2 (§ 14 to § 20 of the protocol) a sender posts Apple's own headers and payload, and the relay passes them on as they are:
 
@@ -229,10 +235,11 @@ For example, for an app that decrypts each alert on the device:
 
 `VERSIONS` out of form answers `503` on every route. Any of the other three out of form answers `503` on the v2 routes alone.
 
-**Turn it on in two deployments.** An older release can't read the handles that v2 makes, and answers `again` for them until it can.
+**Turn it on in two deployments,** where an older release serves now. It can't read the handles that v2 makes, and answers `again` for them. An instance that is new can start at step 2.
 
 1. Deploy the release that knows v2, with `VERSIONS` left at `1`. It already reads the new handles, and makes none.
-2. Once that deployment serves every request, set `VERSIONS` to `1,2` and the other settings, and deploy again.
+2. Once that deployment serves every request, set `VERSIONS` to `1,2` and the other settings, and deploy again. On Workers Free, lower `MAX_OPEN` in the same deployment (below).
+3. Check that v2 is up: the `curl` of [Deploy by hand](#4-deploy-by-hand), with `/v2/` in place of `/v1/`, answers a challenge too. A `404` means that `VERSIONS` isn't set, and a `503` at `/v2/` alone that one of the other three settings is out of form.
 
 Send each deployment to all requests at once, never as a gradual deployment, and from step 2 on never roll back to a release that doesn't know v2 (§ 2.2).
 
@@ -251,7 +258,7 @@ These are for a Worker that is already warm. The first push after a start took 6
 
 ### 6. Two parts with a small store (optional)
 
-No release of the relay serves these yet. This section describes the release that will. Both are parts of v2 and off by default, and an instance that turns on neither has no database and keeps nothing.
+These are in the same beta, `v2.0.0-beta.1`, and what section 5 says of it holds for them. Both are parts of v2 and off by default, and an instance that turns on neither has no database and keeps nothing.
 
 - **A second proof, for apps without App Attest** (§ 18), such as Mac apps. The relay sends a sealed ticket to the app's token, and the app gives it back for its handles.
 - **Ending a handle early** (§ 21). An app that no longer trusts a sender ends the handle it gave it, and every push checks the list of ended handles. Handles can then live longer than 60 days.
@@ -272,9 +279,9 @@ No release of the relay serves these yet. This section describes the release tha
 
 What is over is deleted the next time that an app asks for a ticket or ends a handle. **Cloudflare's backups keep it longer:** D1 always has [a history](https://developers.cloudflare.com/d1/reference/time-travel/) from which a deleted row can be restored, of 30 days on Workers Paid and 7 on Free, and it can show when each row was written. Say so where you tell people what your instance keeps.
 
-**Turn them on**, after [version 2](#5-serve-version-2-optional) is on:
+**Turn them on:**
 
-1. Deploy this release first, with none of the four settings. An older one doesn't know the list, so never go back to one after step 5: ended handles would work again.
+1. Turn on [version 2](#5-serve-version-2-optional) first, with none of the four settings above, and let that deployment serve every request. An older release doesn't know the list, so never go back to one after step 5: ended handles would work again.
 2. Put the rate limiting rule of [Deploy by hand](#4-deploy-by-hand) in place, if it isn't. `prove` answers callers who have proved nothing, and the rule is all that holds back a flood of made-up tokens (§ 9.1).
 3. Make the database, and its tables. Running the second command again changes nothing.
 
@@ -283,7 +290,9 @@ What is over is deleted the next time that an app asks for a ticket or ends a ha
    npx wrangler d1 execute push-relay --remote --file node_modules/blind-apns-relay/src/store-d1.sql
    ```
 
-4. Bind it in `wrangler.jsonc` under the name `STORE`, beside `vars`, with the ID that the first command printed:
+   The first command may offer to add the database to `wrangler.jsonc`. If you let it, give `STORE` as the binding's name.
+
+4. See that `wrangler.jsonc` binds it under the name `STORE`, beside `vars` and with a comma between the two. The ID is the one that the first command printed:
 
    ```json
    "d1_databases": [
@@ -304,6 +313,8 @@ What is over is deleted the next time that an app asks for a ticket or ends a ha
 
    Each app in `APP_PROOFS` stands in `APP_IDS` too.
 
+6. Check that the parts are on: `curl -i -X POST -H 'content-type: application/json' -d '{}' https://push.example.com/apns/v2/end` answers `400`, and `/v2/prove` does the same. A `404` means that the part is off, and a `503` that a setting is out of form. This doesn't ask the database: if that is missing or has no tables, pushes answer `again`, and `prove` and `end` answer `503`.
+
 **Before you turn them on, know that:**
 
 - **An app ID can stand for two apps.** When a Mac app and an iPhone app share a bundle ID, `push` opens the weaker proof for both, and `push` alone takes App Attest away from both.
@@ -314,7 +325,7 @@ What is over is deleted the next time that an app asks for a ticket or ends a ha
 - **`HANDLE_DAYS` makes a rotation of the seal key wait longer:** the previous key is held for the longest life that a handle in use was made with, and 5 days more, in place of the 65 days above.
 - **If the list is lost, ended handles work again** until they expire. Restoring the database to an earlier time loses those ended since. § 21.5 says what to do.
 
-**Another host, or another database.** The relay asks for its store through the four calls of `src/store.ts`, which § 22 describes. Pass one of your own to `makeHandler`, and run this repository's `test/store-suite.ts` against it: it holds § 22's promises as tests.
+**Another host, or another database.** The relay asks for its store through the four calls of `src/store.ts`, which § 22 describes. A copy of this repository can pass one of its own to `makeHandler` in `src/index.ts`, and run `test/store-suite.ts` against it: that holds § 22's promises as tests. An instance that imports the package can't yet, as the package doesn't export all that `makeHandler` needs.
 
 ## Work on the library
 
