@@ -27,7 +27,7 @@ Keep notes, hand-offs and scratch files in the gitignored `.agent/` and `.scratc
 
 ## The relay keeps nothing
 
-- No storage binding (KV, D1, R2, Durable Objects, Cache API, Analytics Engine) without a change to the protocol first.
+- No storage binding (KV, D1, R2, Durable Objects, Cache API, Analytics Engine) without a change to the protocol first. The protocol allows one store, for two parts that are off by default: the count of § 18.4 and the list of ended handles of § 21. It holds what § 19 names and nothing more. An instance that turns on neither has no store, and the example `wrangler.jsonc` has none.
 - Nothing about a request (token, handle, blob, address, header) is logged, written to the console or echoed in an answer.
 - The example `wrangler.jsonc` keeps Cloudflare's logs and traces off, `logpush` off, no `tail_consumers` or `streaming_tail_consumers`, and no `workers.dev` or preview address. A change to any of them is a change to the protocol's § 11.
 

@@ -52,7 +52,7 @@ export const testBytes = (label: string, n = 32): Uint8Array => sha256(utf8(labe
 
 // ---------- the relay seal (PROTOCOL.md § 2) ----------
 
-export type Purpose = "challenge" | "attested-key" | "handle";
+export type Purpose = "challenge" | "attested-key" | "handle" | "ticket";
 export const SEAL_VERSION = 1;
 const SEAL_LABEL = "blind-relay/seal/v1";
 

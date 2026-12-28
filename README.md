@@ -4,7 +4,7 @@ A small push relay for iOS apps, built for a Cloudflare Worker. A device proves 
 
 An instance can also serve a second version of the push route, **v2**, which passes on Apple's own headers and payload, so an app can show a notification. It is off unless you turn it on: see [Serve version 2](#5-serve-version-2-optional).
 
-The relay is generic and stateless. Its configuration is the app IDs it may push to and the APNs key. It keeps nothing: no database, no stored registrations, and no log of tokens, handles or sender addresses. The source is open so that anyone can check what it does. The protocol it speaks is in [`docs/protocol/PROTOCOL.md`](docs/protocol/PROTOCOL.md).
+The relay is generic and stateless. Its configuration is the app IDs it may push to and the APNs key. It keeps nothing: no database, no stored registrations, and no log of tokens, handles or sender addresses. Two optional parts of v2, which no release has yet, need a small store: see [What comes next](#6-what-comes-next-two-parts-with-a-small-store). The source is open so that anyone can check what it does. The protocol it speaks is in [`docs/protocol/PROTOCOL.md`](docs/protocol/PROTOCOL.md).
 
 This repository is the library. You run the relay from your own repository, an **instance**, which imports this one at a pinned version and holds your route, your app IDs and your limits. Nothing deploys from this repository.
 
@@ -14,7 +14,7 @@ The full account is in § 11 of the protocol. In short:
 
 **What it sees in passing.** To make handles, the relay sees the device's APNs token, its App Attest objects and the address it calls from. To send a push, it opens each handle and sees the token, the app ID and the APNs environment inside, the blob beside it, how many pairs the request holds, and the address of the sender. It uses each of these to answer the request, and then lets it go.
 
-**What it keeps: nothing.** It has no database and no storage of any kind: no KV, D1, R2, Durable Objects, Cache API or Analytics Engine. Every value it needs later, it seals under its own key and hands back. It writes nothing about a request to the console, and an error answers with a code, never with what the request held. The instance's Wrangler file turns Cloudflare's logs, traces and Logpush off, and lets no other Worker tail it. Anyone with access to the Cloudflare account could still watch requests live with `wrangler tail` while it runs, but nothing from that is stored.
+**What it keeps: nothing.** It has no database and no storage of any kind: no KV, D1, R2, Durable Objects, Cache API or Analytics Engine. Every value it needs later, it seals under its own key and hands back. It writes nothing about a request to the console, and an error answers with a code, never with what the request held. The two optional parts of v2 that need a store are off until an instance turns them on, and section 6 below says what they keep. The instance's Wrangler file turns Cloudflare's logs, traces and Logpush off, and lets no other Worker tail it. Anyone with access to the Cloudflare account could still watch requests live with `wrangler tail` while it runs, but nothing from that is stored.
 
 A test, `test/keeps-nothing.test.ts`, checks this. It sends every route every kind of request, with marker values in place of tokens, handles, blobs and addresses, and fails if the relay touches storage, writes to the console, or puts a marker anywhere it shouldn't. It also reads the example `wrangler.jsonc` below, so an example that turns a log on fails the test.
 
@@ -246,8 +246,17 @@ Send each deployment to all requests at once, never as a gradual deployment, and
 
 These are for a Worker that is already warm. The first push after a start took 6 to 10 ms more. Cloudflare's servers may be slower than that Mac, and real sends to Apple cost some CPU too, so read the table for its proportions and measure your own instance.
 
-- **On Workers Free**, set `MAX_OPEN` to `25` before you set `VERSIONS` to `1,2`, and raise it only after you measure. It holds for `/v1` too: a pair or notification past it isn't opened, and the sender is told to send it again at once.
+- **On Workers Free**, set `MAX_OPEN` to `25` before you set `VERSIONS` to `1,2`, and raise it only after you measure. Even then **the first push after a start can go over the 10 ms**: with 25 notifications of 4,096 bytes it took 10.2 and 12.1 ms in two runs on that Mac. If Cloudflare ends such a request, the sender sends it again. `MAX_OPEN` holds for `/v1` too: a pair or notification past it isn't opened, and the sender is told to send it again at once.
 - **On Workers Paid**, whose default limit is 30 seconds, the default of 100 fits.
+
+### 6. What comes next: two parts with a small store
+
+The protocol describes two more parts of v2. **No code serves them yet**, and this relay ignores their settings. Both are off by default, and an instance that turns on neither goes on keeping nothing.
+
+- **A second proof, for apps without App Attest** (§ 18), such as Mac apps. The relay sends a sealed ticket to the app's token, and the app gives it back for its handles. `APP_PROOFS` says for each app which proof it may use, and `PROOF_ALERT` holds the words of the push. For this the store holds a number for a minute, under a keyed hash of the token. The instance must also limit requests for each address, as under [Deploy by hand](#4-deploy-by-hand).
+- **Ending a handle early** (§ 21). An app that no longer trusts a sender ends the handle it gave it. For this the store holds a fingerprint of the handle until the day on which it would have expired anyway, and every push checks it. `ENDED_HANDLES` turns it on, and `HANDLE_DAYS` can then make handles live longer than 60 days. If the list is lost, ended handles work again until they expire.
+
+§ 19 says exactly what the store holds, and § 22 what it must do. The protocol names no product, so that a relay can keep it in a database of its host's or in a file on a server.
 
 ## Work on the library
 
