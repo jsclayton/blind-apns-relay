@@ -20,7 +20,8 @@
 
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import type { ApnsFetch } from "../src/apns.ts";
@@ -63,6 +64,29 @@ function sampler() {
     },
     stats: () => ({ wall: stats(wall), cpu: stats(cpu) }),
   };
+}
+
+/** The limit for one fresh process, which takes well under a second. Three in a row stay under a minute. */
+const FRESH_LIMIT_MS = 15_000;
+
+/**
+ * Runs `script` in a fresh Node process and returns the JSON it prints. The wait blocks this whole process, so the test
+ * runner's own time limit can't end it: a process that hangs is killed here, and the error names `what` it measured.
+ */
+function inFreshProcess(what: string, script: string): unknown {
+  let out: string;
+  try {
+    out = execFileSync(process.execPath, ["--input-type=module", "-e", script], {
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "pipe"],
+      timeout: FRESH_LIMIT_MS,
+      killSignal: "SIGKILL",
+    });
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "ETIMEDOUT") throw error;
+    throw new Error(`${what}: the fresh process hung, and was killed after ${FRESH_LIMIT_MS / 1000} s`, { cause: error });
+  }
+  return JSON.parse(out);
 }
 
 test("timing: a warm attestation, and a warm attest request", async (t) => {
@@ -125,7 +149,7 @@ test("timing: the first attestation in a fresh process", (t) => {
     }
     process.stdout.write(JSON.stringify(times.map((x) => +x.toFixed(3))));
   `;
-  const runs = Array.from({ length: 3 }, () => JSON.parse(execFileSync(process.execPath, ["--input-type=module", "-e", script], { encoding: "utf8" })) as number[]);
+  const runs = Array.from({ length: 3 }, () => inFreshProcess("the first attestation", script) as number[]);
   // A fresh Node process also compiles the verifier on its first call, which a Worker's isolate shares with
   // its start. A report only: wall time in a fresh process depends on the runner.
   t.diagnostic(`fresh process, first three attestations, ms: ${JSON.stringify(runs)}`);
@@ -241,13 +265,16 @@ test("timing: opening 100 handles on a ring that has derived no key yet, and on 
 });
 
 test("timing: the first push in a fresh process", async (t) => {
-  const body = await pushBody(100);
+  const dir = mkdtempSync(join(tmpdir(), "blind-apns-relay-timing-"));
+  t.after(() => rmSync(dir, { recursive: true }));
+  const bodyFile = join(dir, "body.json");
+  writeFileSync(bodyFile, await pushBody(100));
   const script = `
     const { makeHandler } = await import(${JSON.stringify(join(import.meta.dirname, "../src/index.ts"))});
     const { APPLE_ROOT } = await import(${JSON.stringify(join(import.meta.dirname, "../src/appattest.ts"))});
     const { ENV, NOW } = await import(${JSON.stringify(join(import.meta.dirname, "relay-env.ts"))});
     const { readFileSync } = await import("node:fs");
-    const body = readFileSync(0, "utf8");
+    const body = readFileSync(${JSON.stringify(bodyFile)}, "utf8");
     const handler = makeHandler({ anchor: APPLE_ROOT, now: () => NOW, fetch: () => Promise.resolve(new Response(null, { status: 200 })), sendDeadlineMs: 30000 });
     const times = [];
     for (let i = 0; i < 3; i++) {
@@ -260,7 +287,7 @@ test("timing: the first push in a fresh process", async (t) => {
     }
     process.stdout.write(JSON.stringify(times.map((x) => +x.toFixed(3))));
   `;
-  const runs = Array.from({ length: 3 }, () => JSON.parse(execFileSync(process.execPath, ["--input-type=module", "-e", script], { encoding: "utf8", input: body })) as number[]);
+  const runs = Array.from({ length: 3 }, () => inFreshProcess("the first push", script) as number[]);
   t.diagnostic(`fresh process, first three pushes of 100 pairs (the first checks the configuration, derives the handle key and signs the window's token), ms: ${JSON.stringify(runs)}`);
   // A report only. A fresh Node process also compiles the code on its first call, which a Worker's isolate
   // shares with its start, and its wall time swings with the runner: a laptop's first push takes about 14 ms,
@@ -310,7 +337,7 @@ test("P-256's tables are built when src/apns.ts loads, so the first signature co
     }
     process.stdout.write(JSON.stringify({ load, signatures }));
   `;
-  const { load, signatures } = JSON.parse(execFileSync(process.execPath, ["--input-type=module", "-e", script], { encoding: "utf8" })) as { load: number; signatures: number[] };
+  const { load, signatures } = inFreshProcess("the curve's point operations", script) as { load: number; signatures: number[] };
   t.diagnostic(`P-256 point operations: loading src/apns.ts ${load}; each of three signatures ${JSON.stringify(signatures)}`);
   // Each signature must do some: otherwise noble no longer calls these methods, and the counts prove nothing.
   for (const n of signatures) assert.ok(n > 0, "a signature did no point operation that this test can see");
